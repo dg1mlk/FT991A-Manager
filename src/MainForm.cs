@@ -134,7 +134,7 @@ namespace Ft991aBackup
                 if (!string.IsNullOrEmpty(fileToOpen) && File.Exists(fileToOpen)) OpenFile(fileToOpen);
                 var p = cbPort.SelectedItem as PortItem;
                 Updater.LoadState();
-                if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, r => { pendingUpdate = r; btnUpdate.Text = "⬆  Update " + r.Version; btnUpdate.Visible = true; Log("Neue Version " + r.Version + " verfügbar – Knopf „Update“ oben rechts."); });
+                if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, r => { pendingUpdate = r; btnUpdate.Text = "⬆  Update " + r.Display; btnUpdate.Visible = true; Log("Neue Version " + r.Display + " verfügbar – Knopf „Update“ oben rechts."); });
                 if (p != null && p.IsEnhanced && !chkSim.Checked && !NoAutoConnect) RunRadio("Verbindungsprüfung", r => { }, StartLive, true);
             };
         }
@@ -1123,13 +1123,13 @@ namespace Ft991aBackup
         private void ShowUpdate(ReleaseInfo r)
         {
             pendingUpdate = r;
-            btnUpdate.Text = "⬆  Update " + r.Version; btnUpdate.Visible = true;
+            btnUpdate.Text = "⬆  Update " + r.Display; btnUpdate.Visible = true;
             DialogResult res;
             using (var d = new UpdateDialog(r)) res = d.ShowDialog(this);
             if (res == DialogResult.Ignore) { Updater.Skip(r); btnUpdate.Visible = false; return; }
             if (res != DialogResult.Yes) return;
             if (!ConfirmDiscard()) return;
-            Log("Lade Update " + r.Version + " herunter …");
+            Log("Lade Update " + r.Display + " herunter …");
             SetBusy(true);
             Task.Factory.StartNew(() =>
             {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -21,6 +21,8 @@ namespace Ft991aBackup
         public Version Version;
         public string Tag, Name, Notes, PageUrl, SetupUrl, SetupName, ChecksumUrl;
         public long SetupSize;
+        /// <summary>Version so, wie sie im Tag steht (z. B. 0.0.02 statt 0.0.2).</summary>
+        public string Display { get { return Tag == null ? Convert.ToString(Version) : Tag.TrimStart('v', 'V'); } }
     }
 
     /// <summary>
@@ -210,7 +212,7 @@ namespace Ft991aBackup
             var head = new Label
             {
                 Dock = DockStyle.Top, Height = 64, Padding = new Padding(20, 16, 20, 0), Font = new Font("Segoe UI Semibold", 12f),
-                Text = "Version " + r.Version + " ist verfügbar (installiert: " + AppInfo.Version + ")"
+                Text = "Version " + r.Display + " ist verfügbar (installiert: " + AppInfo.Version + ")"
             };
             var notes = new TextBox
             {
