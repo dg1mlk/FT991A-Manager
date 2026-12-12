@@ -61,7 +61,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\bin\{#AppExe}";   DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\bin\NOTICE.txt";  DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\README.md";   DestDir: "{app}"; Flags: ignoreversion isreadme
+Source: "..\bin\README.md";   DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

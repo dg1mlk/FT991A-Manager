@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01, 0.0.02, … aufsteigend.
 
+## [0.0.02] – 2026-12-12
+
+### Behoben
+- Setup öffnet nach der Installation nicht mehr die README (Windows fragte nach einem Programm für .md-Dateien).
+- Update-Dialog zeigt die Version im Format 0.0.02.
+
 ## [0.0.01] – 2026-12-12
 
 ### Neu
