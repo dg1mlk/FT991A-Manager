@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Baut ein komplettes Release des FT-991A Managers:
   Programm + Selbsttest, Windows-Setup (Inno Setup), portable ZIP und SHA256SUMS.txt.
@@ -16,25 +16,25 @@ $version = [regex]::Match((Get-Content src\AssemblyInfo.cs -Raw), 'Version = "([
 if (-not $version) { throw 'Version in src\AssemblyInfo.cs nicht gefunden.' }
 Write-Host "== FT-991A Manager $version"
 
-$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$refs = '/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Web.Extensions.dll', '/r:System.Management.dll'
-New-Item -ItemType Directory -Force bin, dist, 'bin\test' | Out-Null
+$dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue).Source
+if (-not $dotnet) { $dotnet = "$env:ProgramFiles\dotnet\dotnet.exe" }
+if (-not (Test-Path $dotnet)) { throw '.NET 10 SDK nicht gefunden – winget install Microsoft.DotNet.SDK.10' }
+New-Item -ItemType Directory -Force dist | Out-Null
+foreach ($d in 'bin\app', 'bin\test') { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
 
-# 1. Selbsttest (Konsolen-Build, nicht im Temp-Ordner)
-& $csc /nologo /target:exe /codepage:65001 /out:bin\test\FT991A-Manager-Test.exe @refs src\*.cs
+# 1. Selbsttest (Konsolen-Variante, damit die Ausgabe lesbar ist)
+& $dotnet build FT991A-Manager.csproj -c Release -p:OutputType=Exe -o bin\test --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Build (Test) fehlgeschlagen.' }
-$test = & .\bin\test\FT991A-Manager-Test.exe --selftest
-$test | Select-Object -Last 3 | ForEach-Object { Write-Host "   $_" }
+$test = & .\bin\test\FT991A-Manager.exe --selftest
+$test | Select-Object -Last 4 | ForEach-Object { Write-Host "   $_" }
 if (-not ($test -contains 'SELFTEST OK')) { throw 'Selbsttest fehlgeschlagen.' }
 
-# 2. Programm
-& $csc /nologo /target:winexe /optimize+ /codepage:65001 /out:bin\FT991A-Manager.exe `
-    /win32icon:assets\app.ico /win32manifest:src\app.manifest @refs src\*.cs
+# 2. Programm (framework-abhängig: benötigt die .NET 10 Desktop Runtime, das Setup prüft das)
+& $dotnet publish FT991A-Manager.csproj -c Release -r win-x64 --self-contained false -o bin\app --nologo -v q -p:DebugType=none
 if ($LASTEXITCODE -ne 0) { throw 'Build fehlgeschlagen.' }
-Copy-Item LICENSE bin\LICENSE.txt -Force
-Copy-Item NOTICE bin\NOTICE.txt -Force
-Copy-Item README.md bin\README.md -Force
-
+Copy-Item LICENSE bin\app\LICENSE.txt -Force
+Copy-Item NOTICE bin\app\NOTICE.txt -Force
+Copy-Item README.md bin\app\README.md -Force
 # 3. Setup
 if (-not $Iscc) {
     $Iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Setup-Erstellung fehlgeschlagen.' }
 # 4. Portable ZIP
 $zip = "dist\FT991A-Manager-$version-portable.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path bin\FT991A-Manager.exe, bin\LICENSE.txt, bin\NOTICE.txt, bin\README.md -DestinationPath $zip
+Compress-Archive -Path bin\app\* -DestinationPath $zip
 
 # 5. Prüfsummen (vom Update-Mechanismus geprüft)
 $files = Get-ChildItem dist -File | Where-Object { $_.Name -like "*$version*" }

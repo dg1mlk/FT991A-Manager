@@ -47,6 +47,8 @@ namespace Ft991aBackup
 
         private readonly FlowLayoutPanel tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(16, 4, 20, 0), WrapContents = false };
         private readonly ModernButton tabLive = new ModernButton("Live-Betrieb", ButtonKind.Tab) { Checked = true };
+        private readonly ModernButton tabDx = new ModernButton("DX-Cluster", ButtonKind.Tab);
+        private readonly ModernButton tabDigital = new ModernButton("Digital", ButtonKind.Tab);
         private readonly ModernButton tabMem = new ModernButton("Speicherkanäle", ButtonKind.Tab);
         private readonly ModernButton tabMenu = new ModernButton("Menü-Einstellungen", ButtonKind.Tab);
         private readonly Panel tabLine = new Panel { Dock = DockStyle.Top, Height = 1 };
@@ -54,6 +56,11 @@ namespace Ft991aBackup
         private readonly Panel content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 10, 20, 10) };
         private readonly LivePage livePage = new LivePage();
         private LiveController live;
+        /// <summary>Gemeinsame Gerätesteuerung für DX-Cluster und Digital (Befehle laufen über den LiveController).</summary>
+        private readonly RigControl rig;
+        private readonly DxClusterPage dxPage;
+        /// <summary>Digital-Reiter (Decoder aus dem Shortwave Decoder, Codex).</summary>
+        private readonly Digital.DigitalPage digitalPage;
         private readonly Panel memPage = new Panel { Dock = DockStyle.Fill, Visible = false };
         private readonly Panel menuPage = new Panel { Dock = DockStyle.Fill, Visible = false };
         private readonly DataGridView gridMem = NewGrid();
@@ -115,6 +122,11 @@ namespace Ft991aBackup
             themeName = "radio";
             ReadSettingsTheme();
             Theme.Current = Theme.ByName(themeName, displayColor);
+
+            rig = new RigControl(() => live);
+            rig.Info += s => Log(s);
+            dxPage = new DxClusterPage(rig);
+            digitalPage = new Digital.DigitalPage(rig);
 
             BuildHeader();
             BuildBars();
@@ -215,9 +227,11 @@ namespace Ft991aBackup
             btnTest.Height = 32;
 
             tabBar.Controls.Add(tabLive);
+            tabBar.Controls.Add(tabDx);
+            tabBar.Controls.Add(tabDigital);
             tabBar.Controls.Add(tabMem);
             tabBar.Controls.Add(tabMenu);
-            tabLive.Margin = tabMem.Margin = tabMenu.Margin = new Padding(0, 0, 4, 0);
+            tabLive.Margin = tabDx.Margin = tabDigital.Margin = tabMem.Margin = tabMenu.Margin = new Padding(0, 0, 4, 0);
         }
 
         private static Control Spacer(int w = 16)
@@ -302,6 +316,8 @@ namespace Ft991aBackup
             menuPage.Controls.Add(menuTop);
 
             content.Controls.Add(livePage);
+            content.Controls.Add(dxPage);
+            content.Controls.Add(digitalPage);
             content.Controls.Add(memPage);
             content.Controls.Add(menuPage);
 
@@ -343,8 +359,10 @@ namespace Ft991aBackup
             };
             chkSim.CheckedChanged += (s, e) => { cbPort.Enabled = cbBaud.Enabled = cbStop.Enabled = !chkSim.Checked; SetConn(null, null); };
             tabLive.Click += (s, e) => ShowPage(0);
-            tabMem.Click += (s, e) => ShowPage(1);
-            tabMenu.Click += (s, e) => ShowPage(2);
+            tabDx.Click += (s, e) => ShowPage(1);
+            tabDigital.Click += (s, e) => ShowPage(2);
+            tabMem.Click += (s, e) => ShowPage(3);
+            tabMenu.Click += (s, e) => ShowPage(4);
             btnConn.Click += (s, e) => ShowConnectionDialog();
             btnInfo.Click += (s, e) =>
             {
@@ -424,7 +442,7 @@ namespace Ft991aBackup
             {
                 if (busy) { MessageBox.Show(this, "Bitte warten, bis der laufende Vorgang beendet ist (oder Abbrechen)."); e.Cancel = true; return; }
                 if (!ConfirmDiscard()) e.Cancel = true;
-                else { SaveSettings(); if (live != null) live.Stop(); }
+                else { SaveSettings(); dxPage.Shutdown(); if (live != null) live.Stop(); }
             };
             deviceTimer.Tick += (s, e) =>
             {
@@ -447,16 +465,18 @@ namespace Ft991aBackup
             Theme.ApplyTitleBar(this, Theme.Current.IsDark);
         }
 
+        /// <summary>Reiter: 0 Live-Betrieb, 1 DX-Cluster, 2 Digital, 3 Speicherkanäle, 4 Menü-Einstellungen.</summary>
         private void ShowPage(int i)
         {
             gridMem.EndEdit(); gridMenu.EndEdit();
-            livePage.Visible = i == 0;
-            memPage.Visible = i == 1;
-            menuPage.Visible = i == 2;
-            tabLive.Checked = i == 0;
-            tabMem.Checked = i == 1;
-            tabMenu.Checked = i == 2;
-            tabLive.Invalidate(); tabMem.Invalidate(); tabMenu.Invalidate();
+            Control[] pages = { livePage, dxPage, digitalPage, memPage, menuPage };
+            ModernButton[] tabs = { tabLive, tabDx, tabDigital, tabMem, tabMenu };
+            for (int k = 0; k < pages.Length; k++)
+            {
+                pages[k].Visible = k == i;
+                tabs[k].Checked = k == i;
+                tabs[k].Invalidate();
+            }
         }
 
         // ================================================================ Theme
@@ -503,6 +523,8 @@ namespace Ft991aBackup
 
             foreach (var g in new[] { gridMem, gridMenu }) StyleGrid(g, t);
             livePage.ApplyTheme();
+            dxPage.ApplyTheme();
+            digitalPage.ApplyTheme();
             foreach (DataGridViewRow r in gridMem.Rows) UpdateMemRowState(r);
             foreach (DataGridViewRow r in gridMenu.Rows) UpdateMenuRowState(r);
             mOrig.DefaultCellStyle.ForeColor = t.Muted;
@@ -1169,7 +1191,7 @@ namespace Ft991aBackup
                 BeginInvoke(new Action(() => SetConn(true, "FT-991A live  ·  " + port + "  ·  " + used + " Bd")));
                 return t;
             }, Log);
-            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); })); };
+            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); })); };
             live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => livePage.ShowValue(k, v))); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
@@ -1322,6 +1344,9 @@ namespace Ft991aBackup
             livePage.ShowStatus(new RadioStatus { Valid = true, Channel = "010", State = '1' });
             SetConn(true, "FT-991A live  ·  COM4  ·  4800 Bd");
             ShowRadioStatus(new RadioStatus { Valid = true, Channel = "010", FrequencyHz = 145600000, Mode = '4', State = '1', SMeter = 120, PowerW = 50 });
+            dxPage.DemoSpots();
+            var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };
+            rig.OnStatus(st);
         }
 
         public void DemoStatus() { ShowRadioStatus(new RadioStatus { Valid = true, Channel = "010", FrequencyHz = 145600000, Mode = '4', State = '1' }); }

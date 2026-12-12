@@ -10,11 +10,19 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace Ft991aBackup
 {
+    /// <summary>Öffnet eine Datei oder Webseite mit dem Standardprogramm (unter .NET 10 nur mit UseShellExecute).</summary>
+    public static class Shell
+    {
+        public static void Open(string target)
+        {
+            try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch { }
+        }
+    }
+
     /// <summary>Informationen zu einem GitHub-Release.</summary>
     public sealed class ReleaseInfo
     {
@@ -71,61 +79,57 @@ namespace Ft991aBackup
 
         // ---------------------------------------------------------------- Abfrage
 
-        private static HttpWebRequest Request(string url)
+        private static readonly System.Net.Http.HttpClient Http = CreateClient();
+
+        private static System.Net.Http.HttpClient CreateClient()
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var r = (HttpWebRequest)WebRequest.Create(url);
-            r.UserAgent = AppInfo.GitHubRepo + "/" + AppInfo.Version;
-            r.Accept = "application/vnd.github+json";
-            r.Timeout = 15000;
-            r.ReadWriteTimeout = 30000;
-            return r;
+            var h = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            h.DefaultRequestHeaders.UserAgent.ParseAdd(AppInfo.GitHubRepo + "/" + AppInfo.Version);
+            h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            return h;
         }
 
         /// <summary>Neuestes Release abfragen (blockierend). Liefert null, wenn keines veröffentlicht ist.</summary>
         public static ReleaseInfo FetchLatest()
         {
             string json;
-            try
+            using (var resp = Http.GetAsync("https://api.github.com/repos/" + AppInfo.GitHubOwner + "/" + AppInfo.GitHubRepo + "/releases/latest").GetAwaiter().GetResult())
             {
-                using (var resp = (HttpWebResponse)Request("https://api.github.com/repos/" + AppInfo.GitHubOwner + "/" + AppInfo.GitHubRepo + "/releases/latest").GetResponse())
-                using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) json = sr.ReadToEnd();
-            }
-            catch (WebException ex)
-            {
-                var hr = ex.Response as HttpWebResponse;
-                if (hr != null && hr.StatusCode == HttpStatusCode.NotFound) return null; // noch kein Release
-                throw;
+                if (resp.StatusCode == HttpStatusCode.NotFound) return null; // noch kein Release
+                resp.EnsureSuccessStatusCode();
+                json = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             }
             lastCheck = DateTime.UtcNow;
             SaveState();
 
-            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
-            var info = new ReleaseInfo
+            using (var doc = System.Text.Json.JsonDocument.Parse(json))
             {
-                Tag = Convert.ToString(d["tag_name"]),
-                Name = d.ContainsKey("name") ? Convert.ToString(d["name"]) : "",
-                Notes = d.ContainsKey("body") ? Convert.ToString(d["body"]) : "",
-                PageUrl = Convert.ToString(d["html_url"])
-            };
-            Version v;
-            if (!Version.TryParse(info.Tag.TrimStart('v', 'V'), out v)) return null;
-            info.Version = v;
-            var assets = d.ContainsKey("assets") ? d["assets"] as ArrayList : null;
-            if (assets != null)
-                foreach (Dictionary<string, object> a in assets)
+                var d = doc.RootElement;
+                Func<System.Text.Json.JsonElement, string, string> str = (e, n) =>
                 {
-                    string name = Convert.ToString(a["name"]);
-                    string url = Convert.ToString(a["browser_download_url"]);
-                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
+                    System.Text.Json.JsonElement v;
+                    return e.TryGetProperty(n, out v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : "";
+                };
+                var info = new ReleaseInfo { Tag = str(d, "tag_name"), Name = str(d, "name"), Notes = str(d, "body"), PageUrl = str(d, "html_url") };
+                Version ver;
+                if (!Version.TryParse(info.Tag.TrimStart('v', 'V'), out ver)) return null;
+                info.Version = ver;
+                System.Text.Json.JsonElement assets;
+                if (d.TryGetProperty("assets", out assets) && assets.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    foreach (var a in assets.EnumerateArray())
                     {
-                        info.SetupName = name; info.SetupUrl = url; info.SetupSize = Convert.ToInt64(a["size"]);
+                        string name = str(a, "name"), url = str(a, "browser_download_url");
+                        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            info.SetupName = name; info.SetupUrl = url;
+                            System.Text.Json.JsonElement size;
+                            if (a.TryGetProperty("size", out size)) info.SetupSize = size.GetInt64();
+                        }
+                        else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) info.ChecksumUrl = url;
                     }
-                    else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) info.ChecksumUrl = url;
-                }
-            return info;
+                return info;
+            }
         }
-
         /// <summary>Prüft im Hintergrund; ruft onResult im UI-Thread auf (null = aktuell bzw. Fehler bei automatischer Prüfung).</summary>
         public static void CheckAsync(Control ui, bool manual, Action<ReleaseInfo> onNewer)
         {
@@ -157,13 +161,13 @@ namespace Ft991aBackup
         /// <summary>Lädt das Setup, prüft die SHA-256-Prüfsumme und startet es. true = Programm soll sich beenden.</summary>
         public static bool DownloadAndRun(IWin32Window owner, ReleaseInfo r, Action<int> progress)
         {
-            if (r.SetupUrl == null) { Process.Start(r.PageUrl); return false; }
+            if (r.SetupUrl == null) { Shell.Open(r.PageUrl); return false; }
             string dir = Path.Combine(Path.GetTempPath(), "FT991A-Manager-Update");
             Directory.CreateDirectory(dir);
             string file = Path.Combine(dir, Path.GetFileName(r.SetupName));
 
-            using (var resp = Request(r.SetupUrl).GetResponse())
-            using (var src = resp.GetResponseStream())
+            using (var resp = Http.GetAsync(r.SetupUrl, System.Net.Http.HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult().EnsureSuccessStatusCode())
+            using (var src = resp.Content.ReadAsStream())
             using (var dst = File.Create(file))
             {
                 var buf = new byte[65536];
@@ -176,9 +180,7 @@ namespace Ft991aBackup
             }
 
             if (r.ChecksumUrl == null) throw new IOException("Das Release enthält keine Prüfsummen-Datei (SHA256SUMS.txt) – Update aus Sicherheitsgründen abgebrochen.");
-            string sums;
-            using (var resp = Request(r.ChecksumUrl).GetResponse())
-            using (var sr = new StreamReader(resp.GetResponseStream())) sums = sr.ReadToEnd();
+            string sums = Http.GetStringAsync(r.ChecksumUrl).GetAwaiter().GetResult();
             string expected = sums.Split('\n').Select(l => l.Trim()).Where(l => l.EndsWith(r.SetupName, StringComparison.OrdinalIgnoreCase))
                                   .Select(l => l.Split(' ')[0].Trim().ToLowerInvariant()).FirstOrDefault();
             string actual;
@@ -227,7 +229,7 @@ namespace Ft991aBackup
             var later = new ModernButton("Später") { DialogResult = DialogResult.Cancel };
             var skip = new ModernButton("Diese Version überspringen", ButtonKind.Ghost) { DialogResult = DialogResult.Ignore };
             var page = new ModernButton("Auf GitHub ansehen", ButtonKind.Ghost);
-            page.Click += (s, e) => { try { Process.Start(r.PageUrl); } catch { } };
+            page.Click += (s, e) => { Shell.Open(r.PageUrl); };
             bar.Controls.AddRange(new Control[] { install, later, skip, page });
             Controls.Add(notesHost);
             Controls.Add(head);
@@ -262,12 +264,12 @@ namespace Ft991aBackup
                        "Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd. Dies ist kein offizielles Yaesu-Produkt."
             };
             var link = new LinkLabel { Text = AppInfo.RepoUrl, AutoSize = true, Location = new Point(24, 222), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
-            link.LinkClicked += (s, e) => { try { Process.Start(AppInfo.RepoUrl); } catch { } };
+            link.LinkClicked += (s, e) => { Shell.Open(AppInfo.RepoUrl); };
             var lic = new LinkLabel { Text = "Lizenz anzeigen", AutoSize = true, Location = new Point(24, 248), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
             lic.LinkClicked += (s, e) =>
             {
                 string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LICENSE.txt");
-                try { Process.Start(File.Exists(f) ? f : AppInfo.RepoUrl + "/blob/main/LICENSE"); } catch { }
+                Shell.Open(File.Exists(f) ? f : AppInfo.RepoUrl + "/blob/main/LICENSE");
             };
             var auto = new CheckBox { Text = "Beim Start automatisch nach Updates suchen (höchstens einmal am Tag)", AutoSize = true, Location = new Point(24, 280), Checked = Updater.AutoCheck, FlatStyle = FlatStyle.Flat };
             auto.CheckedChanged += (s, e) => { Updater.AutoCheck = auto.Checked; Updater.SaveState(); };

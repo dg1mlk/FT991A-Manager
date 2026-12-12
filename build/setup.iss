@@ -49,8 +49,8 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-de.NetMissing=Dieses Programm benötigt das .NET Framework 4.8 (in Windows 10/11 normalerweise enthalten).%nBitte über Windows Update nachinstallieren.
-en.NetMissing=This program requires .NET Framework 4.8 (normally included in Windows 10/11).%nPlease install it via Windows Update.
+de.NetMissing=FT-991A Manager benötigt die „.NET 10 Desktop Runtime“ (x64) von Microsoft, kostenlos.%n%nDownload-Seite jetzt öffnen? Dort „.NET Desktop Runtime 10 – Windows x64“ installieren und danach dieses Setup erneut starten.
+en.NetMissing=FT-991A Manager requires the free Microsoft ".NET 10 Desktop Runtime" (x64).%n%nOpen the download page now? Install ".NET Desktop Runtime 10 – Windows x64" there and then run this setup again.
 de.LaunchApp=FT-991A Manager jetzt starten
 en.LaunchApp=Launch FT-991A Manager now
 
@@ -58,10 +58,7 @@ en.LaunchApp=Launch FT-991A Manager now
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "..\bin\{#AppExe}";   DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\NOTICE.txt";  DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\README.md";   DestDir: "{app}"; Flags: ignoreversion
+Source: "..\bin\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -73,14 +70,36 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchApp}"; Flags: nowait postin
 Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent
 
 [Code]
+const
+  RuntimeUrl = 'https://dotnet.microsoft.com/download/dotnet/10.0';
+
+{ .NET 10 Desktop Runtime (x64) installiert? }
+function HasDesktopRuntime10(): Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := False;
+  if FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\10.*'), FindRec) then
+  begin
+    try
+      repeat
+        if FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then Result := True;
+      until Result or not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
 function InitializeSetup(): Boolean;
 var
-  Release: Cardinal;
+  ErrorCode: Integer;
 begin
   Result := True;
-  if not RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) or (Release < 528040) then
+  if not HasDesktopRuntime10() then
   begin
-    MsgBox(CustomMessage('NetMissing'), mbError, MB_OK);
+    if MsgBox(CustomMessage('NetMissing'), mbConfirmation, MB_YESNO) = IDYES then
+      ShellExec('open', RuntimeUrl, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
     Result := False;
   end;
 end;

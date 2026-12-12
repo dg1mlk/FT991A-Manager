@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -6,7 +6,8 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
-using System.Web.Script.Serialization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace Ft991aBackup
 {
@@ -157,6 +158,15 @@ namespace Ft991aBackup
 
         public const string FormatName = "FT991A-CAT-Backup";
 
+        /// <summary>JSON wie bisher: Umlaute lesbar, Groß-/Kleinschreibung der Namen beim Lesen egal.</summary>
+        private static readonly JsonSerializerOptions JsonOpts = new JsonSerializerOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            PropertyNameCaseInsensitive = true,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true
+        };
+
         public BackupData()
         {
             Format = FormatName;
@@ -167,26 +177,26 @@ namespace Ft991aBackup
 
         public void Save(string path)
         {
-            var ser = new JavaScriptSerializer();
             var sb = new StringBuilder();
+            Func<object, string> ser = o => JsonSerializer.Serialize(o, o == null ? typeof(object) : o.GetType(), JsonOpts);
             sb.Append("{\r\n");
-            sb.Append("  \"Format\": ").Append(ser.Serialize(Format)).Append(",\r\n");
+            sb.Append("  \"Format\": ").Append(ser(Format)).Append(",\r\n");
             sb.Append("  \"Version\": ").Append(Version).Append(",\r\n");
-            sb.Append("  \"Created\": ").Append(ser.Serialize(Created)).Append(",\r\n");
-            sb.Append("  \"RadioId\": ").Append(ser.Serialize(RadioId)).Append(",\r\n");
+            sb.Append("  \"Created\": ").Append(ser(Created)).Append(",\r\n");
+            sb.Append("  \"RadioId\": ").Append(ser(RadioId)).Append(",\r\n");
             sb.Append("  \"Menus\": {");
             var keys = Menus.Keys.OrderBy(k => k).ToList();
             for (int i = 0; i < keys.Count; i++)
             {
                 sb.Append(i == 0 ? "\r\n" : ",\r\n");
-                sb.Append("    ").Append(ser.Serialize(keys[i])).Append(": ").Append(ser.Serialize(Menus[keys[i]]));
+                sb.Append("    ").Append(ser(keys[i])).Append(": ").Append(ser(Menus[keys[i]]));
             }
             sb.Append(keys.Count > 0 ? "\r\n  },\r\n" : "},\r\n");
             sb.Append("  \"Memories\": [");
             for (int i = 0; i < Memories.Count; i++)
             {
                 sb.Append(i == 0 ? "\r\n" : ",\r\n");
-                sb.Append("    ").Append(ser.Serialize(Memories[i]));
+                sb.Append("    ").Append(ser(Memories[i]));
             }
             sb.Append(Memories.Count > 0 ? "\r\n  ]\r\n" : "]\r\n");
             sb.Append("}\r\n");
@@ -195,8 +205,7 @@ namespace Ft991aBackup
 
         public static BackupData Load(string path)
         {
-            var ser = new JavaScriptSerializer();
-            var data = ser.Deserialize<BackupData>(File.ReadAllText(path, Encoding.UTF8));
+            var data = JsonSerializer.Deserialize<BackupData>(File.ReadAllText(path, Encoding.UTF8), JsonOpts);
             if (data == null || data.Format != FormatName)
                 throw new InvalidDataException("Die Datei ist keine FT-991A-Sicherung dieses Programms.");
             if (data.Menus == null) data.Menus = new Dictionary<string, string>();

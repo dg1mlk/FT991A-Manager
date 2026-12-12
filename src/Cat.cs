@@ -78,6 +78,10 @@ namespace Ft991aBackup
         private string simChannel = "001";
         private readonly Dictionary<string, string> liveValues = new Dictionary<string, string>();
         private readonly Random rnd = new Random();
+        /// <summary>Simulierter VFO-A (nach MA/FA aktiv, nach MC wieder Speicherbetrieb).</summary>
+        public bool SimVfo;
+        public long SimFrequencyHz = 14074000;
+        public char SimMode = 'C';
 
         public SimulatedRadio()
         {
@@ -112,12 +116,33 @@ namespace Ft991aBackup
             if (c == "AI0" || c == "AI1") { ai = c.Substring(2); return; }
             if (c == "IF")
             {
+                if (SimVfo)
+                {
+                    answers.Enqueue("IF" + simChannel + SimFrequencyHz.ToString("D9") + "+000000" + SimMode + "00000;");
+                    return;
+                }
                 string v;
                 string mem = Memories.TryGetValue(simChannel, out v) ? v : null;
                 answers.Enqueue(mem != null ? "IF" + simChannel + mem.Substring(5, 9) + "+000000" + mem[21] + "10000;" : "IF010145600000+000000410000;");
                 return;
             }
-            if (c.StartsWith("MC") && c.Length == 5) { simChannel = c.Substring(2); return; }
+            if (c.StartsWith("MC") && c.Length == 5) { simChannel = c.Substring(2); SimVfo = false; return; }
+            // VFO-Betrieb: MA = Speicher -> VFO-A, FA = Frequenz VFO-A, MD0 = Betriebsart
+            if (c == "MA")
+            {
+                string v;
+                if (Memories.TryGetValue(simChannel, out v)) { SimFrequencyHz = long.Parse(v.Substring(5, 9)); SimMode = v[21]; }
+                SimVfo = true; WrittenCommands.Add(command); return;
+            }
+            if (c == "FA") { answers.Enqueue("FA" + SimFrequencyHz.ToString("D9") + ";"); return; }
+            if (c.StartsWith("FA") && c.Length == 11)
+            {
+                long hz;
+                if (!long.TryParse(c.Substring(2), out hz) || hz < 30000 || hz > 470000000) { answers.Enqueue("?;"); return; }
+                SimFrequencyHz = hz; SimVfo = true; WrittenCommands.Add(command); return;
+            }
+            if (c == "MD0") { answers.Enqueue("MD0" + SimMode + ";"); return; }
+            if (c.StartsWith("MD0") && c.Length == 4) { SimMode = c[3]; WrittenCommands.Add(command); return; }
             if (c == "SM0") { answers.Enqueue("SM0" + rnd.Next(20, 140).ToString("000") + ";"); return; }
             foreach (var f in LiveFuncs.All)
             {

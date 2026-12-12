@@ -1,0 +1,127 @@
+#nullable enable
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+namespace Ft991aBackup
+{
+    /// <summary>Selbsttest für DX-Cluster-Parser, Bandplan, Gerätesteuerung und Cluster-Anmeldung (ohne Internet).</summary>
+    internal static class DxSelfTest
+    {
+        public static bool Run(TextWriter log)
+        {
+            bool ok = true;
+            var now = new DateTime(2026, 12, 12, 22, 30, 0, DateTimeKind.Utc);
+            void Check(bool cond, string what) { if (!cond) { log.WriteLine("DX FEHLER: " + what); ok = false; } }
+
+            // --- Parser
+            var a = SpotParser.Parse("DX de EA5WU:     14074.0  JA1ABC       FT8 -12 dB 1450 Hz            2210Z IM98", now);
+            Check(a != null && a.Call == "JA1ABC" && a.FrequencyHz == 14074000 && a.Mode == "FT8" && a.Band == "20m" && a.Spotter == "EA5WU" && a.Locator == "IM98" && a.TimeUtc.Hour == 22 && a.TimeUtc.Minute == 10, "Live-Spot FT8");
+            var b = SpotParser.Parse("DX de DL8LAS-#:  7012.5  VK2DX        CW 18 dB 24 WPM CQ           2229Z", now);
+            Check(b != null && b.Mode == "CW" && b.Spotter == "DL8LAS-#" && b.Band == "40m", "RBN-Spot CW");
+            var c = SpotParser.Parse("  21295.0  PY2XYZ      12-Dec-2026 2205Z  up 5 loud                    <G4ABC>", now);
+            Check(c != null && c.Call == "PY2XYZ" && c.Spotter == "G4ABC" && c.Mode == "SSB" && c.Band == "15m", "sh/dx-Zeile, Fonie nach Bandplan");
+            var d = SpotParser.Parse("DX de OH2BH:      3520.0  OH0Z         tnx qso                       2359Z", now);
+            Check(d != null && d.TimeUtc.Day == 11 && d.Mode == "CW", "Spot von gestern / CW nach Bandplan");
+            Check(SpotParser.Parse("DG1MLK de VE7CC-1 12-Dec-2026 2210Z >", now) == null, "Prompt ist kein Spot");
+            Check(SpotParser.Parse("WWV de W0MU <18>:   SFI=150, A=5, K=1", now) == null, "WWV ist kein Spot");
+
+            // --- Einstellregeln
+            var p1 = BandPlan.Plan(a!);
+            Check(p1.DialHz == 14074000 && p1.RigMode == "DATA-USB", "FT8 -> Dial 14074 DATA-USB");
+            var ft8off = SpotParser.Parse("DX de X1X:  14075.8  K1ABC  FT8 -05 dB  2210Z", now)!;
+            Check(BandPlan.Plan(ft8off).DialHz == 14074000, "FT8 mit Audio-Offset -> Dial 14074");
+            Check(BandPlan.Plan(SpotParser.Parse("DX de X1X:   7070.0  K1ABC  PSK31  2210Z", now)!).DialHz == 7069000, "PSK 1 kHz tiefer");
+            var ssb80 = SpotParser.Parse("DX de X1X:   3775.0  OH0Z  59  2210Z", now)!;
+            Check(BandPlan.Plan(ssb80).RigMode == "LSB" && BandPlan.Plan(c!).RigMode == "USB", "SSB: LSB unter 10 MHz, sonst USB");
+            Check(BandPlan.Plan(b!).RigMode == "CW-U", "CW -> CW-U");
+            Check(RigControl.ModeCode("DATA-USB", 14074000) == 'C' && RigControl.ModeCode("LSB", 0) == '1' && RigControl.ModeCode("RTTY", 0) == '6', "CAT-Modecodes");
+
+            // --- Gerätesteuerung über den LiveController (Simulation, Speicherbetrieb -> MA, FA, MD)
+            var sim = new SimulatedRadio();
+            var live = new LiveController(() => sim, s => { });
+            var rig = new RigControl(() => live);
+            var gotStatus = new ManualResetEventSlim();
+            live.StatusChanged += st => { rig.OnStatus(st); gotStatus.Set(); };
+            live.Start();
+            try
+            {
+                Check(gotStatus.Wait(5000), "Live-Status kommt");
+                Check(rig.LastStatus != null && rig.LastStatus.State == '1', "Simulation startet im Speicherbetrieb");
+                Check(rig.Tune(p1.DialHz, p1.RigMode, "Test"), "Tune angenommen");
+                var until = DateTime.Now.AddSeconds(5);
+                while (DateTime.Now < until && !(sim.SimVfo && sim.SimFrequencyHz == 14074000 && sim.SimMode == 'C')) Thread.Sleep(50);
+                Check(sim.SimVfo && sim.SimFrequencyHz == 14074000 && sim.SimMode == 'C', "Gerät auf 14,074 MHz DATA-USB");
+                lock (sim.WrittenCommands) Check(sim.WrittenCommands.Contains("MA;") && sim.WrittenCommands.Contains("FA014074000;") && sim.WrittenCommands.Contains("MD0C;"), "Befehle MA, FA, MD gesendet");
+                Check(!sim.WrittenCommands.Exists(x => x.StartsWith("VM") || x.StartsWith("MW") || x.StartsWith("AM")), "kein Speicher-Schreibbefehl");
+            }
+            finally { live.Stop(); }
+            Check(!rig.Tune(14074000, "USB"), "ohne Live-Betrieb wird nicht gesendet");
+
+            // --- Cluster-Anmeldung gegen lokalen Test-Server
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            string? receivedCall = null;
+            var server = new Thread(() =>
+            {
+                try
+                {
+                    using (var cl = listener.AcceptTcpClient())
+                    using (var ns = cl.GetStream())
+                    {
+                        // Telnet-Aushandlung + Login-Aufforderung ohne Zeilenende
+                        ns.Write(new byte[] { 255, 251, 1, 255, 253, 24 }, 0, 6);
+                        var hello = Encoding.ASCII.GetBytes("Welcome to the test cluster\r\nPlease enter your call: ");
+                        ns.Write(hello, 0, hello.Length);
+                        var sr = new StreamReader(ns, Encoding.ASCII);
+                        ns.ReadTimeout = 5000;
+                        string? line;
+                        do { line = ReadLineSkippingIac(ns); } while (line != null && line.Length == 0);
+                        receivedCall = line;
+                        var spot = Encoding.ASCII.GetBytes("DX de DL1TST:    14025.0  ZL2ABC       CW 25 WPM                     2210Z\r\n");
+                        ns.Write(spot, 0, spot.Length);
+                        Thread.Sleep(800);
+                    }
+                }
+                catch { }
+            }) { IsBackground = true };
+            server.Start();
+            var client = new DxClusterClient();
+            DxSpot? got = null;
+            var spotEvent = new ManualResetEventSlim();
+            client.Spot += s => { got = s; spotEvent.Set(); };
+            client.Start("127.0.0.1", port, "dl0tst");
+            Check(spotEvent.Wait(8000), "Spot vom Test-Cluster empfangen");
+            client.Stop();
+            listener.Stop();
+            Check(receivedCall == "DL0TST", "Anmeldung mit Rufzeichen (" + receivedCall + ")");
+            Check(got != null && got.Call == "ZL2ABC" && got.Mode == "CW", "Spot korrekt zerlegt");
+            Check(DxClusterClient.TryParseAddress("dxc.ve7cc.net:23", out var h, out var pt) && h == "dxc.ve7cc.net" && pt == 23, "Adresse host:port");
+            Check(!DxClusterClient.TryParseAddress("http://x y z", out _, out _), "ungültige Adresse");
+            Check(DxClusterClient.IsValidCall("DG1MLK") && DxClusterClient.IsValidCall("dl1abc/p") && !DxClusterClient.IsValidCall("HALLO"), "Rufzeichen-Prüfung");
+
+            log.WriteLine("DX-Cluster geprüft: " + (ok ? "OK" : "FEHLER"));
+            return ok;
+        }
+
+        private static string? ReadLineSkippingIac(NetworkStream ns)
+        {
+            var sb = new StringBuilder();
+            int state = 0;
+            while (true)
+            {
+                int b = ns.ReadByte();
+                if (b < 0) return sb.Length > 0 ? sb.ToString() : null;
+                if (state == 1) { state = b >= 251 && b <= 254 ? 2 : 0; continue; }
+                if (state == 2) { state = 0; continue; }
+                if (b == 255) { state = 1; continue; }
+                if (b == '\n') return sb.ToString().TrimEnd('\r');
+                sb.Append((char)b);
+            }
+        }
+    }
+}

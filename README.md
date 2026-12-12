@@ -1,14 +1,14 @@
 # FT-991A Manager
 
-Windows-Programm (C#, .NET Framework 4.8) für den Yaesu FT-991A. Es kann Menü-Einstellungen und Speicherkanäle über CAT (USB) **lesen, anzeigen, bearbeiten, als Datei speichern und zurück ins Gerät schreiben**.
+Windows-Programm (C#, .NET 10) für den Yaesu FT-991A. Es kann Menü-Einstellungen und Speicherkanäle über CAT (USB) **lesen, anzeigen, bearbeiten, als Datei speichern und zurück ins Gerät schreiben**.
 
 ## Start
 
-**Installation:** `FT991A-Manager-Setup-x.y.zz.exe` aus den [Releases](https://github.com/dg1mlk/FT991A-Manager/releases) ausführen (ohne Administratorrechte möglich). Alternativ die portable ZIP entpacken. .NET Framework 4.8 ist in Windows 10/11 enthalten. Eine Sicherungsdatei kann man auch einfach auf das Fenster ziehen.
+**Installation:** `FT991A-Manager-Setup-x.y.zz.exe` aus den [Releases](https://github.com/dg1mlk/FT991A-Manager/releases) ausführen (ohne Administratorrechte möglich). Alternativ die portable ZIP entpacken. Benötigt wird die kostenlose [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64); das Setup prüft das und öffnet bei Bedarf die Download-Seite. Eine Sicherungsdatei kann man auch einfach auf das Fenster ziehen.
 
 **Updates:** Das Programm prüft beim Start (höchstens einmal am Tag) auf eine neue Version und bietet sie oben rechts an. Das Setup wird vor dem Ausführen per SHA-256 geprüft. Abschaltbar unter **Info**.
 
-**Selbst bauen:** `build.cmd` (nur Programm) oder `powershell -File build\release.ps1` (Selbsttest, Setup mit Inno Setup 6, ZIP, Prüfsummen → `dist\`). Ein Git-Tag `v0.0.02` erzeugt über GitHub Actions automatisch ein Release.
+**Selbst bauen** (.NET 10 SDK): `build.cmd` (nur Programm) oder `powershell -File build\release.ps1` (Selbsttest, Setup mit Inno Setup 6, ZIP, Prüfsummen → `dist\`). Ein Git-Tag `v0.0.02` erzeugt über GitHub Actions automatisch ein Release.
 
 **Lizenz:** Apache-2.0 (siehe `LICENSE`, `NOTICE`). Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd.; dies ist kein offizielles Yaesu-Produkt.
 
@@ -22,6 +22,16 @@ Während des Funkbetriebs lassen sich Speicher und Funktionen direkt vom PC aus 
 * **Favoriten:** Rechtsklick auf eine Funktion legt sie als große Kachel oben ab (wie die vier Hauptbedientasten am Gerät).
 * **MOX ist gesperrt** – das Programm sendet nie selbst. Der Tuner wird nur ein-/ausgeschaltet, nicht abgestimmt (das würde senden).
 * Solange Live läuft, ist der COM-Port belegt. **„Live pausieren“** gibt ihn frei, z. B. für WSJT-X. Beim Lesen/Schreiben der Sicherung pausiert Live automatisch.
+
+## DX-Cluster
+
+* **Cluster** als `host:port` eintragen (z. B. `dxc.ve7cc.net:23`) und das **eigene Rufzeichen** – damit meldet sich das Programm an. Es ist nichts vorbelegt.
+* Meldungen erscheinen laufend, neueste oben; Filter nach Band, Betriebsart (CW, SSB, FT8, FT4, RTTY, PSK, Digital, FM) und Rufzeichen. Rechts die Cluster-Konsole für eigene Befehle (z. B. `sh/dx 50`).
+* **Klick auf eine Meldung** stellt den FT-991A ein (Live-Betrieb muss laufen): Frequenz (`FA`) und Betriebsart (`MD`). FT8/FT4 auf die übliche Dial-Frequenz in DATA-USB, PSK 1 kHz tiefer, RTTY in RTTY-LSB, CW in CW-U, SSB unter 10 MHz LSB, sonst USB. Steht das Gerät im Speicherbetrieb, wird vorher in den VFO gewechselt (`MA`) – es wird kein Speicherkanal überschrieben.
+
+## Digital
+
+Empfang digitaler Betriebsarten über die USB-Soundkarte des FT-991A („USB Audio CODEC“), übernommen aus dem Shortwave Decoder: Spektrum, automatische Erkennung der Betriebsart, Decoder für CW, RTTY, Wetterfax, SSTV und WSPR mit Text- und Bildanzeige. Das Programm sendet dabei nicht.
 
 ## Verbindung (Knopf „Verbindung“)
 

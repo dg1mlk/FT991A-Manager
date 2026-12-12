@@ -15,3 +15,4 @@ MList_*.csv
 *.user
 Thumbs.db
 desktop.ini
+obj/

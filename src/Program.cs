@@ -42,7 +42,13 @@ namespace Ft991aBackup
                         Application.DoEvents();
                         using (var bmp = new System.Drawing.Bitmap(f.Width, f.Height))
                         {
-                            f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+                            if (Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_SCREEN") == "1")
+                            {
+                                // echtes Bildschirmfoto (DrawToBitmap zeichnet manche Windows-Steuerelemente nicht)
+                                f.TopMost = true; f.Activate(); Application.DoEvents(); System.Threading.Thread.Sleep(400); Application.DoEvents();
+                                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(f.Location, System.Drawing.Point.Empty, f.Size);
+                            }
+                            else f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
                             bmp.Save(args[2]);
                         }
                         f.ForceClose();
@@ -135,6 +141,10 @@ namespace Ft991aBackup
                 ok &= st.Valid && st.Channel == "002" && st.FrequencyHz == 439100000;
                 Console.WriteLine("Live-Funktionen geprüft: " + LiveFuncs.All.Count(x => x.Kind != LiveKind.Fixed) + ", Kanalwahl " + st.Channel + " " + st.FrequencyHz);
             }
+
+            // DX-Cluster (Parser, Bandplan, Gerätesteuerung, Anmeldung) und digitale Decoder (synthetische Signale)
+            ok &= DxSelfTest.Run(Console.Out);
+            ok &= Digital.DigitalSelfTest.Run(Console.Out);
 
             Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FEHLGESCHLAGEN");
             return ok ? 0 : 1;

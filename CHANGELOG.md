@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01, 0.0.02, … aufsteigend.
 
+## [Unveröffentlicht]
+
+### Neu
+- Reiter **DX-Cluster**: Verbindung zu einem DX-Cluster (Telnet, Adresse und Rufzeichen selbst eingeben), Meldungen nach Band, Betriebsart und Rufzeichen filtern. Ein Klick auf eine Meldung stellt Frequenz und Betriebsart am FT-991A ein (FT8/FT4 auf die übliche Dial-Frequenz, PSK 1 kHz tiefer, SSB unter 10 MHz in LSB). Aus dem Speicherbetrieb wird dafür zuerst in den VFO gewechselt; es wird kein Speicherkanal überschrieben.
+- Reiter **Digital** (übernommen aus dem Shortwave Decoder): Empfang über die USB-Soundkarte des FT-991A mit Spektrum, automatischer Erkennung und Decodern für CW, RTTY, Wetterfax, SSTV und WSPR.
+- Selbsttest prüft zusätzlich DX-Cluster-Auswertung, Gerätesteuerung und die digitalen Decoder.
+
+### Geändert
+- Umstellung auf .NET 10 (benötigt die kostenlose „.NET 10 Desktop Runtime“; das Setup prüft das und öffnet bei Bedarf die Download-Seite).
+
 ## [0.0.02] – 2026-12-12
 
 ### Behoben
