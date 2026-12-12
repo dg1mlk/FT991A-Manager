@@ -1,0 +1,279 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace Ft991aBackup
+{
+    /// <summary>Informationen zu einem GitHub-Release.</summary>
+    public sealed class ReleaseInfo
+    {
+        public Version Version;
+        public string Tag, Name, Notes, PageUrl, SetupUrl, SetupName, ChecksumUrl;
+        public long SetupSize;
+    }
+
+    /// <summary>
+    /// Update-Prüfung über GitHub Releases (github.com/dg1mlk/FT991A-Manager).
+    /// Erwartete Release-Assets: FT991A-Manager-Setup-X.Y.Z.exe und SHA256SUMS.txt.
+    /// </summary>
+    public static class Updater
+    {
+        private static string StateFile
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FT991A-Backup", "update.txt"); }
+        }
+
+        public static Version Current { get { return new Version(AppInfo.Version); } }
+
+        // ---------------------------------------------------------------- Einstellungen (Zeilen: auto, letzte Prüfung, übersprungene Version)
+
+        public static bool AutoCheck = true;
+        private static DateTime lastCheck = DateTime.MinValue;
+        private static string skipped = "";
+
+        public static void LoadState()
+        {
+            try
+            {
+                if (!File.Exists(StateFile)) return;
+                var l = File.ReadAllLines(StateFile);
+                if (l.Length > 0) AutoCheck = l[0] != "0";
+                if (l.Length > 1) DateTime.TryParse(l[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out lastCheck);
+                if (l.Length > 2) skipped = l[2];
+            }
+            catch { }
+        }
+
+        public static void SaveState()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(StateFile));
+                File.WriteAllLines(StateFile, new[] { AutoCheck ? "1" : "0", lastCheck.ToString("o", CultureInfo.InvariantCulture), skipped ?? "" });
+            }
+            catch { }
+        }
+
+        public static bool DueForAutoCheck { get { return AutoCheck && (DateTime.UtcNow - lastCheck).TotalHours >= 20; } }
+
+        // ---------------------------------------------------------------- Abfrage
+
+        private static HttpWebRequest Request(string url)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            var r = (HttpWebRequest)WebRequest.Create(url);
+            r.UserAgent = AppInfo.GitHubRepo + "/" + AppInfo.Version;
+            r.Accept = "application/vnd.github+json";
+            r.Timeout = 15000;
+            r.ReadWriteTimeout = 30000;
+            return r;
+        }
+
+        /// <summary>Neuestes Release abfragen (blockierend). Liefert null, wenn keines veröffentlicht ist.</summary>
+        public static ReleaseInfo FetchLatest()
+        {
+            string json;
+            try
+            {
+                using (var resp = (HttpWebResponse)Request("https://api.github.com/repos/" + AppInfo.GitHubOwner + "/" + AppInfo.GitHubRepo + "/releases/latest").GetResponse())
+                using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) json = sr.ReadToEnd();
+            }
+            catch (WebException ex)
+            {
+                var hr = ex.Response as HttpWebResponse;
+                if (hr != null && hr.StatusCode == HttpStatusCode.NotFound) return null; // noch kein Release
+                throw;
+            }
+            lastCheck = DateTime.UtcNow;
+            SaveState();
+
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+            var info = new ReleaseInfo
+            {
+                Tag = Convert.ToString(d["tag_name"]),
+                Name = d.ContainsKey("name") ? Convert.ToString(d["name"]) : "",
+                Notes = d.ContainsKey("body") ? Convert.ToString(d["body"]) : "",
+                PageUrl = Convert.ToString(d["html_url"])
+            };
+            Version v;
+            if (!Version.TryParse(info.Tag.TrimStart('v', 'V'), out v)) return null;
+            info.Version = v;
+            var assets = d.ContainsKey("assets") ? d["assets"] as ArrayList : null;
+            if (assets != null)
+                foreach (Dictionary<string, object> a in assets)
+                {
+                    string name = Convert.ToString(a["name"]);
+                    string url = Convert.ToString(a["browser_download_url"]);
+                    if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        info.SetupName = name; info.SetupUrl = url; info.SetupSize = Convert.ToInt64(a["size"]);
+                    }
+                    else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) info.ChecksumUrl = url;
+                }
+            return info;
+        }
+
+        /// <summary>Prüft im Hintergrund; ruft onResult im UI-Thread auf (null = aktuell bzw. Fehler bei automatischer Prüfung).</summary>
+        public static void CheckAsync(Control ui, bool manual, Action<ReleaseInfo> onNewer)
+        {
+            Task.Factory.StartNew(() =>
+            {
+                try
+                {
+                    var r = FetchLatest();
+                    ui.BeginInvoke(new Action(() =>
+                    {
+                        if (r != null && r.Version > Current && (manual || r.Tag != skipped)) onNewer(r);
+                        else if (manual)
+                            MessageBox.Show(ui, r == null ? "Es ist noch keine Version auf GitHub veröffentlicht." :
+                                "Du verwendest die aktuelle Version " + AppInfo.Version + ".", "Nach Updates suchen", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    if (manual) ui.BeginInvoke(new Action(() => MessageBox.Show(ui, "Update-Prüfung nicht möglich:\n" + ex.Message, "Nach Updates suchen",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning)));
+                }
+            });
+        }
+
+        public static void Skip(ReleaseInfo r) { skipped = r.Tag; SaveState(); }
+
+        // ---------------------------------------------------------------- Herunterladen und installieren
+
+        /// <summary>Lädt das Setup, prüft die SHA-256-Prüfsumme und startet es. true = Programm soll sich beenden.</summary>
+        public static bool DownloadAndRun(IWin32Window owner, ReleaseInfo r, Action<int> progress)
+        {
+            if (r.SetupUrl == null) { Process.Start(r.PageUrl); return false; }
+            string dir = Path.Combine(Path.GetTempPath(), "FT991A-Manager-Update");
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, Path.GetFileName(r.SetupName));
+
+            using (var resp = Request(r.SetupUrl).GetResponse())
+            using (var src = resp.GetResponseStream())
+            using (var dst = File.Create(file))
+            {
+                var buf = new byte[65536];
+                long total = 0; int n;
+                while ((n = src.Read(buf, 0, buf.Length)) > 0)
+                {
+                    dst.Write(buf, 0, n); total += n;
+                    if (r.SetupSize > 0) progress((int)(total * 100 / r.SetupSize));
+                }
+            }
+
+            if (r.ChecksumUrl == null) throw new IOException("Das Release enthält keine Prüfsummen-Datei (SHA256SUMS.txt) – Update aus Sicherheitsgründen abgebrochen.");
+            string sums;
+            using (var resp = Request(r.ChecksumUrl).GetResponse())
+            using (var sr = new StreamReader(resp.GetResponseStream())) sums = sr.ReadToEnd();
+            string expected = sums.Split('\n').Select(l => l.Trim()).Where(l => l.EndsWith(r.SetupName, StringComparison.OrdinalIgnoreCase))
+                                  .Select(l => l.Split(' ')[0].Trim().ToLowerInvariant()).FirstOrDefault();
+            string actual;
+            using (var sha = SHA256.Create())
+            using (var fs = File.OpenRead(file)) actual = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+            if (expected == null || expected != actual)
+            {
+                File.Delete(file);
+                throw new IOException("Die Prüfsumme des heruntergeladenen Setups stimmt nicht – Update abgebrochen.");
+            }
+
+            // Setup startet mit Fortschrittsanzeige, schließt das Programm und startet es danach neu
+            Process.Start(new ProcessStartInfo(file, "/SILENT /CLOSEAPPLICATIONS /NORESTART") { UseShellExecute = true });
+            return true;
+        }
+    }
+
+    /// <summary>Dialog „Neue Version verfügbar“.</summary>
+    public sealed class UpdateDialog : Form
+    {
+        public UpdateDialog(ReleaseInfo r)
+        {
+            var t = Theme.Current;
+            Text = "Update verfügbar";
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(560, 380);
+            BackColor = t.Surface; ForeColor = t.Text; Font = new Font("Segoe UI", 9.5f);
+            HandleCreated += (s, e) => Theme.ApplyTitleBar(this, t.IsDark);
+
+            var head = new Label
+            {
+                Dock = DockStyle.Top, Height = 64, Padding = new Padding(20, 16, 20, 0), Font = new Font("Segoe UI Semibold", 12f),
+                Text = "Version " + r.Version + " ist verfügbar (installiert: " + AppInfo.Version + ")"
+            };
+            var notes = new TextBox
+            {
+                Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None,
+                BackColor = t.LogBg, ForeColor = t.Text, Font = new Font("Segoe UI", 9.5f),
+                Text = string.IsNullOrWhiteSpace(r.Notes) ? "(keine Versionshinweise)" : r.Notes.Replace("\r\n", "\n").Replace("\n", "\r\n")
+            };
+            var notesHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 0, 20, 10), BackColor = t.Surface };
+            notesHost.Controls.Add(notes);
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(16, 10, 16, 10), BackColor = t.Surface };
+            var install = new ModernButton("⬇  Jetzt aktualisieren", ButtonKind.Primary) { DialogResult = DialogResult.Yes };
+            var later = new ModernButton("Später") { DialogResult = DialogResult.Cancel };
+            var skip = new ModernButton("Diese Version überspringen", ButtonKind.Ghost) { DialogResult = DialogResult.Ignore };
+            var page = new ModernButton("Auf GitHub ansehen", ButtonKind.Ghost);
+            page.Click += (s, e) => { try { Process.Start(r.PageUrl); } catch { } };
+            bar.Controls.AddRange(new Control[] { install, later, skip, page });
+            Controls.Add(notesHost);
+            Controls.Add(head);
+            Controls.Add(bar);
+            AcceptButton = install; CancelButton = later;
+        }
+    }
+
+    /// <summary>Info-Dialog: Version, Lizenz, Links, Update-Einstellungen.</summary>
+    public sealed class AboutDialog : Form
+    {
+        public bool CheckNow;
+
+        public AboutDialog()
+        {
+            var t = Theme.Current;
+            Text = "Über " + AppInfo.Name;
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(560, 360);
+            BackColor = t.Surface; ForeColor = t.Text; Font = new Font("Segoe UI", 9.5f);
+            HandleCreated += (s, e) => Theme.ApplyTitleBar(this, t.IsDark);
+
+            var title = new Label { Text = AppInfo.Name, Font = new Font("Bahnschrift SemiBold", 18f), AutoSize = true, Location = new Point(24, 20) };
+            var ver = new Label { Text = "Version " + AppInfo.Version, ForeColor = t.Muted, AutoSize = true, Location = new Point(26, 60) };
+            var text = new Label
+            {
+                Location = new Point(24, 92), Size = new Size(510, 120),
+                Text = "Sichern, Bearbeiten und Live-Bedienung des Yaesu FT-991A über die CAT-Schnittstelle.\n\n" +
+                       "Copyright © 2026 DG1MLK – veröffentlicht unter der Apache License 2.0.\n" +
+                       "Die Software wird ohne Gewährleistung bereitgestellt (siehe LICENSE).\n\n" +
+                       "Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd. Dies ist kein offizielles Yaesu-Produkt."
+            };
+            var link = new LinkLabel { Text = AppInfo.RepoUrl, AutoSize = true, Location = new Point(24, 222), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
+            link.LinkClicked += (s, e) => { try { Process.Start(AppInfo.RepoUrl); } catch { } };
+            var lic = new LinkLabel { Text = "Lizenz anzeigen", AutoSize = true, Location = new Point(24, 248), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
+            lic.LinkClicked += (s, e) =>
+            {
+                string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LICENSE.txt");
+                try { Process.Start(File.Exists(f) ? f : AppInfo.RepoUrl + "/blob/main/LICENSE"); } catch { }
+            };
+            var auto = new CheckBox { Text = "Beim Start automatisch nach Updates suchen (höchstens einmal am Tag)", AutoSize = true, Location = new Point(24, 280), Checked = Updater.AutoCheck, FlatStyle = FlatStyle.Flat };
+            auto.CheckedChanged += (s, e) => { Updater.AutoCheck = auto.Checked; Updater.SaveState(); };
+            var check = new ModernButton("Jetzt nach Updates suchen", ButtonKind.Primary) { Location = new Point(24, 312) };
+            check.Click += (s, e) => { CheckNow = true; Close(); };
+            var close = new ModernButton("Schließen") { Location = new Point(440, 312), DialogResult = DialogResult.Cancel };
+            Controls.AddRange(new Control[] { title, ver, text, link, lic, auto, check, close });
+            CancelButton = close;
+        }
+    }
+}

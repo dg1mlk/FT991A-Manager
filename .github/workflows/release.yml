@@ -1,0 +1,46 @@
+# Baut bei jedem Push den Selbsttest und erstellt bei einem Versions-Tag (z. B. v0.0.02)
+# automatisch ein GitHub-Release mit Setup, portabler ZIP und SHA256SUMS.txt.
+# Das Programm prüft diese Releases für die Update-Funktion.
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inno Setup installieren
+        run: choco install innosetup --no-progress -y
+
+      - name: Version mit Tag abgleichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = [regex]::Match((Get-Content src/AssemblyInfo.cs -Raw), 'Version = "([\d\.]+)"').Groups[1].Value
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} passt nicht zu AppInfo.Version $v" }
+
+      - name: Bauen, Selbsttest, Setup
+        shell: pwsh
+        run: ./build/release.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FT991A-Manager
+          path: dist/*
+
+      - name: Release veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

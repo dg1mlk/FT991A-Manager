@@ -1,0 +1,17 @@
+# Build-Ausgaben
+bin/
+dist/
+*.exe
+*.pdb
+
+# Persönliche Daten (Sicherungen des eigenen Geräts) gehören nicht ins Repo
+*.json
+!.github/**/*.json
+MList_*.csv
+
+# Editor / Windows
+.vs/
+.vscode/
+*.user
+Thumbs.db
+desktop.ini

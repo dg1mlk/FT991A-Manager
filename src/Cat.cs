@@ -1,0 +1,183 @@
+using System;
+using System.Collections.Generic;
+using System.IO.Ports;
+using System.Text;
+using System.Threading;
+
+namespace Ft991aBackup
+{
+    /// <summary>Übertragungsweg für CAT-Befehle (echte serielle Schnittstelle oder Simulation).</summary>
+    public interface ICatTransport : IDisposable
+    {
+        void Send(string command);
+        /// <summary>Liest eine Antwort bis einschließlich ';'. Liefert null bei Zeitüberschreitung.</summary>
+        string ReadAnswer(int timeoutMs);
+        void DiscardInput();
+        bool IsSimulation { get; }
+    }
+
+    public sealed class SerialCatTransport : ICatTransport
+    {
+        private readonly SerialPort port;
+
+        public SerialCatTransport(string portName, int baud, StopBits stopBits)
+        {
+            port = new SerialPort(portName, baud, Parity.None, 8, stopBits);
+            port.Handshake = Handshake.None;
+            // Menü 033 "CAT RTS" steht ab Werk auf ON: das Gerät antwortet nur bei gesetztem RTS.
+            port.RtsEnable = true;
+            port.DtrEnable = true;
+            port.Encoding = Encoding.ASCII;
+            port.ReadTimeout = 1500;
+            port.WriteTimeout = 1500;
+            port.Open();
+            Thread.Sleep(100);
+            port.DiscardInBuffer();
+        }
+
+        public bool IsSimulation { get { return false; } }
+
+        public void Send(string command)
+        {
+            port.Write(command);
+        }
+
+        public string ReadAnswer(int timeoutMs)
+        {
+            port.ReadTimeout = timeoutMs;
+            try
+            {
+                return port.ReadTo(";") + ";";
+            }
+            catch (TimeoutException)
+            {
+                return null;
+            }
+        }
+
+        public void DiscardInput()
+        {
+            port.DiscardInBuffer();
+        }
+
+        public void Dispose()
+        {
+            try { if (port.IsOpen) port.Close(); } catch { }
+            port.Dispose();
+        }
+    }
+
+    /// <summary>Einfaches simuliertes FT-991A zum Ausprobieren ohne Funkgerät und für Selbsttests.</summary>
+    public sealed class SimulatedRadio : ICatTransport
+    {
+        public readonly SortedDictionary<string, string> Menus = new SortedDictionary<string, string>();
+        public readonly SortedDictionary<string, string> Memories = new SortedDictionary<string, string>();
+        public readonly List<string> WrittenCommands = new List<string>();
+        private readonly Queue<string> answers = new Queue<string>();
+        private string ai = "1";
+        private string simChannel = "001";
+        private readonly Dictionary<string, string> liveValues = new Dictionary<string, string>();
+        private readonly Random rnd = new Random();
+
+        public SimulatedRadio()
+        {
+            for (int i = 1; i <= 154; i++)
+            {
+                int len = 1 + (i % 4);
+                int mod = (int)Math.Pow(10, len);
+                Menus[i.ToString("D3")] = ((i * 7) % mod).ToString().PadLeft(len, '0');
+            }
+            AddMem(1, "145500000", "4", "0", "S20 FM");
+            AddMem(2, "439100000", "4", "2", "DB0XYZ");
+            AddMem(3, "014074000", "C", "0", "FT8 20m");
+            AddMem(4, "007100000", "1", "0", "");
+            AddMem(5, "028500000", "2", "0", "10m SSB");
+            AddMem(100, "014000000", "3", "0", "P1L");
+            AddMem(101, "014350000", "3", "0", "P1U");
+        }
+
+        private void AddMem(int ch, string freq, string mode, string shift, string tag)
+        {
+            string c = ch.ToString("D3");
+            Memories[c] = "MT" + c + freq + "+0000" + "0" + "0" + mode + "1" + "0" + "00" + shift + "0" + tag.PadRight(12) + ";";
+        }
+
+        public bool IsSimulation { get { return true; } }
+
+        public void Send(string command)
+        {
+            string c = command.TrimEnd(';');
+            if (c == "ID") { answers.Enqueue("ID0670;"); return; }
+            if (c == "AI") { answers.Enqueue("AI" + ai + ";"); return; }
+            if (c == "AI0" || c == "AI1") { ai = c.Substring(2); return; }
+            if (c == "IF")
+            {
+                string v;
+                string mem = Memories.TryGetValue(simChannel, out v) ? v : null;
+                answers.Enqueue(mem != null ? "IF" + simChannel + mem.Substring(5, 9) + "+000000" + mem[21] + "10000;" : "IF010145600000+000000410000;");
+                return;
+            }
+            if (c.StartsWith("MC") && c.Length == 5) { simChannel = c.Substring(2); return; }
+            if (c == "SM0") { answers.Enqueue("SM0" + rnd.Next(20, 140).ToString("000") + ";"); return; }
+            foreach (var f in LiveFuncs.All)
+            {
+                if (f.Kind == LiveKind.Fixed) continue;
+                if (c == f.ReadCmd)
+                {
+                    string v;
+                    if (!liveValues.TryGetValue(f.Key, out v)) v = f.SimDefault;
+                    answers.Enqueue(f.Prefix + v + ";");
+                    return;
+                }
+                if (c.StartsWith(f.Prefix) && c.Length > f.Prefix.Length && !c.StartsWith("EX") && !c.StartsWith("MT"))
+                {
+                    liveValues[f.Key] = c.Substring(f.Prefix.Length);
+                    WrittenCommands.Add(command);
+                    return;
+                }
+            }
+            if (c.StartsWith("EX") && c.Length >= 5)
+            {
+                string key = c.Substring(2, 3);
+                string val = c.Substring(5);
+                if (!Menus.ContainsKey(key)) { answers.Enqueue("?;"); return; }
+                if (val.Length == 0) { answers.Enqueue("EX" + key + Menus[key] + ";"); return; }
+                if (val.Length != Menus[key].Length) { answers.Enqueue("?;"); return; }
+                Menus[key] = val;
+                WrittenCommands.Add(command);
+                return;
+            }
+            if (c.StartsWith("MT") && c.Length >= 5)
+            {
+                string key = c.Substring(2, 3);
+                int n;
+                if (!int.TryParse(key, out n) || n < 1 || n > 117) { answers.Enqueue("?;"); return; }
+                if (c.Length == 5)
+                {
+                    // wie das echte Gerät: in der Antwort steht die aktuell eingestellte Kanalnummer (hier 010)
+                    string v;
+                    answers.Enqueue(Memories.TryGetValue(key, out v) ? "MT010" + v.Substring(5) : "?;");
+                    return;
+                }
+                if (c.Length != 5 + MemoryFields.FixedLength + 12) { answers.Enqueue("?;"); return; }
+                if (c[22] != '0') { answers.Enqueue("?;"); return; } // P7 muss beim Setzen 0 sein
+                Memories[key] = command.Substring(0, 22) + "1" + command.Substring(23); // gelesen: 1 = Speicher
+                WrittenCommands.Add(command);
+                return;
+            }
+            answers.Enqueue("?;");
+        }
+
+        public string ReadAnswer(int timeoutMs)
+        {
+            return answers.Count > 0 ? answers.Dequeue() : null;
+        }
+
+        public void DiscardInput()
+        {
+            answers.Clear();
+        }
+
+        public void Dispose() { }
+    }
+}

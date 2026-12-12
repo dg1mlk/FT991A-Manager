@@ -1,0 +1,143 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace Ft991aBackup
+{
+    internal static class Program
+    {
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            if (args.Length > 0 && args[0] == "--selftest") return SelfTest();
+            if (args.Length > 3 && args[0] == "--readtest")
+            {
+                // Entwickler-Test: nur lesen (ID, EX, MT) und als Datei speichern
+                using (var radio = new Ft991a(new SerialCatTransport(args[1], int.Parse(args[2]), System.IO.Ports.StopBits.One), Console.WriteLine))
+                {
+                    radio.Connect();
+                    var d = radio.Backup(true, true, (a, b) => { });
+                    d.Save(args[3]);
+                    Console.WriteLine("Menüs=" + d.Menus.Count + " Kanäle=" + d.Memories.Count);
+                }
+                return 0;
+            }
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length > 2 && args[0] == "--snapshot")
+            {
+                // Entwickler-Hilfe: Fenster mit Datei laden und als Bild speichern
+                MainForm.NoAutoConnect = true;
+                var f = new MainForm(args[1]);
+                if (args.Length > 5) { f.SetThemeForSnapshot(args[5]); f.DemoLive(); }
+                f.Shown += (s, e) =>
+                {
+                    var t = new Timer { Interval = 1500 };
+                    t.Tick += (s2, e2) =>
+                    {
+                        t.Stop();
+                        if (args.Length > 4 && args[4] == "edit") f.DemoEdit();
+                        if (args.Length > 3) f.SelectTab(int.Parse(args[3]));
+                        Application.DoEvents();
+                        using (var bmp = new System.Drawing.Bitmap(f.Width, f.Height))
+                        {
+                            f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+                            bmp.Save(args[2]);
+                        }
+                        f.ForceClose();
+                    };
+                    t.Start();
+                };
+                Application.Run(f);
+                return 0;
+            }
+            Application.Run(new MainForm(args.Length > 0 ? args[0] : null));
+            return 0;
+        }
+
+        /// <summary>Sichern → Gerät verändern → Wiederherstellen → vergleichen (mit simuliertem Gerät).</summary>
+        private static int SelfTest()
+        {
+            var sim = new SimulatedRadio();
+            var originalMenus = sim.Menus.ToDictionary(k => k.Key, k => k.Value);
+            var originalMems = sim.Memories.ToDictionary(k => k.Key, k => k.Value);
+            string file = Path.Combine(Path.GetTempPath(), "ft991a_selftest.json");
+            Action<string> log = s => Console.WriteLine(s);
+            Action<int, int> prog = (a, b) => { };
+
+            var radio = new Ft991a(sim, log);
+            radio.Connect();
+            var data = radio.Backup(true, true, prog);
+            data.Save(file);
+            var loaded = BackupData.Load(file);
+            bool ok = loaded.Menus.Count == 154 && loaded.Memories.Count == 7;
+            Console.WriteLine("Datei: menus=" + loaded.Menus.Count + " mems=" + loaded.Memories.Count);
+
+            // Gerät "verstellen"
+            sim.Menus["010"] = new string('9', sim.Menus["010"].Length);
+            sim.Menus["120"] = new string('7', sim.Menus["120"].Length);
+            sim.Menus["031"] = "3";
+            sim.Memories["001"] = "MT001146000000+00000041000" + "0" + "0" + "XXXX".PadRight(12) + ";";
+            sim.Memories.Remove("002");
+            sim.WrittenCommands.Clear();
+
+            var rm = radio.RestoreMenus(loaded, Ft991a.DefaultSkipMenus, prog);
+            var rs = radio.RestoreMemories(loaded, prog);
+            Console.WriteLine("Menus written=" + rm.Written + " unchanged=" + rm.Unchanged + " skipped=" + rm.Skipped + " failed=" + rm.Failed);
+            Console.WriteLine("Mems  written=" + rs.Written + " unchanged=" + rs.Unchanged + " failed=" + rs.Failed);
+
+            ok &= sim.Menus["010"] == originalMenus["010"] && sim.Menus["120"] == originalMenus["120"];
+            ok &= sim.Menus["031"] == "3"; // CAT RATE darf nicht geschrieben werden
+            ok &= originalMems.All(kv => sim.Memories[kv.Key] == kv.Value);
+            ok &= rm.Written == 2 && rm.Skipped == 3 && rm.Failed == 0 && rs.Written == 2 && rs.Failed == 0;
+            ok &= sim.WrittenCommands.Count == 4;
+
+            var d = loaded.Memories.First(m => m.Channel == "100");
+            ok &= d.Label == "P1L" && d.Frequency == "14.000000" && d.Mode == "CW-U";
+            Console.WriteLine(loaded.Memories[1].Label + " " + loaded.Memories[1].Frequency + " " + loaded.Memories[1].Mode + " '" + loaded.Memories[1].Name + "' " + loaded.Memories[1].Shift);
+            // Kanalfelder: zerlegen und wieder zusammensetzen muss identisch sein
+            foreach (var kv in originalMems)
+            {
+                var f = MemoryFields.Parse(kv.Value);
+                bool same = f != null && f.ToRaw() == kv.Value && f.Validate() == null;
+                if (!same) Console.WriteLine("Roundtrip-Fehler Kanal " + kv.Key);
+                ok &= same;
+            }
+            var nf = new MemoryFields { Channel = 7, FrequencyHz = 433500000, ClarifierHz = -120, Mode = 'B', Shift = '2', ToneMode = '1', Name = "Test" };
+            string nr = nf.ToRaw();
+            ok &= nr == "MT007433500000-01200" + "0B0100" + "2" + "0" + "Test".PadRight(12) + ";" && Ft991a.Decode(nr) != null;
+            // echte Antwort des FT-991A (Kanal 010 vom Gerät des Anwenders)
+            var real = Ft991a.Decode("MT010145600000+0000004120000DB0XF HOLLED;");
+            ok &= real != null && real.Frequency == "145.600000" && real.Mode == "FM" && real.Name == "DB0XF HOLLED";
+            var rf = MemoryFields.Parse("MT010145600000+0000004120000DB0XF HOLLED;");
+            ok &= rf != null && rf.ToneMode == '2' && rf.ToRaw() == "MT010145600000+0000004120000DB0XF HOLLED;";
+            Console.WriteLine("Neu: " + nr);
+            ok &= new MemoryFields { Channel = 1, FrequencyHz = 145500000, Name = "Zu langer Name!" }.Validate() != null;
+
+            // Live-Funktionen: lesen, umschalten, zurücklesen (Simulation)
+            using (var lr = new Ft991a(new SimulatedRadio(), s => { }))
+            {
+                lr.Connect();
+                foreach (var f in LiveFuncs.All.Where(x => x.Kind != LiveKind.Fixed))
+                {
+                    string a = lr.QueryFast(f.ReadCmd + ";", f.Prefix);
+                    string want = f.Kind == LiveKind.Level ? ((f.Min + f.Max) / 2).ToString() : f.Options[f.Options.Length - 1][0];
+                    lr.SendCommand(f.SetCommand(want));
+                    string b = lr.QueryFast(f.ReadCmd + ";", f.Prefix);
+                    string got = b == null ? null : b.Substring(f.Prefix.Length).TrimEnd(';');
+                    bool good = a != null && got != null && f.Display(got) == f.Display(f.Kind == LiveKind.Level ? int.Parse(want).ToString(new string('0', f.Digits)) : want);
+                    if (!good) Console.WriteLine("Live FEHLER " + f.Key + ": " + a + " -> " + b);
+                    ok &= good;
+                }
+                lr.SendCommand("MC002;");
+                var st = lr.ReadIf();
+                ok &= st.Valid && st.Channel == "002" && st.FrequencyHz == 439100000;
+                Console.WriteLine("Live-Funktionen geprüft: " + LiveFuncs.All.Count(x => x.Kind != LiveKind.Fixed) + ", Kanalwahl " + st.Channel + " " + st.FrequencyHz);
+            }
+
+            Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FEHLGESCHLAGEN");
+            return ok ? 0 : 1;
+        }
+    }
+}

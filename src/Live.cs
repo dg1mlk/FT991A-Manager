@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+
+namespace Ft991aBackup
+{
+    public enum LiveKind { Choice, Level, Fixed }
+
+    /// <summary>Eine Funktion des Funktionsmenüs (Taste F(M-LIST)), die per CAT gelesen und gesetzt wird.</summary>
+    public sealed class LiveFunc
+    {
+        public string Key, Label, Hint, Group;
+        /// <summary>Lesebefehl ohne ';', z. B. "PC" oder "GT0".</summary>
+        public string ReadCmd;
+        /// <summary>Präfix der Antwort und des Set-Befehls, z. B. "PC" oder "AC00".</summary>
+        public string Prefix;
+        public LiveKind Kind;
+        /// <summary>Auswahl: Wert → Anzeige.</summary>
+        public string[][] Options;
+        public int Min, Max, Digits;
+        public Func<int, string> Format;
+        /// <summary>Gelesenen Wert vereinheitlichen (z. B. AGC AUTO-FAST → AUTO).</summary>
+        public Func<string, string> Normalize;
+        /// <summary>Wert, den die Simulation anfangs liefert.</summary>
+        public string SimDefault;
+
+        public string Display(string value)
+        {
+            if (value == null) return "…";
+            if (value == "?") return "–";
+            if (Kind == LiveKind.Choice)
+            {
+                var o = Options.FirstOrDefault(x => x[0] == value);
+                return o != null ? o[1] : value;
+            }
+            int v;
+            if (int.TryParse(value.TrimStart('+'), NumberStyles.Integer, CultureInfo.InvariantCulture, out v))
+                return Format != null ? Format(v) : v.ToString(CultureInfo.InvariantCulture);
+            return value;
+        }
+
+        public string SetCommand(string value)
+        {
+            if (Kind == LiveKind.Level)
+            {
+                int v = Math.Max(Min, Math.Min(Max, int.Parse(value, CultureInfo.InvariantCulture)));
+                value = v.ToString(new string('0', Digits), CultureInfo.InvariantCulture);
+            }
+            return Prefix + value + ";";
+        }
+
+        public bool IsOn(string value)
+        {
+            if (Kind != LiveKind.Choice || value == null) return false;
+            var o = Options.FirstOrDefault(x => x[0] == value);
+            return o != null && o[1] != "OFF" && o[1] != "AUS" && Options.Length <= 2;
+        }
+    }
+
+    public static class LiveFuncs
+    {
+        public static readonly string[] Tones =
+        {
+            "67,0", "69,3", "71,9", "74,4", "77,0", "79,7", "82,5", "85,4", "88,5", "91,5", "94,8", "97,4", "100,0", "103,5", "107,2",
+            "110,9", "114,8", "118,8", "123,0", "127,3", "131,8", "136,5", "141,3", "146,2", "151,4", "156,7", "159,8", "162,2", "165,5",
+            "167,9", "171,3", "173,8", "177,3", "179,9", "183,5", "186,2", "189,9", "192,8", "196,6", "199,5", "203,5", "206,5", "210,7",
+            "218,1", "225,7", "229,1", "233,6", "241,8", "250,3", "254,1"
+        };
+
+        private static string[][] OnOff(string off, string on) { return new[] { new[] { off, "OFF" }, new[] { on, "ON" } }; }
+
+        private static LiveFunc Toggle(string group, string key, string label, string hint, string cmd, string off = "0", string on = "1", string prefix = null)
+        {
+            return new LiveFunc { Group = group, Key = key, Label = label, Hint = hint, ReadCmd = cmd, Prefix = prefix ?? cmd, Kind = LiveKind.Choice, Options = OnOff(off, on), SimDefault = off };
+        }
+
+        private static LiveFunc Level(string group, string key, string label, string hint, string cmd, int min, int max, int digits, Func<int, string> fmt, int sim)
+        {
+            return new LiveFunc
+            {
+                Group = group, Key = key, Label = label, Hint = hint, ReadCmd = cmd, Prefix = cmd, Kind = LiveKind.Level,
+                Min = min, Max = max, Digits = digits, Format = fmt, SimDefault = sim.ToString(new string('0', digits), CultureInfo.InvariantCulture)
+            };
+        }
+
+        private static LiveFunc Choice(string group, string key, string label, string hint, string cmd, string[][] opts, string sim)
+        {
+            return new LiveFunc { Group = group, Key = key, Label = label, Hint = hint, ReadCmd = cmd, Prefix = cmd, Kind = LiveKind.Choice, Options = opts, SimDefault = sim };
+        }
+
+        public const string GSend = "Senden", GRx = "Empfang und Filter", GFm = "FM, Relais und Anzeige", GCw = "CW";
+
+        /// <summary>Alle Funktionen; Befehle laut FT-991A CAT Operation Reference Manual.</summary>
+        public static readonly List<LiveFunc> All = new List<LiveFunc>
+        {
+            Level(GSend, "PWR", "RF PWR", "Sendeleistung", "PC", 5, 100, 3, v => v + " W", 50),
+            Level(GSend, "MICG", "MIC GAIN", "Mikrofonverstärkung", "MG", 0, 100, 3, null, 30),
+            Choice(GSend, "PROC", "PROC", "Sprachprozessor", "PR0", new[] { new[] { "1", "OFF" }, new[] { "2", "ON" } }, "1"),
+            Choice(GSend, "MICEQ", "MIC-EQ", "Mikrofon-Equalizer", "PR1", new[] { new[] { "1", "OFF" }, new[] { "2", "ON" } }, "1"),
+            Toggle(GSend, "VOX", "VOX", "Sprachsteuerung", "VX"),
+            Toggle(GSend, "MONI", "MONI", "Mithören", "ML0", "000", "001"),
+            Level(GSend, "MONIL", "MONI-Pegel", "Mithörlautstärke", "ML1", 0, 100, 3, null, 50),
+
+            Choice(GRx, "AGC", "AGC", "Regelzeit", "GT0",
+                new[] { new[] { "4", "AUTO" }, new[] { "1", "FAST" }, new[] { "2", "MID" }, new[] { "3", "SLOW" }, new[] { "0", "OFF" } }, "4"),
+            Toggle(GRx, "DNR", "DNR", "Rauschminderung", "NR0"),
+            Level(GRx, "DNRL", "DNR-Stufe", "1–15", "RL0", 1, 15, 2, null, 5),
+            Toggle(GRx, "DNF", "DNF", "Auto-Notch", "BC0"),
+            Toggle(GRx, "NB", "NB", "Störaustaster", "NB0"),
+            Level(GRx, "NBL", "NB-Stufe", "0–10", "NL0", 0, 10, 3, null, 5),
+            Toggle(GRx, "NOTCH", "NOTCH", "manueller Notch", "BP00", "000", "001"),
+            Toggle(GRx, "CONT", "CONT", "Contour", "CO00", "0000", "0001"),
+            Toggle(GRx, "APF", "APF", "Audio-Peak-Filter (CW)", "CO02", "0000", "0001"),
+            Toggle(GRx, "NAR", "NAR", "schmales Filter", "NA0"),
+            Choice(GRx, "AMP", "IPO / AMP", "Vorverstärker", "PA0", new[] { new[] { "0", "IPO" }, new[] { "1", "AMP1" }, new[] { "2", "AMP2" } }, "1"),
+            Toggle(GRx, "ATT", "ATT", "Abschwächer", "RA0"),
+
+            Level(GFm, "SQL", "SQL", "Rauschsperre", "SQ0", 0, 100, 3, null, 20),
+            Choice(GFm, "TONE", "TONE / DCS", "Ton-Modus", "CT0",
+                new[] { new[] { "0", "OFF" }, new[] { "2", "ENC" }, new[] { "1", "TSQ" }, new[] { "4", "DCS-ENC" }, new[] { "3", "DCS" } }, "2"),
+            Choice(GFm, "TFREQ", "Tonfrequenz", "CTCSS", "CN00",
+                Tones.Select((t, i) => new[] { i.ToString("000", CultureInfo.InvariantCulture), t + " Hz" }).ToArray(), "008"),
+            Choice(GFm, "RPT", "Ablage", "nur FM", "OS0", new[] { new[] { "0", "SIMP" }, new[] { "1", "+" }, new[] { "2", "−" } }, "0"),
+            Choice(GFm, "METER", "METER", "Anzeige", "MS",
+                new[] { new[] { "3", "SWR" }, new[] { "2", "PO" }, new[] { "1", "ALC" }, new[] { "0", "COMP" }, new[] { "4", "ID" }, new[] { "5", "VDD" } }, "3"),
+            new LiveFunc { Group = GFm, Key = "TUNER", Label = "TUNER", Hint = "Antennentuner", ReadCmd = "AC", Prefix = "AC00", Kind = LiveKind.Choice, Options = OnOff("0", "1"), SimDefault = "0" },
+            new LiveFunc { Group = GFm, Key = "MOX", Label = "MOX", Hint = "Senden – im Programm gesperrt", Kind = LiveKind.Fixed },
+
+            Toggle(GCw, "KEYER", "KEYER", "Elbug", "KR"),
+            Toggle(GCw, "BKIN", "BK-IN", "Break-in", "BI"),
+            Level(GCw, "SPEED", "SPEED", "Tempo", "KS", 4, 60, 3, v => v + " WPM", 20),
+            Level(GCw, "PITCH", "PITCH", "Tonhöhe", "KP", 0, 75, 2, v => (300 + v * 10) + " Hz", 40),
+        };
+
+        static LiveFuncs()
+        {
+            // AGC: gelesen werden auch AUTO-FAST/-MID/-SLOW (4–6)
+            All.First(f => f.Key == "AGC").Normalize = v => v == "5" || v == "6" ? "4" : v;
+        }
+
+        public static LiveFunc ByKey(string key) { return All.FirstOrDefault(f => f.Key == key); }
+    }
+
+    /// <summary>
+    /// Hält im Live-Betrieb die CAT-Verbindung offen: liest regelmäßig Zustand und Funktionen und führt Befehle aus der Warteschlange aus.
+    /// </summary>
+    public sealed class LiveController
+    {
+        private readonly Func<ICatTransport> open;
+        private readonly Action<string> log;
+        private readonly ConcurrentQueue<string> commands = new ConcurrentQueue<string>();
+        private readonly Dictionary<string, DateTime> holdUntil = new Dictionary<string, DateTime>();
+        private Thread thread;
+        private volatile bool stop;
+        private int next;
+
+        public event Action<RadioStatus> StatusChanged;
+        public event Action<string, string> ValueChanged;
+        public event Action<bool, string> StateChanged;
+
+        public bool Running { get { return thread != null && thread.IsAlive; } }
+
+        public LiveController(Func<ICatTransport> opener, Action<string> logger)
+        {
+            open = opener;
+            log = logger;
+        }
+
+        public void Start()
+        {
+            if (Running) return;
+            stop = false;
+            thread = new Thread(Loop) { IsBackground = true, Name = "CAT-Live" };
+            thread.Start();
+        }
+
+        /// <summary>Beendet den Live-Betrieb und gibt den COM-Port frei (wartet bis zu 3 s).</summary>
+        public void Stop()
+        {
+            stop = true;
+            var t = thread;
+            if (t != null && t.IsAlive) t.Join(3000);
+            thread = null;
+        }
+
+        public void Set(LiveFunc f, string value)
+        {
+            lock (holdUntil) holdUntil[f.Key] = DateTime.Now.AddMilliseconds(1500);
+            Enqueue(f.SetCommand(value), f.Label + " → " + f.Display(value));
+            var h = ValueChanged; if (h != null) h(f.Key, value);
+        }
+
+        /// <summary>Beliebigen Set-Befehl senden (z. B. MC010;).</summary>
+        public void Enqueue(string command, string text)
+        {
+            commands.Enqueue(command + "\u0001" + text);
+        }
+
+        private void Loop()
+        {
+            Ft991a radio = null;
+            try
+            {
+                radio = new Ft991a(open(), s => { });
+                radio.Connect();
+                Raise(true, "Live");
+                log("Live-Betrieb gestartet – Werte werden laufend vom Gerät gelesen.");
+                var pcFunc = LiveFuncs.ByKey("PWR");
+                int lastPower = -1;
+                while (!stop)
+                {
+                    string item;
+                    while (commands.TryDequeue(out item))
+                    {
+                        var parts = item.Split('\u0001');
+                        radio.SendCommand(parts[0]);
+                        log("→ " + parts[1] + "   (" + parts[0] + ")");
+                    }
+
+                    var st = radio.ReadIf();
+                    if (!st.Valid) { Raise(false, "keine Antwort"); Thread.Sleep(500); continue; }
+                    string sm = radio.QueryFast("SM0;", "SM0");
+                    int smv;
+                    if (sm != null && sm.Length >= 7 && int.TryParse(sm.Substring(3, 3), out smv)) st.SMeter = smv;
+                    st.PowerW = lastPower;
+                    var sh = StatusChanged; if (sh != null) sh(st);
+
+                    // pro Durchlauf drei Funktionen lesen (rundum)
+                    var readable = LiveFuncs.All.Where(f => f.Kind != LiveKind.Fixed).ToList();
+                    for (int i = 0; i < 3 && !stop && commands.IsEmpty; i++)
+                    {
+                        var f = readable[next++ % readable.Count];
+                        bool hold;
+                        lock (holdUntil) { DateTime until; hold = holdUntil.TryGetValue(f.Key, out until) && until > DateTime.Now; }
+                        if (hold) continue;
+                        string a = radio.QueryFast(f.ReadCmd + ";", f.Prefix);
+                        string v = a == null ? null : a == "?;" ? "?" : a.Substring(f.Prefix.Length).TrimEnd(';');
+                        if (v == null) continue;
+                        if (f.Normalize != null) v = f.Normalize(v);
+                        if (f == pcFunc) { int p; if (int.TryParse(v, out p)) lastPower = p; }
+                        var vh = ValueChanged; if (vh != null) vh(f.Key, v);
+                    }
+                    Thread.Sleep(120);
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                log("Live-Betrieb: COM-Port ist belegt – läuft ein anderes CAT-Programm (WSJT-X, Log)?");
+                Raise(false, "Port belegt");
+            }
+            catch (Exception ex)
+            {
+                log("Live-Betrieb beendet: " + ex.Message);
+                Raise(false, "getrennt");
+            }
+            finally
+            {
+                if (radio != null) try { radio.Dispose(); } catch { }
+                if (stop) Raise(false, "pausiert");
+            }
+        }
+
+        private void Raise(bool ok, string text)
+        {
+            var h = StateChanged; if (h != null) h(ok, text);
+        }
+    }
+}
