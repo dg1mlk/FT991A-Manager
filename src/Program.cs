@@ -189,7 +189,21 @@ namespace Ft991aBackup
                     && rejects("{\"version\":\"0.0.03\",\"setupUrl\":\"https://www.dg1mlk.de:8443/x.exe\",\"sha256\":\"" + h + "\"}")
                     && rejects("{\"version\":\"0.0.03\",\"setupUrl\":\"https://www.dg1mlk.de/downloads/x.exe\",\"sha256\":\"abc\"}")
                     && rejects("{\"version\":\"x\",\"setupUrl\":\"https://www.dg1mlk.de/downloads/x.exe\",\"sha256\":\"" + h + "\"}");
-                Console.WriteLine("Update-Manifest: " + (upOk ? "OK" : "FEHLER"));
+                // Versionshinweise: eigener Abschnitt im eingebetteten CHANGELOG, lesbar formatiert, Fenster lässt sich zeichnen
+                string sec = Updater.ChangelogSection(AppInfo.Version);
+                string fmt = Updater.FormatNotes(sec);
+                upOk &= sec != null && fmt.Contains("•") && !fmt.Contains("**") && Updater.FormatNotes(good.Notes).Contains("•  S-Meter");
+                using (var wn = new WhatsNewDialog(sec ?? ""))
+                using (var bmp = new System.Drawing.Bitmap(wn.Width, wn.Height))
+                {
+                    string shot = Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_WHATSNEW");
+                    if (!string.IsNullOrEmpty(shot)) { wn.StartPosition = FormStartPosition.Manual; wn.Show(); Application.DoEvents(); System.Threading.Thread.Sleep(300); Application.DoEvents(); }
+                    else wn.CreateControl();
+                    wn.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, wn.Width, wn.Height));
+                    shot = Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_WHATSNEW");
+                    if (!string.IsNullOrEmpty(shot)) bmp.Save(shot);
+                }
+                Console.WriteLine("Update-Manifest/Versionshinweise: " + (upOk ? "OK" : "FEHLER"));
                 ok &= upOk;
             }
 

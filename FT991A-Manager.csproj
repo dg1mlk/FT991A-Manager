@@ -33,6 +33,7 @@
     <None Include="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Übersetzungen der Oberfläche (de, en, fr, es, it) -->
     <EmbeddedResource Include="src\Lang\strings.txt" LogicalName="Ft991aBackup.strings.txt" />
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="Ft991aBackup.CHANGELOG.md" />
   </ItemGroup>
 
 </Project>

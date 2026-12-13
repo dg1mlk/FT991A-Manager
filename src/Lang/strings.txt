@@ -370,3 +370,9 @@ NF-Spektrum¦Audio spectrum¦Spectre audio¦Espectro de audio¦Spettro audio
 Das Update-Manifest enthält keine gültige Version.¦The update manifest contains no valid version.¦Le manifeste de mise à jour ne contient pas de version valide.¦El manifiesto de actualización no contiene una versión válida.¦Il manifesto di aggiornamento non contiene una versione valida.
 Das Update-Manifest verweist auf eine nicht erlaubte Download-Adresse.¦The update manifest points to a download address that is not allowed.¦Le manifeste de mise à jour renvoie vers une adresse de téléchargement non autorisée.¦El manifiesto de actualización apunta a una dirección de descarga no permitida.¦Il manifesto di aggiornamento rimanda a un indirizzo di download non consentito.
 Das Update-Manifest enthält keine gültige SHA-256-Prüfsumme.¦The update manifest contains no valid SHA-256 checksum.¦Le manifeste de mise à jour ne contient pas de somme SHA-256 valide.¦El manifiesto de actualización no contiene una suma SHA-256 válida.¦Il manifesto di aggiornamento non contiene un checksum SHA-256 valido.
+# ---------- Versionshinweise beim Update
+Das bringt das Update:¦What the update brings:¦Ce qu'apporte la mise à jour :¦Lo que trae la actualización:¦Cosa porta l'aggiornamento:
+Neu in Version {0}¦New in version {0}¦Nouveautés de la version {0}¦Novedades de la versión {0}¦Novità della versione {0}
+Das Update auf Version {0} ist installiert.¦The update to version {0} is installed.¦La mise à jour vers la version {0} est installée.¦La actualización a la versión {0} está instalada.¦L'aggiornamento alla versione {0} è installato.
+Das ist neu:¦What's new:¦Nouveautés :¦Novedades:¦Novità:
+OK¦OK¦OK¦Aceptar¦OK

@@ -143,6 +143,7 @@ namespace Ft991aBackup
 
             FillEmptyMemoryRows();
             ApplyTheme();
+            ThemeControls.Apply(this); // Auswahlfelder, Bildlaufleisten, Unterreiter überall im Programmdesign
             UpdateUi();
             Log(L.T("Willkommen! Daten mit „Aus Gerät lesen“ holen oder eine Sicherung öffnen."));
 
@@ -152,6 +153,11 @@ namespace Ft991aBackup
                 if (!string.IsNullOrEmpty(fileToOpen) && File.Exists(fileToOpen)) OpenFile(fileToOpen);
                 var p = cbPort.SelectedItem as PortItem;
                 Updater.LoadState();
+                if (!NoAutoConnect && Updater.JustUpdated())
+                {
+                    var notes = Updater.ChangelogSection(AppInfo.Version);
+                    if (notes != null) using (var d = new WhatsNewDialog(notes)) d.ShowDialog(this);
+                }
                 if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, r => { pendingUpdate = r; btnUpdate.Text = L.T("⬆  Update ") + r.Display; btnUpdate.Visible = true; Log(L.F("Neue Version {0} verfügbar – Knopf „Update“ oben rechts.", r.Display)); });
                 if (p != null && p.IsEnhanced && !chkSim.Checked && !NoAutoConnect) RunRadio("Verbindungsprüfung", r => { }, StartLive, true);
             };

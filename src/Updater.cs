@@ -50,17 +50,20 @@ namespace Ft991aBackup
 
         public static bool AutoCheck = true;
         private static DateTime lastCheck = DateTime.MinValue;
-        private static string skipped = "";
+        private static string skipped = "", lastSeen = "";
+        private static bool stateExisted;
 
         public static void LoadState()
         {
             try
             {
                 if (!File.Exists(StateFile)) return;
+                stateExisted = true;
                 var l = File.ReadAllLines(StateFile);
                 if (l.Length > 0) AutoCheck = l[0] != "0";
                 if (l.Length > 1) DateTime.TryParse(l[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out lastCheck);
                 if (l.Length > 2) skipped = l[2];
+                if (l.Length > 3) lastSeen = l[3];
             }
             catch { }
         }
@@ -70,7 +73,7 @@ namespace Ft991aBackup
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(StateFile));
-                File.WriteAllLines(StateFile, new[] { AutoCheck ? "1" : "0", lastCheck.ToString("o", CultureInfo.InvariantCulture), skipped ?? "" });
+                File.WriteAllLines(StateFile, new[] { AutoCheck ? "1" : "0", lastCheck.ToString("o", CultureInfo.InvariantCulture), skipped ?? "", lastSeen ?? "" });
             }
             catch { }
         }
@@ -132,9 +135,9 @@ namespace Ft991aBackup
                     {
                         System.Text.Json.JsonElement items;
                         if (c.ValueKind != System.Text.Json.JsonValueKind.Object || !c.TryGetProperty("items", out items) || items.ValueKind != System.Text.Json.JsonValueKind.Array) continue;
-                        notes.AppendLine(L.T("Version ") + str(c, "version"));
+                        notes.AppendLine("### " + L.T("Version ") + str(c, "version"));
                         foreach (var it in items.EnumerateArray().Take(30))
-                            if (it.ValueKind == System.Text.Json.JsonValueKind.String) notes.AppendLine("• " + it.GetString().Trim());
+                            if (it.ValueKind == System.Text.Json.JsonValueKind.String) notes.AppendLine("- " + it.GetString().Trim());
                         notes.AppendLine();
                     }
                 return new ReleaseInfo
@@ -170,6 +173,52 @@ namespace Ft991aBackup
         }
 
         public static void Skip(ReleaseInfo r) { skipped = r.Tag; SaveState(); }
+
+        // ---------------------------------------------------------------- „Neu in dieser Version“
+
+        /// <summary>true, wenn das Programm gerade aktualisiert wurde (es gab schon eine Einstellungsdatei, aber für eine andere Version).
+        /// Bei einer Neuinstallation nicht. Merkt sich die aktuelle Version, damit das Fenster nur einmal erscheint.</summary>
+        public static bool JustUpdated()
+        {
+            bool updated = stateExisted && lastSeen != AppInfo.Version;
+            if (lastSeen != AppInfo.Version) { lastSeen = AppInfo.Version; SaveState(); }
+            return updated;
+        }
+
+        /// <summary>Abschnitt einer Version aus dem eingebetteten CHANGELOG.md (Markdown), null wenn nicht vorhanden.</summary>
+        public static string ChangelogSection(string version)
+        {
+            try
+            {
+                using (var s = typeof(Updater).Assembly.GetManifestResourceStream("Ft991aBackup.CHANGELOG.md"))
+                using (var r = new StreamReader(s, System.Text.Encoding.UTF8))
+                {
+                    var m = System.Text.RegularExpressions.Regex.Match(r.ReadToEnd(),
+                        @"(?ms)^## \[" + System.Text.RegularExpressions.Regex.Escape(version) + @"\][^\n]*\n(.*?)(?=^## \[|\z)");
+                    return m.Success ? m.Groups[1].Value.Trim() : null;
+                }
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Markdown der Versionshinweise lesbar machen: Überschriften, Aufzählungspunkte, ohne ** und `.</summary>
+        public static string FormatNotes(string md)
+        {
+            if (string.IsNullOrWhiteSpace(md)) return L.T("(keine Versionshinweise)");
+            var sb = new System.Text.StringBuilder();
+            foreach (var raw in md.Replace("\r\n", "\n").Split('\n'))
+            {
+                string line = raw.TrimEnd().Replace("**", "").Replace("`", "");
+                if (line.StartsWith("#"))
+                {
+                    if (sb.Length > 0) sb.Append("\r\n");
+                    sb.Append(line.TrimStart('#', ' ').ToUpperInvariant()).Append("\r\n");
+                }
+                else if (line.TrimStart().StartsWith("- ")) sb.Append("  •  ").Append(line.TrimStart().Substring(2)).Append("\r\n");
+                else if (line.Length > 0) sb.Append(line).Append("\r\n");
+            }
+            return sb.ToString().TrimEnd();
+        }
 
         // ---------------------------------------------------------------- Herunterladen und installieren
 
@@ -219,20 +268,20 @@ namespace Ft991aBackup
             Text = L.T("Update verfügbar");
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(560, 380);
+            ClientSize = new Size(680, 500);
             BackColor = t.Surface; ForeColor = t.Text; Font = new Font("Segoe UI", 9.5f);
             HandleCreated += (s, e) => Theme.ApplyTitleBar(this, t.IsDark);
 
             var head = new Label
             {
-                Dock = DockStyle.Top, Height = 64, Padding = new Padding(20, 16, 20, 0), Font = new Font("Segoe UI Semibold", 12f),
-                Text = L.F("Version {0} ist verfügbar (installiert: {1})", r.Display, AppInfo.Version)
+                Dock = DockStyle.Top, Height = 76, Padding = new Padding(20, 16, 20, 0), Font = new Font("Segoe UI Semibold", 12f),
+                Text = L.F("Version {0} ist verfügbar (installiert: {1})", r.Display, AppInfo.Version) + "\n" + L.T("Das bringt das Update:")
             };
             var notes = new TextBox
             {
                 Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None,
                 BackColor = t.LogBg, ForeColor = t.Text, Font = new Font("Segoe UI", 9.5f),
-                Text = string.IsNullOrWhiteSpace(r.Notes) ? L.T("(keine Versionshinweise)") : r.Notes.Replace("\r\n", "\n").Replace("\n", "\r\n")
+                Text = Updater.FormatNotes(r.Notes)
             };
             var notesHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 0, 20, 10), BackColor = t.Surface };
             notesHost.Controls.Add(notes);
@@ -247,6 +296,45 @@ namespace Ft991aBackup
             Controls.Add(head);
             Controls.Add(bar);
             AcceptButton = install; CancelButton = later;
+            ThemeControls.Apply(this);
+        }
+    }
+
+    /// <summary>Einmalig nach einem Update: „Neu in Version …“ mit den Änderungen aus dem CHANGELOG.</summary>
+    public sealed class WhatsNewDialog : Form
+    {
+        public WhatsNewDialog(string notesMarkdown)
+        {
+            var t = Theme.Current;
+            Text = L.F("Neu in Version {0}", AppInfo.Version);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(680, 500);
+            BackColor = t.Surface; ForeColor = t.Text; Font = new Font("Segoe UI", 9.5f);
+            HandleCreated += (s, e) => Theme.ApplyTitleBar(this, t.IsDark);
+            var head = new Label
+            {
+                Dock = DockStyle.Top, Height = 76, Padding = new Padding(20, 16, 20, 0), Font = new Font("Segoe UI Semibold", 12f),
+                Text = L.F("Das Update auf Version {0} ist installiert.", AppInfo.Version) + "\n" + L.T("Das ist neu:")
+            };
+            var notes = new TextBox
+            {
+                Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None,
+                BackColor = t.LogBg, ForeColor = t.Text, Font = new Font("Segoe UI", 9.5f), Text = Updater.FormatNotes(notesMarkdown), TabStop = false
+            };
+            var notesHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 0, 20, 10), BackColor = t.Surface };
+            notesHost.Controls.Add(notes);
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(16, 10, 16, 10), BackColor = t.Surface };
+            var ok = new ModernButton(L.T("OK"), ButtonKind.Primary) { DialogResult = DialogResult.OK };
+            var page = new ModernButton(L.T("Auf dg1mlk.de ansehen"), ButtonKind.Ghost);
+            page.Click += (s, e) => { Shell.Open(AppInfo.WebUrl); };
+            bar.Controls.AddRange(new Control[] { ok, page });
+            Controls.Add(notesHost);
+            Controls.Add(head);
+            Controls.Add(bar);
+            AcceptButton = ok; CancelButton = ok;
+            ThemeControls.Apply(this);
+            Shown += (s, e) => { notes.SelectionLength = 0; ok.Focus(); };
         }
     }
 
