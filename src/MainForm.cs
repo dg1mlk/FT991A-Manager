@@ -1240,13 +1240,12 @@ namespace Ft991aBackup
 
         // ================================================================ Funkgerät
 
-        /// <summary>Icom: Sicherung über CI-V (Bridge aus der laufenden Sitzung).</summary>
-        private IcomBackup IcomBackupFor(Ft991a radio)
+        /// <summary>Icom/Kenwood: Sicherung über den Übertragungsweg der laufenden Sitzung.</summary>
+        private IRigBackup RigBackupFor(Ft991a radio)
         {
-            var b = radio.Transport as CivCatBridge;
-            var p = RigProfiles.Current as IcomProfile;
-            if (b == null || p == null) throw new InvalidOperationException(L.T("Kein CI-V-Gerät verbunden."));
-            return new IcomBackup(b, p, Log, () => radio.CancelRequested);
+            var b = RigProfiles.Current.CreateBackup(radio.Transport, Log, () => radio.CancelRequested);
+            if (b == null) throw new InvalidOperationException(L.T("Kein CI-V-Gerät verbunden."));
+            return b;
         }
 
         /// <summary>
@@ -1259,7 +1258,7 @@ namespace Ft991aBackup
             if (!AskAreas(L.T("Aus Gerät lesen"), RigProfiles.Brand(L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten.")),
                           "Lesen", out menus, out mems)) return;
             BackupData result = null;
-            RunRadio("Lesen", radio => { result = IcomBackupFor(radio).Backup(menus, mems, SetProgress); }, () =>
+            RunRadio("Lesen", radio => { result = RigBackupFor(radio).Backup(menus, mems, SetProgress); }, () =>
             {
                 if (result == null) return;
                 using (var dlg = new SaveFileDialog
@@ -1296,7 +1295,7 @@ namespace Ft991aBackup
                     "Schreiben", out menus, out mems, data.Menus.Count, data.Memories.Count)) return;
             RunRadio("Schreiben", radio =>
             {
-                var ib = IcomBackupFor(radio);
+                var ib = RigBackupFor(radio);
                 Log(L.T("Sichere aktuellen Gerätezustand vorab …"));
                 var before = ib.Backup(menus, mems, SetProgress);
                 string dir = Path.Combine(DefaultFolder, "Automatisch");
@@ -1320,7 +1319,7 @@ namespace Ft991aBackup
         private void ReadFromRadio()
         {
             if (busy) return;
-            if (RigProfiles.Current.Protocol == RigProtocol.IcomCiv) { ReadFromIcom(); return; }
+            if (RigProfiles.Current.Protocol != RigProtocol.YaesuCat) { ReadFromIcom(); return; }
             if (!ConfirmDiscard()) return;
             bool menus, mems;
             if (!AskAreas(L.T("Aus Gerät lesen"), L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten."),
@@ -1345,7 +1344,7 @@ namespace Ft991aBackup
         private void WriteToRadio()
         {
             if (busy) return;
-            if (RigProfiles.Current.Protocol == RigProtocol.IcomCiv) { WriteToIcom(); return; }
+            if (RigProfiles.Current.Protocol != RigProtocol.YaesuCat) { WriteToIcom(); return; }
             gridMem.EndEdit(); gridMenu.EndEdit();
             var errors = new List<string>();
             var data = BuildDocument(errors);

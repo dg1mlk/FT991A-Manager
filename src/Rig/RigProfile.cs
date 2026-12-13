@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace Ft991aBackup
 {
-    public enum RigProtocol { YaesuCat, IcomCiv }
+    public enum RigProtocol { YaesuCat, IcomCiv, KenwoodCat }
 
     /// <summary>
     /// Gerätetyp: alles, was vom Funkgerät abhängt. Das übrige Programm spricht intern die CAT-Befehle des FT-991A
@@ -56,8 +56,11 @@ namespace Ft991aBackup
 
         /// <summary>Menü- und Speichersicherung vorhanden (Reiter Speicher/Menüs, Lesen/Schreiben).</summary>
         public abstract bool SupportsBackup { get; }
-        /// <summary>Platzhalter: Sicherung je Gerät (FT-991A: in Ft991a eingebaut; Icom: noch nicht umgesetzt).</summary>
-        public virtual IRigBackup Backup { get { return null; } }
+        /// <summary>
+        /// Sicherung als Datei für Geräte außer dem FT-991A (der FT-991A sichert in Ft991a, mit den Tabellen „Speicher“/„Menüs“).
+        /// transport = Übertragungsweg der laufenden Sitzung; null = nicht möglich.
+        /// </summary>
+        public virtual IRigBackup CreateBackup(ICatTransport transport, Action<string> log, Func<bool> cancel) { return null; }
         /// <summary>Platzhalter: Bandscope-Daten vom Gerät (Icom: CI-V 27). Noch nicht umgesetzt.</summary>
         public virtual IRigScope Scope { get { return null; } }
 
@@ -267,6 +270,11 @@ namespace Ft991aBackup
         }
         /// <summary>Sicherung als Datei über IcomBackup (1A 00/1A 05); die Tabellen „Speicher“/„Menüs“ bleiben FT-991A.</summary>
         public override bool SupportsBackup { get { return true; } }
+        public override IRigBackup CreateBackup(ICatTransport transport, Action<string> log, Func<bool> cancel)
+        {
+            var b = transport as CivCatBridge;
+            return b != null ? new IcomBackup(b, this, log, cancel) : null;
+        }
     }
 
     /// <summary>Bandbreiten des FT-991A (SH0nn laut CAT Operation Reference Manual) – unverändert aus FilterWidth übernommen.</summary>
