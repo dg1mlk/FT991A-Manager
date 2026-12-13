@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Hilfe im Programm** (Knopf „Hilfe“ oben rechts oder Taste F1): ausführliche Anleitung zu allen Reitern mit Kapitelliste und Suche; F1 öffnet direkt das Kapitel zum offenen Reiter. Unter „Versionen und Änderungen“ stehen alle Änderungen seit der ersten Version. Die Anleitung ist vorerst deutsch, Übersetzungen folgen.
+
 ## [0.0.04] – 2026-12-13
 
 ### Neu

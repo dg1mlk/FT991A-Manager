@@ -30,6 +30,8 @@ namespace Ft991aBackup
         private readonly FlowLayoutPanel actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 10), WrapContents = false };
         private readonly FlowLayoutPanel actionsRight = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, Padding = new Padding(0, 6, 12, 4), WrapContents = false };
         private readonly ModernButton btnConn = new ModernButton(L.T("⚙  Verbindung"), ButtonKind.Ghost);
+        private readonly ModernButton btnHelp = new ModernButton(L.T("❔  Hilfe"), ButtonKind.Ghost);
+        private int currentPage;
         private readonly ModernButton btnInfo = new ModernButton(L.T("ⓘ  Info"), ButtonKind.Ghost);
         private readonly ModernButton btnLang = new ModernButton("🌐  " + L.Code.ToUpperInvariant(), ButtonKind.Ghost);
         private readonly ModernButton btnUpdate = new ModernButton(L.T("⬆  Update"), ButtonKind.Primary) { Visible = false };
@@ -242,6 +244,7 @@ namespace Ft991aBackup
             actionsRight.Controls.Add(btnConn);
             actionsRight.Controls.Add(btnLang);
             actionsRight.Controls.Add(btnInfo);
+            actionsRight.Controls.Add(btnHelp);
             btnTheme.Kind = ButtonKind.Ghost;
             tabBar.Dock = DockStyle.Fill;
             actionsRow.Controls.Add(tabBar);       // füllt den Rest
@@ -401,6 +404,7 @@ namespace Ft991aBackup
             tabKw.Click += (s, e) => ShowPage(5);
             btnConn.Click += (s, e) => ShowConnectionDialog();
             btnLang.Click += (s, e) => ShowLanguageMenu();
+            btnHelp.Click += (s, e) => HelpDialog.ShowAt(this, HelpDialog.ChapterForTab[currentPage]);
             btnInfo.Click += (s, e) =>
             {
                 bool check;
@@ -468,6 +472,7 @@ namespace Ft991aBackup
             {
                 if (e.Control && e.KeyCode == Keys.S) { Save(false); e.Handled = true; }
                 else if (e.Control && e.KeyCode == Keys.O) { OpenFileDialogAndLoad(); e.Handled = true; }
+                else if (e.KeyCode == Keys.F1) { HelpDialog.ShowAt(this, HelpDialog.ChapterForTab[currentPage]); e.Handled = true; }
             };
             DragEnter += (s, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy; };
             DragDrop += (s, e) =>
@@ -539,6 +544,7 @@ namespace Ft991aBackup
         private void ShowPage(int i)
         {
             gridMem.EndEdit(); gridMenu.EndEdit();
+            currentPage = i;
             Control[] pages = { livePage, dxPage, digitalPage, memPage, menuPage, kwPage };
             ModernButton[] tabs = { tabLive, tabDx, tabDigital, tabMem, tabMenu, tabKw };
             // Knopfleiste (Öffnen … CSV-Export) gehört zu Speicherkanälen und Menü – oben in die gerade sichtbare der beiden Seiten

@@ -273,6 +273,34 @@ namespace Ft991aBackup
                 Console.WriteLine("Digital-Frequenzliste: " + ps.Count + " Vorschläge, " + (dOk ? "OK" : "FEHLER"));
                 ok &= dOk;
             }
+            {
+                // Hilfe: Anleitung eingebettet, Kapitel für jeden Reiter, Versionsliste mit der aktuellen Version, Fenster zeichnen
+                var ch = HelpDialog.LoadChapters();
+                bool hOk = ch.Count >= 12 && ch.Last().IsChangelog && ch.Last().Body.Contains(AppInfo.Version)
+                    && HelpDialog.ChapterForTab.All(i => i < ch.Count - 1 && ch[i].Body.Length > 200)
+                    && ch.Take(ch.Count - 1).All(c => c.Body.Length > 50);
+                string hs = Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_HELP");
+                int hk = 4; int.TryParse(Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_HELP_CHAPTER") ?? "4", out hk);
+                using (var hd = new HelpDialog())
+                {
+                    hd.StartPosition = FormStartPosition.Manual;
+                    hd.Location = string.IsNullOrEmpty(hs) ? new System.Drawing.Point(-4000, -4000) : new System.Drawing.Point(40, 40);
+                    hd.Show(); hd.SelectChapter(hk); Application.DoEvents();
+                    if (!string.IsNullOrEmpty(hs))
+                    {
+                        hd.TopMost = true; Application.DoEvents(); System.Threading.Thread.Sleep(500); Application.DoEvents();
+                        var b = hd.Bounds;
+                        using (var bmp = new System.Drawing.Bitmap(b.Width, b.Height))
+                        {
+                            using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(b.Location, System.Drawing.Point.Empty, b.Size);
+                            bmp.Save(hs);
+                        }
+                    }
+                    hd.Close();
+                }
+                Console.WriteLine("Hilfe: " + (ch.Count - 1) + " Kapitel + Versionen, " + (hOk ? "OK" : "FEHLER"));
+                ok &= hOk;
+            }
 
             // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
             string lang = L.Code;

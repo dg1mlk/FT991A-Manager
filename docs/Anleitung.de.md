@@ -1,0 +1,218 @@
+# Anleitung FT-991A Manager
+
+## Überblick
+Der FT-991A Manager bedient und sichert den Yaesu FT-991A über das USB-Kabel (CAT-Schnittstelle).
+
+Was das Programm kann:
+- **Live-Betrieb:** Speicherkanäle aufrufen und alle wichtigen Funktionen (Filter, DNR, ATT, Leistung, CW …) vom PC aus schalten.
+- **DX-Cluster:** DX-Meldungen empfangen und per Klick die Frequenz einstellen.
+- **Digital:** CW, RTTY, Wetterfax, SSTV und WSPR über die USB-Soundkarte des Geräts dekodieren.
+- **KW-Hörplan:** deutschsprachige Kurzwellensendungen anzeigen und per Klick einstellen.
+- **Speicherkanäle und Menü-Einstellungen:** aus dem Gerät lesen, bearbeiten, als Datei sichern und zurückschreiben.
+
+Das Programm sendet nie selbst: MOX/PTT ist gesperrt. Mehr dazu im Kapitel „Sicherheit“.
+
+Die Reiter oben wählen den Bereich. Rechts in der Reiterzeile stehen „Verbindung“, Sprache (🌐), „Hilfe“ und „Info“. Unten läuft das Protokoll mit allen Meldungen.
+
+## Installation und Updates
+**Installieren:** `FT991A-Manager-Setup-….exe` von dg1mlk.de ausführen. Administratorrechte sind nicht nötig. Das Programm braucht die kostenlose **.NET 10 Desktop Runtime** (x64); fehlt sie, öffnet das Setup die Download-Seite.
+
+**USB-Treiber:** Für den FT-991A muss der Yaesu-USB-Treiber (Silicon Labs CP210x) installiert sein. Er legt zwei COM-Ports an; das Programm verwendet den „Enhanced COM Port“.
+
+**Updates:**
+- Das Programm sieht beim Start und danach alle 3 Stunden auf dg1mlk.de nach einer neuen Version.
+- Gibt es eine, erscheint oben rechts ein Update-Knopf und einmal das Update-Fenster mit den Änderungen.
+- „Jetzt installieren“ lädt das Setup, prüft die SHA-256-Prüfsumme und startet es.
+- Läuft gerade ein Lese- oder Schreibvorgang am Gerät, wartet der Hinweis, bis er fertig ist.
+- Nach dem Update zeigt das Programm einmal „Neu in Version …“.
+- Abschalten lässt sich die automatische Suche unter **Info**. Dort gibt es auch „Jetzt nach Updates suchen“.
+
+**Eigene Daten** liegen in `%APPDATA%\FT991A-Backup` (Einstellungen, DX-Cluster-Zugang, KW-Sendeplan). Sicherungen landen standardmäßig in `Dokumente\FT991A-Backup`. Eine Deinstallation lässt beides stehen.
+
+## Verbindung zum Gerät
+Normalerweise ist nichts einzustellen:
+- Beim Start sucht das Programm den „Enhanced COM Port“ des FT-991A, prüft die Verbindung und startet den Live-Betrieb.
+- Wird das USB-Kabel später eingesteckt, erkennt es das ebenfalls.
+- Antwortet das Gerät nicht, probiert es die Baudraten 4800, 9600, 19200 und 38400 durch und übernimmt die passende.
+- Der Punkt im Knopf **„Verbindung“** zeigt den Zustand: grün = verbunden.
+
+**Manuell einstellen** (Knopf „Verbindung“), nur wenn die Automatik nicht klappt:
+- **COM-Port:** im Windows-Geräte-Manager unter „Anschlüsse“ der „Enhanced COM Port“.
+- **Baudrate:** muss zu Menü **031 CAT RATE** am Gerät passen (ab Werk 4800; 38400 empfohlen).
+- **Stoppbits:** 1; wenn keine Antwort kommt, 2 ausprobieren.
+- **Simulation:** alles ohne Funkgerät ausprobieren.
+
+**Andere CAT-Programme** (WSJT-X, Logbuch, ADMS) können den COM-Port nicht gleichzeitig benutzen. Entweder diese vorher schließen oder im Reiter Live-Betrieb **„Live pausieren“** drücken; dann ist der Port frei.
+
+## Kopfbereich
+Oben im Fenster zeigt das Programm laufend den Zustand des Geräts:
+- **Frequenzanzeige:** VFO, MEM oder MT (Memory Tune), Kanal, Frequenz und Betriebsart.
+- **S-Meter:** vier Ansichten (klassisch beleuchtet, dunkel mit Zahlenwert, Doppelskala S/PO, Kantenzeiger) und „Balken“. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert. Beim Senden zeigt es Ausgangsleistung und SWR.
+- **PO, SWR und ALC** als Balken.
+- **NF-Spektrum mit Wasserfall** (0–3 kHz aus dem USB-Audio). Ein Klick schaltet es ein oder aus.
+
+Bei schmalem Fenster bleibt nur das S-Meter sichtbar. Die Farben folgen der Display-Farbe des Geräts (Menü 006 DISPLAY COLOR).
+
+## Live-Betrieb
+Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
+
+**Speicher (links):**
+- Ein Klick auf einen Kanal ruft ihn am Gerät auf.
+- „▲ Kanal“ und „▼ Kanal“ schalten weiter.
+- Über dem Kanal-Verzeichnis lässt sich nach Band filtern.
+- Die Liste stammt aus der geöffneten Sicherung oder aus „Aus Gerät lesen“ (Reiter Speicherkanäle).
+
+**Funktionen (rechts):**
+- **Senden:** RF PWR, MIC GAIN, PROC, MIC-EQ, VOX, MONI.
+- **Empfang und Filter:** AF GAIN, AGC, DNR (mit Stufe), DNF, NB, NOTCH, CONT, APF, NAR, IPO/AMP, ATT.
+- **FM/Relais:** SQL, Ton-Modus, Tonfrequenz, Ablage, METER, Tuner.
+- **CW:** KEYER, BK-IN, SPEED, PITCH.
+
+Bedienung:
+- Schalter per Klick, Pegel per Schieberegler oder Mausrad.
+- Das Feld **„Funktion suchen“** filtert die Liste.
+- **Rechtsklick** auf eine Funktion legt sie als große **Favoriten-Kachel** oben ab; ein weiterer Rechtsklick nimmt sie wieder heraus.
+
+**„Live pausieren“** gibt den COM-Port frei, z. B. für WSJT-X. **„Live starten“** verbindet wieder. Beim Lesen und Schreiben einer Sicherung pausiert Live automatisch.
+
+## DX-Cluster
+Der Reiter zeigt DX-Meldungen eines Clusters (Telnet).
+
+**Einrichten:**
+1. **Cluster** als `host:port` eintragen, z. B. `dxc.ve7cc.net:23`.
+2. **Eigenes Rufzeichen** eintragen – damit meldet sich das Programm an.
+3. **„Verbinden“** drücken.
+
+Beides wird sofort gespeichert. Das Programm belegt nichts vor.
+
+**Meldungen:**
+- Neueste stehen oben.
+- Filter nach Band, Betriebsart (CW, SSB, FT8, FT4, RTTY, PSK, Digital, FM) und Rufzeichen; „nur letzte 30 min“ blendet ältere aus.
+- Rechts die **Cluster-Konsole** für eigene Befehle, z. B. `sh/dx 50`.
+
+**Klick auf eine Meldung** stellt den FT-991A ein (Live-Betrieb muss laufen):
+- FT8/FT4 auf die übliche Dial-Frequenz in DATA-USB.
+- PSK 1 kHz tiefer, RTTY in RTTY-LSB, CW in CW-U.
+- SSB unter 10 MHz in LSB, sonst USB.
+- Steht das Gerät im Speicherbetrieb, wechselt das Programm vorher in den VFO. Es wird kein Speicherkanal überschrieben.
+- Danach liest das Programm Frequenz und Betriebsart zurück und meldet im Protokoll „✓ Gerät bestätigt“ oder eine Abweichung.
+
+## Digital
+Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das Programm sendet dabei nicht.
+
+**Vorbereitung:**
+1. **Audioeingang** wählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“. „Aktualisieren“ liest die Liste neu.
+2. Am Gerät die gewünschte Frequenz einstellen, z. B. per Live-Betrieb oder DX-Cluster.
+3. **„Empfang starten“**.
+
+**Anzeige:**
+- **Spektrum** des Empfangstons.
+- **Automatische Betriebsart:** Das Programm erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. „Erkennung neu starten“ beginnt von vorn, z. B. nach einem Frequenzwechsel.
+- Unterreiter **Text** für CW, RTTY und WSPR, **Bild** für Wetterfax und SSTV. **„Bild speichern …“** legt das Bild als PNG ab.
+
+**Tipps:**
+- Lautstärke: Am FT-991A regelt AF GAIN nur den Lautsprecher, nicht den USB-Ton. Den USB-Pegel stellen die Menüpunkte für den Datenausgang (DATA OUT LEVEL bzw. USB OUT LEVEL, siehe Reiter Menü-Einstellungen) ein.
+- WSPR braucht eine genau gehende PC-Uhr (Windows-Zeitsynchronisierung).
+- Wetterfax des Deutschen Wetterdienstes: in USB 1,9 kHz unter der angegebenen Trägerfrequenz einstellen.
+
+## KW-Hörplan
+Der Reiter listet deutschsprachige Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de).
+
+**Liste:**
+- Spalten: Sendezeit in UTC und Ortszeit, Frequenz, Band, Sender (mit weiteren Sprachen), Sendetage, Land und Zielgebiet.
+- Ein grüner Punkt markiert Sendungen, die gerade laufen.
+- Die Sendung, auf der das Gerät gerade steht, ist hervorgehoben.
+- **Klick auf eine Sendung** stellt die Frequenz in AM am FT-991A ein.
+
+**Filter:** Band, „Sender suchen“ und „nur jetzt auf Sendung“.
+
+**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich direkt im Reiter schalten. Es ist derselbe Stand wie im Live-Betrieb.
+
+**Aktuell halten:**
+- Ein Sendeplan liegt dem Programm bei.
+- Ist der gespeicherte Plan älter als 7 Tage oder aus einer anderen Saison, lädt das Programm beim ersten Öffnen den aktuellen Plan.
+- **„Aktualisieren“** lädt ihn sofort.
+- Die Sendepläne wechseln Ende März und Ende Oktober (Sommer- und Winterplan).
+
+## Speicherkanäle
+Der Reiter zeigt alle 117 Speicherkanäle des FT-991A in einer Tabelle.
+
+**Bearbeiten**, direkt in der Tabelle:
+- Frequenz (z. B. `145,500`), Mode, Name (höchstens 12 Zeichen), Relais-Ablage, Ton-Modus, Clarifier.
+- In einen leeren Kanal genügt eine Frequenz; Mode und Ablage werden sinnvoll vorbelegt.
+- **Rechtsklick:** Kanäle kopieren, in markierte Kanäle einfügen, leeren oder auf den Ausgangszustand zurücksetzen.
+
+**Farben:** **Gelb** = geändert, **Rot** = ungültig (der Tooltip nennt den Grund).
+
+**Filter:** „Suchen“, „Nur belegte“, „Nur geänderte“.
+
+**Kanalliste als CSV** exportiert die Kanäle zum Ansehen in Excel.
+
+## Menü-Einstellungen
+Der Reiter zeigt alle 153 Menüpunkte des FT-991A.
+
+- Spalten: Nummer, Bezeichnung, Wert, **Bedeutung** (Klartext, z. B. `3 → ELEKEY-B`) und der ursprüngliche Wert.
+- Werte stehen im CAT-Format (Befehl `EX` im CAT-Handbuch). Die Länge des Werts muss gleich bleiben.
+- Gelb = geändert, Rot = ungültig, wie bei den Speicherkanälen.
+
+**Eigene Bezeichnungen:** Weichen einzelne Bezeichnungen von deinem Gerät ab (Firmware), kannst du sie mit einer Datei `menu_names.txt` neben der Programmdatei korrigieren, eine Zeile je Punkt: `154=PRT/WIRES FREQ`.
+
+## Sichern und zurückschreiben
+Der Ablauf für Speicherkanäle und Menü-Einstellungen:
+
+1. **Aus Gerät lesen** (⬇). Holt Menüs und/oder Kanäle (etwa 1–2 Minuten). Das Protokoll zeigt jeden Punkt einzeln.
+2. **Ansehen und bearbeiten** in den Tabellen.
+3. **Speichern** (💾, Strg+S) als `.json`-Datei. **Öffnen** mit Strg+O oder die Datei einfach auf das Fenster ziehen.
+4. **Ins Gerät schreiben** (⬆):
+   - Vorher sichert das Programm automatisch den aktuellen Gerätezustand nach `Dokumente\FT991A-Backup\Automatisch`.
+   - Geschrieben werden nur Werte, die im Gerät anders sind.
+   - Jeder Wert wird zur Kontrolle zurückgelesen; das Protokoll zeigt „alt → neu ✓“.
+   - Die Menüs **031–033** (CAT RATE, CAT TOT, CAT RTS) werden nie geschrieben, damit die Verbindung nicht abreißt.
+
+Tipp: Vor größeren Änderungen am Gerät zusätzlich die SD-Karten-Sicherung des FT-991A nutzen (MENU → SD CARD). Sie ist ein vollständiges 1:1-Abbild.
+
+## Sprache und Darstellung
+- **Sprache:** Knopf 🌐 oben rechts – Deutsch, English, Français, Español, Italiano. Wirksam nach einem Neustart. Ohne eigene Wahl gilt die Sprache des Setups bzw. von Windows.
+- **Design:** Das Programm verwendet die Farben des FT-991A; der Akzent folgt der Display-Farbe aus Menü 006.
+
+## Sicherheit
+Das Programm ist so gebaut, dass es am Gerät nichts Unerwartetes auslöst:
+- **Es sendet nie.** MOX/PTT ist gesperrt. Der Tuner wird nur ein- und ausgeschaltet, nicht abgestimmt (das würde senden).
+- **Beim Abstimmen** (DX-Cluster, KW-Hörplan, Digital) werden nur Frequenz und Betriebsart gesetzt. Aus dem Speicherbetrieb wechselt es vorher in den VFO, damit kein Speicherkanal überschrieben wird.
+- **Ins Gerät geschrieben** wird nur über „Ins Gerät schreiben“, mit automatischer Sicherung vorher und Kontrolllesen danach.
+- **Updates** werden vor dem Start per SHA-256 geprüft.
+
+## Grenzen der CAT-Schnittstelle
+Manches lässt sich über CAT nicht übertragen:
+- **CTCSS-Tonfrequenz und DCS-Code je Kanal** – nur der Ton-Modus wird übertragen.
+- **Kanäle löschen** – ein geleerter Kanal wird beim Schreiben gemeldet und muss am Gerät gelöscht werden.
+- QMB, Sprachspeicher und CW-Speichertexte.
+
+Für ein vollständiges Abbild gibt es die SD-Karten-Sicherung am Gerät.
+
+## Fehlerbehebung
+**Keine Verbindung (Punkt bleibt grau oder rot):**
+- USB-Kabel und Gerät eingeschaltet?
+- Läuft ein anderes CAT-Programm (WSJT-X, Logbuch, ADMS)? Schließen oder dort den Port freigeben.
+- Im Geräte-Manager prüfen, ob der Yaesu-Treiber zwei COM-Ports anlegt; im Dialog „Verbindung“ den „Enhanced COM Port“ wählen.
+- Baudrate muss zu Menü 031 passen. Stoppbits 2 ausprobieren.
+
+**WSJT-X oder fldigi findet den COM-Port nicht:** Im Live-Betrieb „Live pausieren“ drücken.
+
+**Digital bleibt stumm:** Audioeingang „USB Audio CODEC“ gewählt? „Empfang starten“ gedrückt? USB-Pegel am Gerät (DATA OUT LEVEL bzw. USB OUT LEVEL) zu niedrig?
+
+**Klick auf DX-Meldung oder Sendung tut nichts:** Der Live-Betrieb muss laufen.
+
+**KW-Hörplan lädt nicht:** Ohne Internet bleibt der beiliegende oder zuletzt geladene Plan aktiv. Später „Aktualisieren“.
+
+**Für Rückfragen:** Das Protokoll unten enthält alle Meldungen; bei Problemen hilft ein Auszug davon.
+
+## Tastenkürzel und Maus
+- **F1** – diese Hilfe, passend zum gerade offenen Reiter.
+- **Strg+S** – Sicherung speichern.
+- **Strg+O** – Sicherung öffnen.
+- **Datei auf das Fenster ziehen** – Sicherung öffnen.
+- **Doppelklick aufs S-Meter** – Ansicht wechseln.
+- **Klick aufs NF-Spektrum** – ein/aus.
+- **Rechtsklick auf eine Funktion** (Live-Betrieb) – als Favorit oben anzeigen bzw. entfernen.
+- **Mausrad auf einem Regler** – Wert ändern.

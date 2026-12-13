@@ -437,3 +437,14 @@ WSPR¦WSPR¦WSPR¦WSPR¦WSPR
 FT8¦FT8¦FT8¦FT8¦FT8
 FT4¦FT4¦FT4¦FT4¦FT4
 PSK31¦PSK31¦PSK31¦PSK31¦PSK31
+# ---------- Hilfe
+❔  Hilfe¦❔  Help¦❔  Aide¦❔  Ayuda¦❔  Guida
+Hilfe¦Help¦Aide¦Ayuda¦Guida
+In der Hilfe suchen¦Search help¦Rechercher dans l'aide¦Buscar en la ayuda¦Cerca nella guida
+Nichts gefunden.¦Nothing found.¦Aucun résultat.¦No se encontró nada.¦Nessun risultato.
+Versionen und Änderungen¦Versions and changes¦Versions et modifications¦Versiones y cambios¦Versioni e modifiche
+Version¦Version¦Version¦Versión¦Versione
+Neu¦New¦Nouveau¦Nuevo¦Novità
+Geändert¦Changed¦Modifié¦Cambiado¦Modificato
+Behoben¦Fixed¦Corrigé¦Corregido¦Corretto
+Entfernt¦Removed¦Supprimé¦Eliminado¦Rimosso
