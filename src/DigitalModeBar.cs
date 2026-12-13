@@ -26,6 +26,35 @@ namespace Ft991aBackup
         private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 26, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font("Segoe UI", 9.5f) };
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 24 };
         private readonly Panel card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1) };
+        private readonly ModernButton listToggle = new ModernButton("") { Margin = new Padding(16, 3, 0, 0) };
+        private bool listShown = true;
+
+        /// <summary>Frequenzliste wurde ein- oder ausgeblendet.</summary>
+        public event Action ListToggled;
+
+        /// <summary>Höhe mit bzw. ohne Frequenzliste (für das Layout des Digital-Reiters).</summary>
+        public const int HeightWithList = 250, HeightWithoutList = 40 + 38 + 34 + 8;
+
+        /// <summary>Frequenzliste sichtbar; Setzen meldet ListToggled.</summary>
+        public bool ListShown
+        {
+            get { return listShown; }
+            set
+            {
+                if (value == listShown) return;
+                listShown = value;
+                card.Visible = value;
+                ShowToggleText();
+                var h = ListToggled; if (h != null) h();
+            }
+        }
+
+        private void ShowToggleText()
+        {
+            listToggle.Text = listShown ? L.T("▴  Frequenzliste ausblenden") : L.T("▾  Frequenzliste zeigen");
+            listToggle.Width = TextRenderer.MeasureText(listToggle.Text, listToggle.Font).Width + 24;
+            listToggle.Invalidate();
+        }
         private string mode = "AUTO";
         private string tunedKey = "";
         private long shownFrequency = -1;
@@ -72,6 +101,9 @@ namespace Ft991aBackup
             optRow.Controls.Add(Muted("Band"));
             optRow.Controls.Add(bandFilter);
             optRow.Controls.Add(switchDecoder);
+            optRow.Controls.Add(listToggle);
+            ShowToggleText();
+            listToggle.Click += (s, e) => ListShown = !ListShown;
 
             infoRow.Controls.Add(badge);
             infoRow.Controls.Add(info);

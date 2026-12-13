@@ -106,8 +106,16 @@ internal sealed class DigitalPage : Panel
         layout.Controls.Add(reception, 0, 2);
         var viewport = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         viewport.Controls.Add(layout);
-        viewport.SizeChanged += (_, _) => layout.Height = Math.Max(455, viewport.ClientSize.Height);
-        layout.Height = Math.Max(455, viewport.ClientSize.Height);
+        // Mindesthöhe: 455 mit Frequenzliste; ohne Liste entsprechend weniger, der Ergebnisbereich bekommt den Platz
+        int MinimumHeight() => 455 - (modeBar.ListShown ? 0 : DigitalModeBar.HeightWithList - DigitalModeBar.HeightWithoutList);
+        void FitLayout()
+        {
+            layout.RowStyles[0].Height = modeBar.ListShown ? DigitalModeBar.HeightWithList : DigitalModeBar.HeightWithoutList;
+            layout.Height = Math.Max(MinimumHeight(), viewport.ClientSize.Height);
+        }
+        viewport.SizeChanged += (_, _) => FitLayout();
+        modeBar.ListToggled += FitLayout;
+        FitLayout();
         Controls.Add(viewport);
         UpdateModeLabel();
         spectrum.EnableTuning(selection.CanSelectAudio);
@@ -155,6 +163,7 @@ internal sealed class DigitalPage : Panel
     private void StartReception()
     {
         if (devices.SelectedItem is not AudioInputDevice device) return;
+        modeBar.ListShown = false; // beim Empfang braucht das Ergebnis den Platz; „Frequenzliste zeigen“ holt die Liste zurück
         var running = new ReceptionSession(selection);
         capture = running;
         textFormatter.Reset();
@@ -409,6 +418,7 @@ internal sealed class DigitalPage : Panel
     /// <summary>Für Bildschirmfotos: einige WSPR-Meldungen in der Liste.</summary>
     public void Demo()
     {
+        modeBar.ListShown = false; // wie während des Empfangs
         var t = new DateTimeOffset(2026, 12, 13, 14, 2, 0, TimeSpan.Zero);
         foreach (var m in new[] { "K1ABC FN42 37", "VK2XYZ QF56 33", "G4ABC IO91 23", "OH8XYZ KP34 30", "W6ABC CM87 37", "EA8XYZ IL18 27" })
         {
@@ -468,7 +478,7 @@ internal sealed class DigitalPage : Panel
         bool selected = (e.State & DrawItemState.Selected) != 0;
         using (var b = new SolidBrush(selected ? t.Selection : wsprList.BackColor)) e.Graphics.FillRectangle(b, e.Bounds);
         string distance = WsprDistance(s, ShortwaveInfo.MyLocator, out var bearing);
-        string watts = s.Watts >= 1 ? s.Watts.ToString("0.#", CultureInfo.CurrentCulture) + " W" : (s.Watts * 1000).ToString("0", CultureInfo.CurrentCulture) + " mW";
+        string watts = s.Watts >= 1 ? s.Watts.ToString("0.#", CultureInfo.CurrentCulture) + " W" : (s.Watts >= 0.1 ? Math.Round(s.Watts * 100) * 10 : Math.Round(s.Watts * 1000)).ToString("0", CultureInfo.CurrentCulture) + " mW";
         string[] cells =
         [
             s.Time.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture), s.Call, s.Locator,

@@ -130,6 +130,7 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 
 **Betriebsart und Frequenz:**
 - Oben die Knöpfe **Automatik, CW, RTTY, Wetterfax, SSTV, WSPR, FT8, FT4, PSK31**. Darunter eine Liste mit üblichen Frequenzen für die gewählte Betriebsart, wahlweise für ein Band.
+- **„Frequenzliste ausblenden“** klappt die Liste ein, damit Text, Bild und WSPR-Liste mehr Platz haben. Beim Start des Empfangs klappt sie von selbst ein, **„Frequenzliste zeigen“** holt sie zurück.
 - **„Einstellen“** setzt Frequenz und Betriebsart am Gerät. Mit „Decoder beim Einstellen mitschalten“ wechselt auch der Decoder.
 - FT8 und FT4 werden noch nicht dekodiert (nur Abstimmen, z. B. für WSJT-X).
 

@@ -606,3 +606,5 @@ Locator¦Locator¦Locator¦Localizador¦Locatore
 Ton¦Tone¦Tonalité¦Tono¦Tono
 Sync¦Sync¦Sync¦Sinc.¦Sinc.
 WSPR ({0})¦WSPR ({0})¦WSPR ({0})¦WSPR ({0})¦WSPR ({0})
+▴  Frequenzliste ausblenden¦▴  Hide frequency list¦▴  Masquer la liste des fréquences¦▴  Ocultar lista de frecuencias¦▴  Nascondi elenco frequenze
+▾  Frequenzliste zeigen¦▾  Show frequency list¦▾  Afficher la liste des fréquences¦▾  Mostrar lista de frecuencias¦▾  Mostra elenco frequenze
