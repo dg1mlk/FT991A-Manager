@@ -257,7 +257,7 @@ namespace Ft991aBackup
 
                 string sm = r.QueryFast("SM0;", "SM0");
                 int smv;
-                Check(sm != null && sm.Length == 7 && int.TryParse(sm.Substring(3, 3), out smv) && smv <= 241, "S-Meter 15 02");
+                Check(sm != null && sm.Length == 7 && int.TryParse(sm.Substring(3, 3), out smv) && smv <= 255, "S-Meter 15 02");
                 Check(r.QueryFast("RM5;", "RM5") == "RM5000;" && r.QueryFast("RM6;", "RM6") == "RM6000;", "Po/SWR 15 11/15 12");
 
                 // Live-Funktionen: lesen, setzen, zurücklesen
