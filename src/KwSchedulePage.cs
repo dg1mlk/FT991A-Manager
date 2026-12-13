@@ -29,6 +29,7 @@ namespace Ft991aBackup
         private readonly Panel card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1) };
         private readonly Timer minuteTimer = new Timer { Interval = 30000 };
         private string tunedKey = "";
+        private long shownFrequency = -1;
 
         // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel
         private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0 };
@@ -76,7 +77,14 @@ namespace Ft991aBackup
             refresh.Click += (s, e) => Download();
             minuteTimer.Tick += (s, e) => { if (onlyNow.Checked) ApplyFilter(); else list.Invalidate(); };
             minuteTimer.Start();
-            rig.StatusChanged += st => { if (Visible) BeginInvokeSafe(() => list.Invalidate()); };
+            // Nur neu zeichnen, wenn sich die Gerätefrequenz geändert hat (Status kommt mehrmals pro Sekunde – sonst flimmert die Liste)
+            rig.StatusChanged += st =>
+            {
+                long f = st != null && st.Valid ? st.FrequencyHz : 0;
+                if (f == shownFrequency) return;
+                shownFrequency = f;
+                BeginInvokeSafe(() => list.Invalidate());
+            };
             VisibleChanged += (s, e) =>
             {
                 if (!Visible || autoChecked) return;
