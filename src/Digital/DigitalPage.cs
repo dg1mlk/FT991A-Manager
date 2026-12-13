@@ -37,6 +37,7 @@ internal sealed class DigitalPage : Panel
 
     private ReceptionSession? capture;
     private DecoderSelection selection = new("AUTO");
+    private AutoDetectionResult? detection;
     private int? audioLevel;
     private int? previousAudioLevel;
     private (long FrequencyHz, char Mode)? lastTuning;
@@ -97,6 +98,8 @@ internal sealed class DigitalPage : Panel
         layout.Height = Math.Max(455, viewport.ClientSize.Height);
         Controls.Add(viewport);
         UpdateModeLabel();
+        spectrum.EnableTuning(selection.CanSelectAudio);
+        spectrum.FrequencySelected += SelectAudioFrequency;
         refresh.Click += (_, _) => RefreshDevices();
         devices.HandleCreated += (_, _) => Theme.ApplyScrollbars(devices, Theme.Current.IsDark);
         devices.SelectedIndexChanged += (_, _) => UpdateButtons();
@@ -146,6 +149,8 @@ internal sealed class DigitalPage : Panel
         pendingText.Clear();
         text.Clear();
         spectrum.Reset();
+        ShowSelectedAudio();
+        detection = null;
         ReplaceImage(null);
         imageRows = 0;
         resultImage.Text = L.T("Bild");
@@ -186,6 +191,7 @@ internal sealed class DigitalPage : Panel
     private DecoderEngine CreateDecoder(int rate, ReceptionSession running, DecoderSelection configuration)
     {
         var engine = new DecoderEngine(configuration.Settings(rate));
+        engine.SetAutoCwFrequency(configuration.SelectedAudioHz);
         int faxRow = 0;
         void Report(Action action)
         {
@@ -204,6 +210,7 @@ internal sealed class DigitalPage : Panel
         engine.TextDecoded += value => Report(() => textFormatter.Append(value, pendingText));
         engine.AutoModeDetected += result => Report(() =>
         {
+            detection = result;
             spectrum.MarkTones(result.PrimaryFrequency, result.SecondaryFrequency);
             mode.Text = $"{result.Mode}  ·  {result.Confidence} %  ·  {result.Summary}";
             ShowResult(result.Mode is DecodeMode.FAX or DecodeMode.SSTV);
@@ -240,22 +247,41 @@ internal sealed class DigitalPage : Panel
         if (changed) ResetRecognition();
     }
 
-    private void ResetRecognition()
+    private void ResetRecognition(bool clearSpectrum = true)
     {
+        detection = null;
         UpdateModeLabel();
         if (capture is not { } running || running.Stop.IsCancellationRequested) return;
         running.Reset(selection);
-        spectrum.Reset();
+        if (clearSpectrum) spectrum.Reset();
+        ShowSelectedAudio();
         if (text.TextLength > 0) text.AppendText(Environment.NewLine);
         textFormatter.Reset();
     }
 
-    private void SelectDecoder(DecoderSelection next)
+    private void SelectDecoder(DecoderSelection next, bool clearSpectrum = true)
     {
         if (selection == next) return;
         selection = next;
-        ResetRecognition();
+        spectrum.EnableTuning(selection.CanSelectAudio);
+        ResetRecognition(clearSpectrum);
+        if (capture is null || capture.Stop.IsCancellationRequested) ShowSelectedAudio();
         UpdateButtons();
+    }
+
+    private void SelectAudioFrequency(double frequency)
+    {
+        if (!selection.CanSelectAudio) return;
+        var next = selection;
+        if (next.Mode == "AUTO" && detection is { Mode: DecodeMode.RTTY } rtty)
+            next = next with { RttyShiftHz = (int)Math.Round(Math.Abs(rtty.PrimaryFrequency - rtty.SecondaryFrequency)) };
+        SelectDecoder(next.SelectAudio(frequency), clearSpectrum: false);
+    }
+
+    private void ShowSelectedAudio()
+    {
+        var (first, second) = selection.AudioMarkers();
+        spectrum.MarkTones(first, second);
     }
 
     private void UpdateModeLabel()

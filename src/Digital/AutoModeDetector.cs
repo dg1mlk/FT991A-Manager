@@ -156,12 +156,6 @@ internal sealed class AutoModeDetector
         }
         if (_elapsed < 2) return;
 
-        var peaks = FindHistogramPeaks(maximumFrequency);
-        if (_defaults.CwAutoTune)
-        {
-            if (_elapsed >= 4 && peaks.Count > 0) TryEmitCw(peaks[0].Frequency);
-            return;
-        }
         if (_cwFrequencyHint is double selectedFrequency &&
             TryDetectCw(selectedFrequency, out var selectedCwFrequency, out var selectedCwWpm, out var selectedCwQuality))
         {
@@ -169,6 +163,12 @@ internal sealed class AutoModeDetector
             Emit(new AutoDetectionResult(DecodeMode.CW, selectedConfidence,
                 L.F("CW ausgewählt · Filter {0:0} Hz / 50 Hz · Tempo {1} WPM", selectedCwFrequency, selectedCwWpm),
                 selectedCwFrequency, 0, "Auto (VIS)", selectedCwWpm));
+            return;
+        }
+        var peaks = FindHistogramPeaks(maximumFrequency);
+        if (_defaults.CwAutoTune)
+        {
+            if (!_cwFrequencyHint.HasValue && _elapsed >= 4 && peaks.Count > 0) TryEmitCw(peaks[0].Frequency);
             return;
         }
         // RTTY keeps one of its two tones continuously keyed. Requiring a stable
@@ -180,6 +180,7 @@ internal sealed class AutoModeDetector
             var pair = (from first in dominantPeaks
                         from second in dominantPeaks
                         where first.Frequency < second.Frequency
+                        where !_cwFrequencyHint.HasValue || Math.Abs((first.Frequency + second.Frequency) / 2 - _cwFrequencyHint.Value) <= 120
                         let shift = second.Frequency - first.Frequency
                         where shift is >= 70 and <= 1000
                         let standardDistance = new[] { 85.0, 170.0, 425.0, 450.0, 850.0 }.Min(value => Math.Abs(value - shift))
@@ -267,7 +268,7 @@ internal sealed class AutoModeDetector
 
         // Give a weaker alternating FSK tone time to accumulate before a
         // single keyed RTTY tone can be mistaken for Morse code.
-        if (_elapsed >= 4 && peaks.Count > 0 && TryEmitCw(peaks[0].Frequency)) return;
+        if (!_cwFrequencyHint.HasValue && _elapsed >= 4 && peaks.Count > 0 && TryEmitCw(peaks[0].Frequency)) return;
 
         if (_continuous >= 10 && peaks.Count >= 3)
         {

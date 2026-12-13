@@ -104,7 +104,7 @@ internal sealed class DecoderEngine
 
     public void SetAutoCwFrequency(double? frequency)
     {
-        if (_settings.Mode != DecodeMode.Auto) return;
+        if (_settings.Mode != DecodeMode.Auto && !_settings.CwAutoTune) return;
         _autoCwFrequency = frequency;
         _autoDetector?.SetCwFrequencyHint(frequency);
     }

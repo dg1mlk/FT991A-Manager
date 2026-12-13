@@ -13,6 +13,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Live: neu angeordnet – Frequenzzeile kompakt (Band und Betriebsart als Auswahl, Knopfreihen mit ▾), vier Spalten Empfang / Filter / Senden / FM, CW und Anzeige; Schalter als Knopf-Raster, nur Regler als eigene Zeilen. Deutlich weniger Scrollen.
 - Digital: Betriebsart wählbar (Automatik, CW, RTTY, Wetterfax, SSTV, WSPR, FT8, FT4, PSK31) mit Frequenzvorschlägen je Band, Decoder schaltet beim Einstellen mit; AF GAIN, Rauschsperre und Stumm direkt im Reiter; CW-Ton wird nachgeführt.
 - Digital: übersichtlichere Anordnung (vier Frequenzzeilen, Spektrum neben der Ausgabe, scrollbar in kleinen Fenstern); CW-Decoder robuster bei schwachen, verrauschten Signalen (Glättung, getrennte Schaltschwellen, Störimpulse ausgeblendet, Tempo wird nachgeführt).
+- Digital: Klick in Spektrum oder Wasserfall übernimmt die Tonfrequenz für den Decoder (CW-Ton, RTTY-Mitte, Suchhilfe in der Automatik).
 - Live: PROC und MIC-EQ zeigen den Zustand richtig an (das Gerät meldet 0/1, nicht 1/2 wie im CAT-Handbuch).
 - Kopfanzeige: Betriebsarten-Menü mit gut lesbarer Schrift, aktuelle Betriebsart hervorgehoben.
 - Neuer Reiter „Baken“: die 18 Baken des NCDXF/IARU-Bakenprojekts (14,100 bis 28,200 MHz). Er zeigt live, welche Bake gerade auf welcher Frequenz sendet und wann jede Bake auf dem gewählten Band dran ist; mit eigenem Locator auch Entfernung und Richtung. Ein Klick stellt die Frequenz in CW ein.

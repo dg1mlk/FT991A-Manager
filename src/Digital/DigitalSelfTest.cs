@@ -25,9 +25,38 @@ internal static class DigitalSelfTest
         bool sharedInput = TestSharedAudioInput(log);
         bool modeSelection = TestModeSelection(log);
         bool weakCw = TestWeakCw(log);
+        bool spectrumTuning = TestSpectrumTuning(log);
         bool defaultRate = TestSignalPath(DigitalAudioInput.DefaultSampleRate, log);
         bool alternateRate = TestSignalPath(DigitalAudioInput.AlternateSampleRate, log);
-        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && defaultRate && alternateRate;
+        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate;
+    }
+
+    private static bool TestSpectrumTuning(TextWriter log)
+    {
+        const int rate = 12000;
+        const int width = 501;
+        double cwFrequency = DigitalSpectrum.FrequencyAt(75, width);
+        var cw = new DecoderSelection("CW").SelectAudio(cwFrequency);
+        bool cwTone = cw.Settings(rate).CwTone == 750 && cw.AudioMarkers() == (750, 0);
+
+        double center = DigitalSpectrum.FrequencyAt(265, width);
+        var rtty = new DecoderSelection("RTTY", 5000, 450, 2000).SelectAudio(center);
+        var settings = rtty.Settings(rate);
+        var engine = new DecoderEngine(settings);
+        var text = new StringBuilder();
+        engine.TextDecoded += value => text.Append(value);
+        var signal = CreateRtty(rate, 2875, 450, 50, false, 1.5);
+        for (int i = 0; i < signal.Length; i += 1024) engine.Process(signal[i..Math.Min(signal.Length, i + 1024)]);
+        bool rttyTones = settings.RttyBaud == 50 && settings.RttyMark == 2875 && settings.RttyShift == 450 &&
+            rtty.AudioMarkers() == (2875, 2425) && text.ToString().Contains("CQ CQ DE TEST", StringComparison.Ordinal);
+
+        var automatic = new DecoderSelection("AUTO").SelectAudio(cwFrequency);
+        bool hint = automatic.Settings(rate).Mode == DecodeMode.Auto && automatic.SelectedAudioHz == 750 &&
+            automatic.AudioMarkers() == (750, 0);
+        bool edges = DigitalSpectrum.FrequencyAt(-1, width) == 0 && DigitalSpectrum.FrequencyAt(width, width) == DigitalSpectrum.MaxHz &&
+            rtty.SelectAudio(0).AudioMarkers().Second == 20 && rtty.SelectAudio(DigitalSpectrum.MaxHz).AudioMarkers().First == DigitalSpectrum.MaxHz;
+        log.WriteLine($"Digital Spektrum-Klick: CW: {cwTone}; RTTY-Mitte und Dekodierung: {rttyTones}; Automatik: {hint}; Bereichsgrenzen: {edges}");
+        return cwTone && rttyTones && hint && edges;
     }
 
     private static bool TestWeakCw(TextWriter log)

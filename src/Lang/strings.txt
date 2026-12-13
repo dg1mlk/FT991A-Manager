@@ -598,3 +598,4 @@ Betriebsart wählen¦Choose mode¦Choisir le mode¦Elegir modo¦Scegli modo
 Knöpfe für Betriebsart und Band ein-/ausblenden¦Show/hide mode and band buttons¦Afficher/masquer les boutons de mode et de bande¦Mostrar/ocultar botones de modo y banda¦Mostra/nascondi pulsanti modo e banda
 Empfang¦Receive¦Réception¦Recepción¦Ricezione
 FM, CW und Anzeige¦FM, CW and display¦FM, CW et affichage¦FM, CW y pantalla¦FM, CW e display
+Klick: Tonfrequenz für den Decoder übernehmen¦Click to tune the decoder to this audio frequency¦Cliquer pour régler le décodeur sur cette fréquence audio¦Haz clic para ajustar el decodificador a esta frecuencia de audio¦Fai clic per impostare il decoder su questa frequenza audio

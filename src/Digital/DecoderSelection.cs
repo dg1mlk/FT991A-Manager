@@ -1,11 +1,29 @@
 #nullable enable
+using System;
 
 namespace Ft991aBackup.Digital;
 
-internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int RttyShiftHz = 0, int AudioCenterHz = 0)
+internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int RttyShiftHz = 0, int AudioCenterHz = 0,
+    double? SelectedAudioHz = null)
 {
+    internal bool CanSelectAudio => Mode is "AUTO" or "CW" or "RTTY";
+    private int RttyShift => RttyShiftHz > 0 ? RttyShiftHz : 170;
+
     internal static DecoderSelection FromPreset(DigitalPreset preset)
         => new(preset.Mode, preset.RttyBaudX100, preset.RttyShiftHz, preset.AudioCenterHz);
+
+    internal DecoderSelection SelectAudio(double frequency)
+    {
+        double halfShift = Mode == "RTTY" || (Mode == "AUTO" && RttyShiftHz > 0) ? RttyShift / 2.0 : 0;
+        return this with { SelectedAudioHz = Math.Clamp(Math.Round(frequency), 20 + halfShift, DigitalSpectrum.MaxHz - halfShift) };
+    }
+
+    internal (double First, double Second) AudioMarkers()
+    {
+        if (SelectedAudioHz is not double frequency) return (0, 0);
+        if (Mode != "RTTY" && (Mode != "AUTO" || RttyShiftHz <= 0)) return (frequency, 0);
+        return (frequency + RttyShift / 2.0, frequency - RttyShift / 2.0);
+    }
 
     internal DecoderSettings Settings(int rate)
     {
@@ -19,11 +37,11 @@ internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int R
             "WSPR" => DecodeMode.WSPR,
             _ => DecodeMode.SpectrumOnly
         };
-        int shift = RttyShiftHz > 0 ? RttyShiftHz : 170;
-        double mark = AudioCenterHz > 0 ? AudioCenterHz + shift / 2.0 : 2125;
+        double? center = SelectedAudioHz ?? (AudioCenterHz > 0 ? AudioCenterHz : null);
+        double mark = center.HasValue ? center.Value + RttyShift / 2.0 : 2125;
         double baud = RttyBaudX100 > 0 ? RttyBaudX100 / 100.0 : 45.45;
-        return new DecoderSettings(decoder, rate, AudioCenterHz > 0 ? AudioCenterHz : 600, 20, .08,
-            mark, shift, baud, false, AudioCenterHz > 0 ? AudioCenterHz : 1900, 120, 576,
+        return new DecoderSettings(decoder, rate, center ?? 600, 20, .08,
+            mark, RttyShift, baud, false, AudioCenterHz > 0 ? AudioCenterHz : 1900, 120, 576,
             WsprCenterFrequency: AudioCenterHz > 0 ? AudioCenterHz : 1500, CwAutoTune: decoder == DecodeMode.CW);
     }
 }

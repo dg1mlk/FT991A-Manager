@@ -12,7 +12,8 @@ internal sealed class DigitalSpectrum : Control
 {
     private const int Bins = 256;
     private const int History = 72;
-    private const int MaxHz = 5000;
+    internal const int MaxHz = 5000;
+    private readonly ToolTip tuningTip = new();
     private readonly Bitmap waterfall = new(Bins, History, PixelFormat.Format32bppArgb);
     private readonly int[] colors = new int[Bins];
     private readonly PointF[] trace = new PointF[Bins];
@@ -21,6 +22,29 @@ internal sealed class DigitalSpectrum : Control
     private float rms;
     private double firstTone, secondTone;
     private string radio = "";
+    private bool tuningEnabled;
+
+    internal event Action<double>? FrequencySelected;
+
+    internal void EnableTuning(bool enabled)
+    {
+        tuningEnabled = enabled;
+        Cursor = enabled ? Cursors.Cross : Cursors.Default;
+        tuningTip.SetToolTip(this, enabled ? L.T("Klick: Tonfrequenz für den Decoder übernehmen") : null);
+    }
+
+    internal static double FrequencyAt(int x, int width)
+    {
+        int right = Math.Max(1, width - 1);
+        return MaxHz * (Math.Clamp(x, 0, right) / (double)right);
+    }
+
+    protected override void OnMouseClick(MouseEventArgs e)
+    {
+        base.OnMouseClick(e);
+        if (e.Button == MouseButtons.Left && tuningEnabled && ClientSize.Width > 1)
+            FrequencySelected?.Invoke(FrequencyAt(e.X, ClientSize.Width));
+    }
 
     public DigitalSpectrum()
     {
@@ -128,7 +152,11 @@ internal sealed class DigitalSpectrum : Control
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) waterfall.Dispose();
+        if (disposing)
+        {
+            tuningTip.Dispose();
+            waterfall.Dispose();
+        }
         base.Dispose(disposing);
     }
 
