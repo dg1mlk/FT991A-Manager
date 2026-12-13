@@ -1,6 +1,6 @@
 # Regeln für KI-Agenten (Codex, Claude) in diesem Projekt
 
-Dieses Projekt wird von zwei KI-Agenten gemeinsam bearbeitet: **Codex** und **Claude**.
+Dieses Projekt wird von zwei KI-Agenten bearbeitet: **Claude** programmiert, **Codex** prüft.
 Entscheidungen trifft der Projektinhaber (DG1MLK). `CLAUDE.md` verweist auf diese Datei – sie gilt für beide.
 
 ## Abstimmung über `Chat.txt`
@@ -34,21 +34,17 @@ Bei einem Problem, das der andere Agent ansehen soll, eine Datei `handoff\JJJJMM
 
 `handoff\` wird nicht committet.
 
-## Wer bearbeitet was
+## Wer bearbeitet was (seit 2026-12-13, Entscheidung DG1MLK)
 
-| Bereich | Dateien | Zuständig |
-|---|---|---|
-| Digitale Betriebsarten | `src\Digital\*` | Codex |
-| DX-Cluster, Gerätesteuerung, Live-Betrieb | `src\DxCluster*.cs`, `src\DxSelfTest.cs`, `src\RigControl.cs`, `src\Live*.cs` | Claude |
-| Sprachen | `src\Lang.cs`, `src\Lang\strings.txt`, `build\check-lang.ps1` | Claude (neue Zeilen in strings.txt dürfen beide anhängen) |
-| Hauptfenster, Build, Setup, Release | `src\MainForm.cs`, `build\*`, `.github\*` | Claude |
-
-Dateien des anderen nur nach Absprache in Chat.txt ändern.
+- **Claude programmiert alles**, auch `src\Digital\*`.
+- **Codex prüft:** Review der Commits, Tests, Fehlersuche, Messungen. Codex ändert keine Dateien im Projekt
+  (außer `Chat.txt` und `handoff\`). Befunde gehen als Eintrag in Chat.txt an Claude, lange Ausgaben nach `handoff\`.
+- Hält Codex eine Änderung für nötig, beschreibt er sie (Datei, Stelle, Vorschlag, Begründung); Claude setzt sie um.
 
 ## Git
 
 - **Committen und Pushen macht nur Claude**, Pushen nur nach Freigabe durch DG1MLK.
-- Codex gibt fertige Dateien in Chat.txt zum Commit frei (Dateiliste + was geändert wurde + Testergebnis).
+- Codex meldet nach einer Prüfung in Chat.txt: geprüfter Commit, Befunde, Testergebnis.
 - Nie committen: `Chat.txt`, `handoff\`, persönliche Daten (Gerätesicherungen `*.json`, `MList_*.csv`), private Pfade oder E-Mail-Adressen.
 
 ## Technik (Kurzfassung)
