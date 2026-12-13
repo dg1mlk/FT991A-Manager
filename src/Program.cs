@@ -239,6 +239,40 @@ namespace Ft991aBackup
                 Console.WriteLine("KW-Hörplan: " + builtIn.Count + " Sendungen im Programm, " + (kwOk ? "OK" : "FEHLER"));
                 ok &= kwOk;
             }
+            {
+                // Digital: Frequenzvorschläge je Betriebsart, Frequenzen in den Bändern, Leiste zeichnen und Ereignis beim Wechsel
+                var ps = DigitalPresets.All;
+                bool dOk = DigitalPresets.Modes.All(m => DigitalPresets.For(m[0]).Count > 0)
+                    && ps.All(p => p.DialHz > 1800000 && p.DialHz < 52000000 && RigControl.ModeCode(p.RigMode, p.DialHz) != '\0' && p.NoteText.Length > 0)
+                    && ps.Where(p => p.Band != "DWD").All(p => DigitalPresets.HamBand(p.DialHz) == p.Band)
+                    && ps.Any(p => p.Mode == "FAX" && p.DialHz == 7878100) && ps.Any(p => p.Mode == "WSPR" && p.DialHz == 14095600)
+                    && ps.Any(p => p.Mode == "FT8" && p.DialHz == 7074000 && !p.Decodable)
+                    && ps.Where(p => p.Mode == "RTTY").All(p => p.RttyBaudX100 > 0 && p.RttyShiftHz > 0)
+                    && ps.Select(p => p.Key).Distinct().Count() == ps.Count;
+                var rigT = new RigControl(() => null);
+                using (var bar = new DigitalModeBar(rigT) { Width = 900 })
+                using (var host = new Form { Width = 940, Height = 420 })
+                {
+                    host.Controls.Add(bar);
+                    string got = null;
+                    bar.ModeChanged += m => got = m;
+                    string barShot = Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_DIGITALBAR");
+                    if (!string.IsNullOrEmpty(barShot)) { host.StartPosition = FormStartPosition.Manual; host.Show(); Application.DoEvents(); }
+                    else host.CreateControl();
+                    bar.ApplyTheme();
+                    bar.Mode = "WSPR";
+                    dOk &= got == null && bar.Mode == "WSPR"; // Setzen von außen löst kein Ereignis aus
+                    if (!string.IsNullOrEmpty(barShot)) { Application.DoEvents(); System.Threading.Thread.Sleep(300); Application.DoEvents(); }
+                    using (var bmp = new System.Drawing.Bitmap(bar.Width, bar.Height))
+                    {
+                        bar.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, bar.Width, bar.Height));
+                        string shot = Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_DIGITALBAR");
+                        if (!string.IsNullOrEmpty(shot)) bmp.Save(shot);
+                    }
+                }
+                Console.WriteLine("Digital-Frequenzliste: " + ps.Count + " Vorschläge, " + (dOk ? "OK" : "FEHLER"));
+                ok &= dOk;
+            }
 
             // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
             string lang = L.Code;

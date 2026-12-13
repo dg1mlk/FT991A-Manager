@@ -405,3 +405,35 @@ Unerwartetes Dateiformat¦Unexpected file format¦Format de fichier inattendu¦F
 Keine deutschsprachigen Sendungen gefunden¦No German-language broadcasts found¦Aucune émission en allemand trouvée¦No se encontraron emisiones en alemán¦Nessuna trasmissione in tedesco trovata
 rund um die Uhr¦around the clock¦24 h sur 24¦las 24 horas¦24 ore su 24
 Empfänger¦Receiver¦Récepteur¦Receptor¦Ricevitore
+# ---------- Digital: Betriebsart und Frequenzvorschläge
+Automatik¦Automatic¦Automatique¦Automático¦Automatico
+Decoder beim Einstellen mitschalten¦Switch decoder when tuning¦Changer le décodeur en réglant¦Cambiar el decodificador al sintonizar¦Cambia il decoder alla sintonia
+Decoder im Programm¦Decoder included¦Décodeur intégré¦Decodificador incluido¦Decoder incluso
+nur Abstimmen¦tuning only¦réglage seulement¦solo sintonizar¦solo sintonia
+Dial (kHz)¦Dial (kHz)¦Dial (kHz)¦Dial (kHz)¦Dial (kHz)
+Hinweis¦Note¦Remarque¦Nota¦Nota
+Einstellen¦Tune¦Régler¦Sintonizar¦Sintonizza
+eingestellt¦tuned¦réglé¦sintonizado¦sintonizzato
+QRP / CW-Bereich¦QRP / CW segment¦QRP / segment CW¦QRP / segmento CW¦QRP / segmento CW
+Amateurfunk 45,45 Bd, 170 Hz¦Amateur 45.45 Bd, 170 Hz¦Radioamateur 45,45 Bd, 170 Hz¦Radioaficionado 45,45 Bd, 170 Hz¦Radioamatori 45,45 Bd, 170 Hz
+DWD-Wetter {0} kHz, 50 Bd, 450 Hz¦DWD weather {0} kHz, 50 Bd, 450 Hz¦Météo DWD {0} kHz, 50 Bd, 450 Hz¦Meteo DWD {0} kHz, 50 Bd, 450 Hz¦Meteo DWD {0} kHz, 50 Bd, 450 Hz
+DWD-Wetterfax, Träger {0} kHz¦DWD weather fax, carrier {0} kHz¦Fax météo DWD, porteuse {0} kHz¦Fax meteorológico DWD, portadora {0} kHz¦Fax meteo DWD, portante {0} kHz
+SSTV-Hauptfrequenz¦SSTV main frequency¦Fréquence principale SSTV¦Frecuencia principal SSTV¦Frequenza principale SSTV
+FT8 (WSJT-X)¦FT8 (WSJT-X)¦FT8 (WSJT-X)¦FT8 (WSJT-X)¦FT8 (WSJT-X)
+FT4 (WSJT-X)¦FT4 (WSJT-X)¦FT4 (WSJT-X)¦FT4 (WSJT-X)¦FT4 (WSJT-X)
+PSK31 (z. B. fldigi)¦PSK31 (e.g. fldigi)¦PSK31 (p. ex. fldigi)¦PSK31 (p. ej. fldigi)¦PSK31 (es. fldigi)
+Der Decoder erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. Die Liste zeigt eine Auswahl aus allen Betriebsarten.¦The decoder detects CW, RTTY, weather fax, SSTV and WSPR by itself. The list shows a selection from all modes.¦Le décodeur reconnaît lui-même CW, RTTY, fax météo, SSTV et WSPR. La liste montre une sélection de tous les modes.¦El decodificador reconoce por sí mismo CW, RTTY, fax meteorológico, SSTV y WSPR. La lista muestra una selección de todos los modos.¦Il decoder riconosce da solo CW, RTTY, fax meteo, SSTV e WSPR. L'elenco mostra una selezione di tutti i modi.
+CW-Decoder mit automatischer Tonhöhe und Tempo. Vorschläge: QRP-Frequenzen bzw. Mitte der CW-Bereiche.¦CW decoder with automatic pitch and speed. Suggestions: QRP frequencies or the middle of the CW segments.¦Décodeur CW avec tonalité et vitesse automatiques. Suggestions : fréquences QRP ou milieu des segments CW.¦Decodificador CW con tono y velocidad automáticos. Sugerencias: frecuencias QRP o centro de los segmentos CW.¦Decoder CW con tono e velocità automatici. Suggerimenti: frequenze QRP o centro dei segmenti CW.
+Amateurfunk 45,45 Baud / 170 Hz, DWD-Wetter 50 Baud / 450 Hz – Baudrate und Shift werden mit eingestellt.¦Amateur 45.45 baud / 170 Hz, DWD weather 50 baud / 450 Hz – baud rate and shift are set as well.¦Radioamateur 45,45 bauds / 170 Hz, météo DWD 50 bauds / 450 Hz – débit et shift sont réglés aussi.¦Radioaficionado 45,45 baudios / 170 Hz, meteo DWD 50 baudios / 450 Hz – se ajustan también velocidad y desplazamiento.¦Radioamatori 45,45 baud / 170 Hz, meteo DWD 50 baud / 450 Hz – velocità e shift vengono impostati anch'essi.
+Deutscher Wetterdienst (Pinneberg). Die Dial-Frequenz liegt 1,9 kHz unter dem Träger, das Bild bei 1,5–2,3 kHz.¦German Weather Service (Pinneberg). The dial frequency is 1.9 kHz below the carrier, the picture at 1.5–2.3 kHz.¦Service météo allemand (Pinneberg). La fréquence d'affichage est 1,9 kHz sous la porteuse, l'image à 1,5–2,3 kHz.¦Servicio meteorológico alemán (Pinneberg). La frecuencia de dial está 1,9 kHz por debajo de la portadora, la imagen a 1,5–2,3 kHz.¦Servizio meteo tedesco (Pinneberg). La frequenza di dial è 1,9 kHz sotto la portante, l'immagine a 1,5–2,3 kHz.
+Anruffrequenzen; unter 10 MHz LSB, darüber USB.¦Calling frequencies; LSB below 10 MHz, USB above.¦Fréquences d'appel ; LSB sous 10 MHz, USB au-dessus.¦Frecuencias de llamada; LSB por debajo de 10 MHz, USB por encima.¦Frequenze di chiamata; LSB sotto 10 MHz, USB sopra.
+Dial-Frequenzen in USB, Signale bei 1,4–1,6 kHz. Die PC-Uhr muss genau gehen.¦Dial frequencies in USB, signals at 1.4–1.6 kHz. The PC clock must be accurate.¦Fréquences d'affichage en USB, signaux à 1,4–1,6 kHz. L'horloge du PC doit être exacte.¦Frecuencias de dial en USB, señales a 1,4–1,6 kHz. El reloj del PC debe ser exacto.¦Frequenze di dial in USB, segnali a 1,4–1,6 kHz. L'orologio del PC deve essere preciso.
+Kein Decoder im Programm – nur Abstimmen. Zum Dekodieren WSJT-X verwenden und vorher den Live-Betrieb pausieren (COM-Port).¦No decoder in the program – tuning only. Use WSJT-X to decode and pause live mode first (COM port).¦Pas de décodeur dans le programme – réglage seulement. Utiliser WSJT-X pour décoder et mettre d'abord le mode direct en pause (port COM).¦Sin decodificador en el programa – solo sintonizar. Use WSJT-X para decodificar y pause antes el modo directo (puerto COM).¦Nessun decoder nel programma – solo sintonia. Usare WSJT-X per decodificare e mettere prima in pausa la modalità diretta (porta COM).
+Noch kein PSK-Decoder – nur Abstimmen, z. B. für fldigi (Live-Betrieb vorher pausieren).¦No PSK decoder yet – tuning only, e.g. for fldigi (pause live mode first).¦Pas encore de décodeur PSK – réglage seulement, p. ex. pour fldigi (mettre d'abord le mode direct en pause).¦Aún sin decodificador PSK – solo sintonizar, p. ej. para fldigi (pausar antes el modo directo).¦Ancora nessun decoder PSK – solo sintonia, es. per fldigi (mettere prima in pausa la modalità diretta).
+CW¦CW¦CW¦CW¦CW
+RTTY¦RTTY¦RTTY¦RTTY¦RTTY
+SSTV¦SSTV¦SSTV¦SSTV¦SSTV
+WSPR¦WSPR¦WSPR¦WSPR¦WSPR
+FT8¦FT8¦FT8¦FT8¦FT8
+FT4¦FT4¦FT4¦FT4¦FT4
+PSK31¦PSK31¦PSK31¦PSK31¦PSK31
