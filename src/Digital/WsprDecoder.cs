@@ -1,4 +1,4 @@
-// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
+﻿// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -204,7 +204,7 @@ internal sealed class WsprDecoder
             _minimumIndex = CycleSamples;
             _maximumIndex = 0;
             _cycle = cycle;
-            StatusChanged?.Invoke($"WSPR-Aufzeichnung · Zyklus {DateTimeOffset.FromUnixTimeSeconds(cycle * 120):HH:mm} UTC");
+            StatusChanged?.Invoke(L.F("WSPR-Aufzeichnung · Zyklus {0:HH:mm} UTC", DateTimeOffset.FromUnixTimeSeconds(cycle * 120)));
         }
 
         var position = (int)Math.Round((unixSeconds - cycle * 120) * BasebandRate);
@@ -218,7 +218,7 @@ internal sealed class WsprDecoder
 
     private void DecodeCycle(double[] real, double[] imag, long cycle)
     {
-        StatusChanged?.Invoke("WSPR-Zyklus wird ausgewertet …");
+        StatusChanged?.Invoke(L.T("WSPR-Zyklus wird ausgewertet …"));
         var nominalStart = BasebandRate;
         var tolerance = Math.Clamp(_settings.StartToleranceMs, 0, 2000) * BasebandRate / 1000;
         var step = Math.Max(6, BasebandRate / 40);
@@ -264,7 +264,7 @@ internal sealed class WsprDecoder
         if (chosen.Count == 0)
         {
             var top = best.Count == 0 ? 0 : best.Values.Max(value => value.Score);
-            StatusChanged?.Invoke($"WSPR: kein decodierbares Signal (Sync {top * 100:0} %)");
+            StatusChanged?.Invoke(L.F("WSPR: kein decodierbares Signal (Sync {0:0} %)", top * 100));
             return;
         }
 
@@ -299,8 +299,8 @@ internal sealed class WsprDecoder
 
         foreach (var line in lines.OrderBy(line => line.Frequency)) TextDecoded?.Invoke(line.Text);
         StatusChanged?.Invoke(lines.Count > 0
-            ? $"WSPR {cycleTime:HH:mm} UTC · {lines.Count} Decode(s) · {chosen.Count} Kandidaten geprüft"
-            : $"WSPR-Signal(e) erkannt, FEC nicht eindeutig · {chosen.Count} Kandidaten · bester Sync {chosen[0].Score * 100:0} %");
+            ? L.F("WSPR {0:HH:mm} UTC · {1} Decode(s) · {2} Kandidaten geprüft", cycleTime, lines.Count, chosen.Count)
+            : L.F("WSPR-Signal(e) erkannt, FEC nicht eindeutig · {0} Kandidaten · bester Sync {1:0} %", chosen.Count, chosen[0].Score * 100));
     }
 
     /// <summary>Verschiebt das Basisband um einen Bruchteil des Tonabstands (Signale zwischen zwei FFT-Bins).</summary>

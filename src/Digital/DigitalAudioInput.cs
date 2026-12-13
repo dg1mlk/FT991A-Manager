@@ -1,4 +1,4 @@
-// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
+﻿// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -14,7 +14,9 @@ internal sealed record AudioInputDevice(uint Id, string Name)
 
 internal sealed class DigitalAudioInput : IDisposable
 {
-    internal const int SampleRate = 44100;
+    internal const int DefaultSampleRate = 44100;
+    internal const int AlternateSampleRate = 48000;
+    private const uint UnsupportedFormat = 32; // WAVERR_BADFORMAT
     private const int SamplesPerBuffer = 1024;
     private const uint CallbackEvent = 0x00050000;
     private const uint BufferDone = 1;
@@ -36,17 +38,31 @@ internal sealed class DigitalAudioInput : IDisposable
         return devices.ToArray();
     }
 
-    public void Start(uint device)
+    public int Start(uint device)
+    {
+        int sampleRate = DefaultSampleRate;
+        uint result = Open(device, sampleRate);
+        if (result == UnsupportedFormat)
+        {
+            sampleRate = AlternateSampleRate;
+            result = Open(device, sampleRate);
+        }
+        Check(result, L.T("Audioeingang konnte nicht geöffnet werden"));
+        for (int i = 0; i < 16; i++) AddBuffer();
+        Check(waveInStart(handle), L.T("Audioaufnahme konnte nicht gestartet werden"));
+        return sampleRate;
+    }
+
+    private uint Open(uint device, int sampleRate)
     {
         var format = new WaveFormat
         {
-            Format = 1, Channels = 1, SamplesPerSecond = SampleRate,
-            BytesPerSecond = SampleRate * sizeof(short), BlockAlign = sizeof(short), BitsPerSample = 16
+            Format = 1, Channels = 1, SamplesPerSecond = (uint)sampleRate,
+            BytesPerSecond = (uint)sampleRate * sizeof(short), BlockAlign = sizeof(short), BitsPerSample = 16
         };
-        Check(waveInOpen(out handle, device, ref format, signal.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, CallbackEvent),
-            "Audioeingang konnte nicht geöffnet werden");
-        for (int i = 0; i < 16; i++) AddBuffer();
-        Check(waveInStart(handle), "Audioaufnahme konnte nicht gestartet werden");
+        uint result = waveInOpen(out var input, device, ref format, signal.SafeWaitHandle.DangerousGetHandle(), IntPtr.Zero, CallbackEvent);
+        if (result == 0) handle = input;
+        return result;
     }
 
     private void AddBuffer()
@@ -59,10 +75,10 @@ internal sealed class DigitalAudioInput : IDisposable
         {
             Marshal.FreeHGlobal(data);
             Marshal.FreeHGlobal(pointer);
-            Check(result, "Audiopuffer konnte nicht vorbereitet werden");
+            Check(result, L.T("Audiopuffer konnte nicht vorbereitet werden"));
         }
         buffers.Add(pointer);
-        Check(waveInAddBuffer(handle, pointer, HeaderSize), "Audiopuffer konnte nicht eingereiht werden");
+        Check(waveInAddBuffer(handle, pointer, HeaderSize), L.T("Audiopuffer konnte nicht eingereiht werden"));
     }
 
     public void Read(CancellationToken token, Action<short[]> onSamples)
@@ -81,7 +97,7 @@ internal sealed class DigitalAudioInput : IDisposable
 
             var samples = new short[Math.Min(SamplesPerBuffer, (int)header.RecordedBytes / sizeof(short))];
             if (samples.Length > 0) Marshal.Copy(header.Data, samples, 0, samples.Length);
-            Check(waveInAddBuffer(handle, pointer, HeaderSize), "Audioeingang wurde unterbrochen");
+            Check(waveInAddBuffer(handle, pointer, HeaderSize), L.T("Audioeingang wurde unterbrochen"));
             nextBuffer = (nextBuffer + 1) % buffers.Count;
             if (samples.Length > 0) onSamples(samples);
         }
@@ -107,7 +123,7 @@ internal sealed class DigitalAudioInput : IDisposable
 
     private static void Check(uint result, string operation)
     {
-        if (result != 0) throw new InvalidOperationException($"{operation} (Windows-Audiofehler {result}).");
+        if (result != 0) throw new InvalidOperationException(L.F("{0} (Windows-Audiofehler {1}).", operation, result));
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

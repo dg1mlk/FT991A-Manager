@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Ft991aBackup
 {
@@ -46,20 +46,20 @@ namespace Ft991aBackup
             var l = live();
             if (l == null || !l.Running)
             {
-                Say("Gerät nicht verbunden – bitte im Reiter Live-Betrieb „Live starten“.");
+                Say(L.T("Gerät nicht verbunden – bitte im Reiter Live-Betrieb „Live starten“."));
                 return false;
             }
             if (hz < 30000 || hz > 470000000)
             {
-                Say("Frequenz außerhalb des Bereichs des FT-991A: " + FormatMHz(hz) + " MHz");
+                Say(L.T("Frequenz außerhalb des Bereichs des FT-991A: ") + FormatMHz(hz) + " MHz");
                 return false;
             }
             char code = ModeCode(mode, hz);
             string what = FormatMHz(hz) + " MHz" + (code != '\0' ? " " + MemoryFields.ModeText(code) : "") + (string.IsNullOrEmpty(reason) ? "" : " (" + reason + ")");
             if (last != null && last.Valid && last.State != '0')
-                l.Enqueue("MA;", "Speicher → VFO-A (für " + what + ")");
+                l.Enqueue("MA;", L.F("Speicher → VFO-A (für {0})", what));
             l.Enqueue("FA" + hz.ToString("D9") + ";", "QSY " + what);
-            if (code != '\0') l.Enqueue("MD0" + code + ";", "Betriebsart " + MemoryFields.ModeText(code));
+            if (code != '\0') l.Enqueue("MD0" + code + ";", L.T("Betriebsart") + " " + MemoryFields.ModeText(code));
             return true;
         }
 

@@ -75,8 +75,8 @@ namespace Ft991aBackup
 
         public static readonly string[] ModeCodes = { "1", "2", "3", "7", "4", "B", "5", "D", "6", "9", "8", "C", "A", "E" };
         public static readonly string[] ModeTexts = { "LSB", "USB", "CW-U", "CW-L", "FM", "FM-N", "AM", "AM-N", "RTTY-LSB", "RTTY-USB", "DATA-LSB", "DATA-USB", "DATA-FM", "C4FM" };
-        public static readonly string[] ShiftTexts = { "Simplex", "+ (plus)", "− (minus)" };
-        public static readonly string[] ToneTexts = { "Aus", "CTCSS Enc+Dec (TSQ)", "CTCSS Enc (Ton)", "DCS Enc+Dec", "DCS Enc" };
+        public static readonly string[] ShiftTexts = { L.T("Simplex"), L.T("+ (plus)"), L.T("− (minus)") };
+        public static readonly string[] ToneTexts = { L.T("Aus"), "CTCSS Enc+Dec (TSQ)", L.T("CTCSS Enc (Ton)"), "DCS Enc+Dec", "DCS Enc" };
 
         private static readonly Regex Rx =
             new Regex(@"^MT(\d{3})(\d{9})([+-])(\d{4})([01])([01])(.)(.)(.)(..)(.)(.)(.{0,12});$");
@@ -105,15 +105,15 @@ namespace Ft991aBackup
         /// <summary>Prüft die Felder; liefert null wenn gültig, sonst eine Fehlermeldung.</summary>
         public string Validate()
         {
-            if (Channel < 1 || Channel > 117) return "Kanalnummer ungültig";
-            if (FrequencyHz < 30000 || FrequencyHz > 470000000) return "Frequenz außerhalb 0,03–470 MHz";
-            if (Math.Abs(ClarifierHz) > 9999) return "Clarifier max. ±9999 Hz";
-            if (Name.Length > 12) return "Name max. 12 Zeichen";
+            if (Channel < 1 || Channel > 117) return L.T("Kanalnummer ungültig");
+            if (FrequencyHz < 30000 || FrequencyHz > 470000000) return L.T("Frequenz außerhalb 0,03–470 MHz");
+            if (Math.Abs(ClarifierHz) > 9999) return L.T("Clarifier max. ±9999 Hz");
+            if (Name.Length > 12) return L.T("Name max. 12 Zeichen");
             foreach (char c in Name)
-                if (c < 32 || c > 126 || c == ';') return "Name: nur einfache Zeichen (A–Z, 0–9, Satzzeichen, kein ;)";
-            if (Array.IndexOf(ModeCodes, Mode.ToString()) < 0) return "Mode ungültig";
-            if (ToneMode < '0' || ToneMode > '4') return "Ton-Modus ungültig";
-            if (Shift < '0' || Shift > '2') return "Ablage ungültig";
+                if (c < 32 || c > 126 || c == ';') return L.T("Name: nur einfache Zeichen (A–Z, 0–9, Satzzeichen, kein ;)");
+            if (Array.IndexOf(ModeCodes, Mode.ToString()) < 0) return L.T("Mode ungültig");
+            if (ToneMode < '0' || ToneMode > '4') return L.T("Ton-Modus ungültig");
+            if (Shift < '0' || Shift > '2') return L.T("Ablage ungültig");
             return null;
         }
 
@@ -207,7 +207,7 @@ namespace Ft991aBackup
         {
             var data = JsonSerializer.Deserialize<BackupData>(File.ReadAllText(path, Encoding.UTF8), JsonOpts);
             if (data == null || data.Format != FormatName)
-                throw new InvalidDataException("Die Datei ist keine FT-991A-Sicherung dieses Programms.");
+                throw new InvalidDataException(L.T("Die Datei ist keine FT-991A-Sicherung dieses Programms."));
             if (data.Menus == null) data.Menus = new Dictionary<string, string>();
             if (data.Memories == null) data.Memories = new List<MemoryEntry>();
             return data;
@@ -217,7 +217,7 @@ namespace Ft991aBackup
         public void SaveMemoriesCsv(string path)
         {
             var sb = new StringBuilder();
-            sb.Append("Kanal;Frequenz (MHz);Mode;Name;Ablage\r\n");
+            sb.Append(L.T("Kanal;Frequenz (MHz);Mode;Name;Ablage")).Append("\r\n");
             foreach (var m in Memories)
                 sb.Append(m.Label).Append(';').Append(m.Frequency).Append(';').Append(m.Mode).Append(';')
                   .Append(m.Name).Append(';').Append(m.Shift).Append("\r\n");
@@ -351,9 +351,9 @@ namespace Ft991aBackup
         {
             string id = Query("ID;", "ID");
             if (id == null)
-                throw new IOException("Keine Antwort vom Funkgerät. COM-Port (\"Enhanced COM Port\"), Baudrate (Menü 031 CAT RATE) und USB-Kabel prüfen.");
+                throw new IOException(L.T("Keine Antwort vom Funkgerät. COM-Port (\"Enhanced COM Port\"), Baudrate (Menü 031 CAT RATE) und USB-Kabel prüfen."));
             RadioId = id.Substring(2, id.Length - 3);
-            log("Verbunden, Geräte-ID " + RadioId + (RadioId == Ft991aId ? " (FT-991A)" : " – ACHTUNG: kein FT-991A (erwartet 0670)"));
+            log(L.T("Verbunden, Geräte-ID ") + RadioId + (RadioId == Ft991aId ? L.T(" (FT-991A)") : L.T(" – ACHTUNG: kein FT-991A (erwartet 0670)")));
 
             // Auto-Information abschalten, damit keine unaufgeforderten Meldungen dazwischenfunken
             string ai = Query("AI;", "AI");
@@ -379,26 +379,26 @@ namespace Ft991aBackup
 
             if (menus)
             {
-                log("Lese Menü-Einstellungen ...");
+                log(L.T("Lese Menü-Einstellungen ..."));
                 for (int i = MenuFirst; i <= MenuLast; i++)
                 {
                     CheckCancel();
                     string key = i.ToString("D3");
                     string a = Query("EX" + key + ";", "EX" + key);
-                    if (a == null) log("  Lese Menü " + MenuText(key) + " … keine Antwort");
+                    if (a == null) log(L.T("  Lese Menü ") + MenuText(key) + L.T(" … keine Antwort"));
                     else if (a != "?;")
                     {
                         data.Menus[key] = a.Substring(5, a.Length - 6);
-                        log("  Lese Menü " + MenuText(key) + " = " + data.Menus[key]);
+                        log(L.T("  Lese Menü ") + MenuText(key) + " = " + data.Menus[key]);
                     }
                     progress(++done, total);
                 }
-                log(data.Menus.Count + " Menüpunkte gelesen.");
+                log(data.Menus.Count + L.T(" Menüpunkte gelesen."));
             }
 
             if (memories)
             {
-                log("Lese Speicherkanäle ...");
+                log(L.T("Lese Speicherkanäle ..."));
                 for (int i = MemFirst; i <= MemLast; i++)
                 {
                     CheckCancel();
@@ -408,14 +408,14 @@ namespace Ft991aBackup
                     if (m != null)
                     {
                         data.Memories.Add(m);
-                        log("  Lese Kanal " + Describe(m));
+                        log(L.T("  Lese Kanal ") + Describe(m));
                     }
-                    else if (a == null) log("  Lese Kanal " + ChannelLabel(i) + " … keine Antwort");
-                    else if (a == "?;" || IsEmptyAnswer(a)) log("  Lese Kanal " + ChannelLabel(i) + " … leer");
-                    else log("  Lese Kanal " + ChannelLabel(i) + " … Antwort nicht erkannt: " + a);
+                    else if (a == null) log(L.T("  Lese Kanal ") + ChannelLabel(i) + L.T(" … keine Antwort"));
+                    else if (a == "?;" || IsEmptyAnswer(a)) log(L.T("  Lese Kanal ") + ChannelLabel(i) + L.T(" … leer"));
+                    else log(L.T("  Lese Kanal ") + ChannelLabel(i) + L.T(" … Antwort nicht erkannt: ") + a);
                     progress(++done, total);
                 }
-                log(data.Memories.Count + " belegte Speicherkanäle gelesen.");
+                log(data.Memories.Count + L.T(" belegte Speicherkanäle gelesen."));
             }
             return data;
         }
@@ -426,27 +426,27 @@ namespace Ft991aBackup
         {
             var r = new RestoreResult();
             var keys = data.Menus.Keys.OrderBy(k => k).ToList();
-            log("Schreibe " + keys.Count + " Menüpunkte ...");
+            log(L.F("Schreibe {0} Menüpunkte ...", keys.Count));
             for (int i = 0; i < keys.Count; i++)
             {
                 CheckCancel();
                 string key = keys[i], val = data.Menus[key];
                 progress(i + 1, keys.Count);
-                string label = "  Menü " + MenuText(key);
-                if (skip.Contains(key)) { r.Skipped++; log(label + " … übersprungen (CAT-Schnittstelle)"); continue; }
+                string label = L.T("  Menü ") + MenuText(key);
+                if (skip.Contains(key)) { r.Skipped++; log(label + L.T(" … übersprungen (CAT-Schnittstelle)")); continue; }
                 if (!Regex.IsMatch(key, @"^\d{3}$") || val == null || val.IndexOf(';') >= 0)
-                { r.Failed++; log(label + " … ungültiger Eintrag"); continue; }
+                { r.Failed++; log(label + L.T(" … ungültiger Eintrag")); continue; }
 
                 string read = "EX" + key + ";";
                 string want = "EX" + key + val + ";";
                 string before = Query(read, "EX" + key);
-                if (before == want) { r.Unchanged++; log(label + " = " + val + " (unverändert)"); continue; }
+                if (before == want) { r.Unchanged++; log(label + " = " + val + L.T(" (unverändert)")); continue; }
                 string old = before != null && before.Length > 6 ? before.Substring(5, before.Length - 6) : "?";
-                log(label + ": schreibe " + old + " → " + val + " …");
+                log(label + L.T(": schreibe ") + old + " → " + val + " …");
                 Write(want);
                 string now = Query(read, "EX" + key);
-                if (now == want) { r.Written++; log(label + " = " + val + " ✓ geschrieben"); }
-                else { r.Failed++; log(label + " FEHLER, Gerät meldet " + (now ?? "nichts")); }
+                if (now == want) { r.Written++; log(label + " = " + val + L.T(" ✓ geschrieben")); }
+                else { r.Failed++; log(label + L.T(" FEHLER, Gerät meldet ") + (now ?? L.T("nichts"))); }
             }
             return r;
         }
@@ -454,22 +454,22 @@ namespace Ft991aBackup
         public RestoreResult RestoreMemories(BackupData data, Action<int, int> progress)
         {
             var r = new RestoreResult();
-            log("Schreibe " + data.Memories.Count + " Speicherkanäle ...");
+            log(L.F("Schreibe {0} Speicherkanäle ...", data.Memories.Count));
             for (int i = 0; i < data.Memories.Count; i++)
             {
                 CheckCancel();
                 var m = data.Memories[i];
                 progress(i + 1, data.Memories.Count);
                 if (m.Raw == null || !MtRegex.IsMatch(m.Raw) || m.Raw.Substring(2, 3) != m.Channel)
-                { r.Failed++; log("  Kanal " + m.Label + ": ungültiger Eintrag in der Datei"); continue; }
+                { r.Failed++; log(L.T("  Kanal ") + m.Label + L.T(": ungültiger Eintrag in der Datei")); continue; }
 
                 string raw = ForWrite(m.Raw);
-                if (ForWrite(ReadMemory(m.Channel)) == raw) { r.Unchanged++; log("  Kanal " + Describe(m) + " (unverändert)"); continue; }
-                log("  Schreibe Kanal " + Describe(m) + " …");
+                if (ForWrite(ReadMemory(m.Channel)) == raw) { r.Unchanged++; log(L.T("  Kanal ") + Describe(m) + L.T(" (unverändert)")); continue; }
+                log(L.T("  Schreibe Kanal ") + Describe(m) + " …");
                 Write(raw);
                 string now = ReadMemory(m.Channel);
-                if (ForWrite(now) == raw) { r.Written++; log("  Kanal " + m.Label + " ✓ geschrieben"); }
-                else { r.Failed++; log("  Kanal " + m.Label + " FEHLER, Gerät meldet " + (now ?? "nichts")); }
+                if (ForWrite(now) == raw) { r.Written++; log(L.T("  Kanal ") + m.Label + L.T(" ✓ geschrieben")); }
+                else { r.Failed++; log(L.T("  Kanal ") + m.Label + L.T(" FEHLER, Gerät meldet ") + (now ?? L.T("nichts"))); }
             }
             return r;
         }
@@ -478,7 +478,7 @@ namespace Ft991aBackup
 
         private void CheckCancel()
         {
-            if (CancelRequested) throw new OperationCanceledException("Vom Benutzer abgebrochen.");
+            if (CancelRequested) throw new OperationCanceledException(L.T("Vom Benutzer abgebrochen."));
         }
 
         /// <summary>
@@ -525,7 +525,7 @@ namespace Ft991aBackup
         private static string Describe(MemoryEntry m)
         {
             string shift = m.Shift ?? "", name = m.Name ?? "";
-            return m.Label + ": " + m.Frequency + " MHz " + m.Mode + (shift.Length > 0 ? " Ablage " + shift : "") +
+            return m.Label + ": " + m.Frequency + " MHz " + m.Mode + (shift.Length > 0 ? L.T(" Ablage ") + shift : "") +
                    (name.Length > 0 ? " \"" + name + "\"" : "");
         }
 

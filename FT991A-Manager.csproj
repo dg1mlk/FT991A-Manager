@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -31,6 +31,8 @@
   <ItemGroup>
     <Compile Remove="bin\**;obj\**;dist\**" />
     <None Include="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Übersetzungen der Oberfläche (de, en, fr, es, it) -->
+    <EmbeddedResource Include="src\Lang\strings.txt" LogicalName="Ft991aBackup.strings.txt" />
   </ItemGroup>
 
 </Project>

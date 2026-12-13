@@ -19,18 +19,20 @@ namespace Ft991aBackup
             "telnet.reversebeacon.net:7001"
         };
 
+        private static readonly string[] ModeKeys = { "Alle Modi", "CW", "SSB", "FT8", "FT4", "RTTY", "PSK", "Digital", "FM" };
+
         private readonly RigControl rig;
         private readonly DxClusterClient client = new DxClusterClient();
         private readonly List<DxSpot> spots = new List<DxSpot>();
 
         private readonly ComboBox address = new ComboBox { Width = 230, DropDownStyle = ComboBoxStyle.DropDown, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9.5f) };
         private readonly TextBox callsign = new TextBox { Width = 100, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f), CharacterCasing = CharacterCasing.Upper };
-        private readonly ModernButton connect = new ModernButton("▶  Verbinden", ButtonKind.Primary);
+        private readonly ModernButton connect = new ModernButton(L.T("▶  Verbinden"), ButtonKind.Primary);
         private readonly Label state = new Label { AutoSize = true, Margin = new Padding(10, 9, 0, 0) };
         private readonly ModernCombo bandFilter = new ModernCombo { Width = 118 };
         private readonly ModernCombo modeFilter = new ModernCombo { Width = 106 };
         private readonly TextBox search = new TextBox { Width = 120, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f), CharacterCasing = CharacterCasing.Upper };
-        private readonly CheckBox recentOnly = new CheckBox { Text = "nur letzte 30 min", AutoSize = true, Checked = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
+        private readonly CheckBox recentOnly = new CheckBox { Text = L.T("nur letzte 30 min"), AutoSize = true, Checked = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
         private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 26, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font("Segoe UI", 9.5f) };
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 26 };
         private readonly Label hint = new Label { Dock = DockStyle.Bottom, Height = 26, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -52,15 +54,15 @@ namespace Ft991aBackup
             Padding = new Padding(16, 10, 16, 10);
 
             address.Items.AddRange(Suggestions);
-            bandFilter.Items.Add("Alle Bänder"); bandFilter.Items.AddRange(BandPlan.BandNames);
-            modeFilter.Items.AddRange(new object[] { "Alle Modi", "CW", "SSB", "FT8", "FT4", "RTTY", "PSK", "Digital", "FM" });
+            bandFilter.Items.Add(L.T("Alle Bänder")); bandFilter.Items.AddRange(BandPlan.BandNames);
+            foreach (var m in ModeKeys) modeFilter.Items.Add(L.T(m));
             bandFilter.SelectedIndex = 0; modeFilter.SelectedIndex = 0;
 
             // obere Zeile: Verbindung
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
             top.Controls.Add(MutedLabel("Cluster"));
             address.Margin = new Padding(0, 5, 12, 0); top.Controls.Add(address);
-            top.Controls.Add(MutedLabel("Rufzeichen"));
+            top.Controls.Add(MutedLabel(L.T("Rufzeichen")));
             callsign.Margin = new Padding(0, 5, 12, 0); top.Controls.Add(callsign);
             connect.Margin = new Padding(0, 1, 0, 0); top.Controls.Add(connect);
             top.Controls.Add(state);
@@ -69,9 +71,9 @@ namespace Ft991aBackup
             var filters = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
             filters.Controls.Add(MutedLabel("Band"));
             bandFilter.Margin = new Padding(0, 4, 12, 0); filters.Controls.Add(bandFilter);
-            filters.Controls.Add(MutedLabel("Betriebsart"));
+            filters.Controls.Add(MutedLabel(L.T("Betriebsart")));
             modeFilter.Margin = new Padding(0, 4, 12, 0); filters.Controls.Add(modeFilter);
-            filters.Controls.Add(MutedLabel("Rufzeichen suchen"));
+            filters.Controls.Add(MutedLabel(L.T("Rufzeichen suchen")));
             search.Margin = new Padding(0, 6, 8, 0); filters.Controls.Add(search);
             filters.Controls.Add(recentOnly);
 
@@ -87,7 +89,7 @@ namespace Ft991aBackup
 
             // Konsole rechts
             var consoleInner = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8) };
-            var consoleTitle = new Label { Text = "Cluster-Konsole", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI Semibold", 9.5f) };
+            var consoleTitle = new Label { Text = L.T("Cluster-Konsole"), Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI Semibold", 9.5f) };
             var cmdRow = new Panel { Dock = DockStyle.Bottom, Height = 30, Padding = new Padding(0, 6, 0, 0) };
             cmdRow.Controls.Add(command);
             consoleInner.Controls.Add(console);
@@ -106,7 +108,7 @@ namespace Ft991aBackup
             Controls.Add(filters);
             Controls.Add(top);
 
-            hint.Text = "  Klick auf eine Meldung = Frequenz und Betriebsart am FT-991A einstellen";
+            hint.Text = L.T("  Klick auf eine Meldung = Frequenz und Betriebsart am FT-991A einstellen");
 
             list.DrawItem += DrawSpot;
             list.MouseClick += (s, e) => { int i = list.IndexFromPoint(e.Location); if (i >= 0) TuneTo((DxSpot)list.Items[i]); };
@@ -123,7 +125,7 @@ namespace Ft991aBackup
                 string c = command.Text.Trim();
                 if (c.Length == 0) return;
                 if (client.Send(c)) { AppendConsole("> " + c); command.Clear(); }
-                else AppendConsole("*** nicht verbunden");
+                else AppendConsole(L.T("*** nicht verbunden"));
             };
             refreshTimer.Tick += (s, e) => { if (recentOnly.Checked) ApplyFilter(); else list.Invalidate(); };
             refreshTimer.Start();
@@ -134,7 +136,7 @@ namespace Ft991aBackup
             client.State += (ok, text) => BeginInvokeSafe(() => ShowState(ok, text));
 
             LoadSettings();
-            ShowState(false, "Nicht verbunden");
+            ShowState(false, L.T("Nicht verbunden"));
         }
 
         private Label MutedLabel(string text)
@@ -149,18 +151,18 @@ namespace Ft991aBackup
             if (client.Running)
             {
                 client.Stop();
-                ShowState(false, "Getrennt");
+                ShowState(false, L.T("Getrennt"));
                 return;
             }
             string host; int port;
             if (!DxClusterClient.TryParseAddress(address.Text, out host, out port))
             {
-                MessageBox.Show(this, "Bitte die Cluster-Adresse als „host:port“ eingeben, z. B. dxc.ve7cc.net:23.", "DX-Cluster", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.T("Bitte die Cluster-Adresse als „host:port“ eingeben, z. B. dxc.ve7cc.net:23."), "DX-Cluster", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 address.Focus(); return;
             }
             if (!DxClusterClient.IsValidCall(callsign.Text))
             {
-                MessageBox.Show(this, "Bitte dein Rufzeichen eingeben – damit meldet sich das Programm beim Cluster an.", "DX-Cluster", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.T("Bitte dein Rufzeichen eingeben – damit meldet sich das Programm beim Cluster an."), "DX-Cluster", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 callsign.Focus(); return;
             }
             SaveSettings();
@@ -172,7 +174,7 @@ namespace Ft991aBackup
             var t = Theme.Current;
             state.Text = (ok ? "●  " : "○  ") + text;
             state.ForeColor = ok ? t.Success : client.Running ? t.Warn : t.Muted;
-            connect.Text = client.Running ? "■  Trennen" : "▶  Verbinden";
+            connect.Text = client.Running ? L.T("■  Trennen") : L.T("▶  Verbinden");
             connect.Kind = client.Running ? ButtonKind.Normal : ButtonKind.Primary;
             connect.FitWidth(); connect.Invalidate();
             address.Enabled = callsign.Enabled = !client.Running;
@@ -196,7 +198,7 @@ namespace Ft991aBackup
         private bool Matches(DxSpot s)
         {
             string band = bandFilter.SelectedIndex > 0 ? (string)bandFilter.SelectedItem : null;
-            string mode = modeFilter.SelectedIndex > 0 ? (string)modeFilter.SelectedItem : null;
+            string mode = modeFilter.SelectedIndex > 0 ? ModeKeys[modeFilter.SelectedIndex] : null;
             if (band != null && s.Band != band) return false;
             if (mode != null)
             {
@@ -242,7 +244,7 @@ namespace Ft991aBackup
             var x = Columns(w);
             using (var f = new Font("Segoe UI Semibold", 8.5f))
                 for (int i = 0; i < titles.Length; i++)
-                    TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : w) - x[i], 26), t.Muted,
+                    TextRenderer.DrawText(e.Graphics, L.T(titles[i]), f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : w) - x[i], 26), t.Muted,
                         TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
         }
 
@@ -404,7 +406,7 @@ namespace Ft991aBackup
             if (list.Items.Count > 2) { tunedKey = ((DxSpot)list.Items[1]).Key; }
             AppendConsole("Hello DG1MLK, this is VE7CC-1 cluster");
             foreach (var l in lines.Take(4)) AppendConsole(l);
-            ShowState(true, "Verbunden mit dxc.ve7cc.net:23");
+            ShowState(true, L.T("Verbunden mit ") + "dxc.ve7cc.net:23");
         }
 
         protected override void Dispose(bool disposing)

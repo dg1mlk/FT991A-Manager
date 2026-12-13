@@ -1,4 +1,4 @@
-// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
+﻿// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -122,7 +122,7 @@ internal sealed class SstvDecoder
                 _scottieGreen = _scottieBlue = null;
                 _linePeriod = ExpectedLinePeriod(_mode);
                 ImageStarted?.Invoke(_mode.Name, _mode.Width, _mode.Height);
-                StatusChanged?.Invoke($"{_mode.Name} erkannt – Bildempfang läuft");
+                StatusChanged?.Invoke(L.F("{0} erkannt – Bildempfang läuft", _mode.Name));
                 continue;
             }
             if (_mode is null || syncMs < _mode.SyncMs * .55 || syncMs > _mode.SyncMs * 1.4) continue;
@@ -142,7 +142,7 @@ internal sealed class SstvDecoder
                 _scottieGreen = _scottieBlue = null;
                 _linePeriod = ExpectedLinePeriod(_mode);
                 ImageStarted?.Invoke(_mode.Name, _mode.Width, _mode.Height);
-                StatusChanged?.Invoke($"{_mode.Name} erkannt – Bildempfang läuft");
+                StatusChanged?.Invoke(L.F("{0} erkannt – Bildempfang läuft", _mode.Name));
             }
             _line.Clear();
             _line.Add(frequency);
@@ -167,7 +167,7 @@ internal sealed class SstvDecoder
     {
         if (_mode is null || _lineNumber < _mode.Height ||
             !_settings.Mode.StartsWith("Auto", StringComparison.OrdinalIgnoreCase)) return false;
-        StatusChanged?.Invoke($"{_mode.Name}: Bild vollständig – warte auf nächstes VIS");
+        StatusChanged?.Invoke(L.F("{0}: Bild vollständig – warte auf nächstes VIS", _mode.Name));
         _mode = null;
         _havePreviousSync = false;
         _sync = false;

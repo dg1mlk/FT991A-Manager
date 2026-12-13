@@ -1,4 +1,4 @@
-; Inno Setup 6 – Installer für FT-991A Manager
+﻿; Inno Setup 6 – Installer für FT-991A Manager
 ; Bauen: powershell -File build\release.ps1   (übergibt /DAppVersion=x.y.z)
 
 #ifndef AppVersion
@@ -47,12 +47,21 @@ ShowLanguageDialog=auto
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [CustomMessages]
 de.NetMissing=FT-991A Manager benötigt die „.NET 10 Desktop Runtime“ (x64) von Microsoft, kostenlos.%n%nDownload-Seite jetzt öffnen? Dort „.NET Desktop Runtime 10 – Windows x64“ installieren und danach dieses Setup erneut starten.
 en.NetMissing=FT-991A Manager requires the free Microsoft ".NET 10 Desktop Runtime" (x64).%n%nOpen the download page now? Install ".NET Desktop Runtime 10 – Windows x64" there and then run this setup again.
 de.LaunchApp=FT-991A Manager jetzt starten
 en.LaunchApp=Launch FT-991A Manager now
+fr.NetMissing=FT-991A Manager nécessite le « .NET 10 Desktop Runtime » (x64) gratuit de Microsoft.%n%nOuvrir la page de téléchargement maintenant ? Installez « .NET Desktop Runtime 10 – Windows x64 », puis relancez cette installation.
+fr.LaunchApp=Lancer FT-991A Manager maintenant
+es.NetMissing=FT-991A Manager necesita el «.NET 10 Desktop Runtime» (x64) gratuito de Microsoft.%n%n¿Abrir ahora la página de descarga? Instale «.NET Desktop Runtime 10 – Windows x64» y vuelva a ejecutar este instalador.
+es.LaunchApp=Iniciar FT-991A Manager ahora
+it.NetMissing=FT-991A Manager richiede il «.NET 10 Desktop Runtime» (x64) gratuito di Microsoft.%n%nAprire ora la pagina di download? Installare «.NET Desktop Runtime 10 – Windows x64» e poi rieseguire questa installazione.
+it.LaunchApp=Avvia FT-991A Manager ora
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -101,5 +110,21 @@ begin
     if MsgBox(CustomMessage('NetMissing'), mbConfirmation, MB_YESNO) = IDYES then
       ShellExec('open', RuntimeUrl, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
     Result := False;
+  end;
+end;
+
+{ Sprache der Installation als Programmsprache übernehmen, falls noch keine gewählt ist }
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  LangFile: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    LangFile := ExpandConstant('{userappdata}\FT991A-Backup\language.txt');
+    if not FileExists(LangFile) then
+    begin
+      ForceDirectories(ExtractFileDir(LangFile));
+      SaveStringToFile(LangFile, ActiveLanguage(), False);
+    end;
   end;
 end;

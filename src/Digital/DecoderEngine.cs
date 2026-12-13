@@ -1,4 +1,4 @@
-// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
+﻿// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -379,7 +379,7 @@ internal sealed class DecoderEngine
                 if (_awaitPhasing && !_phasing && _samples - _waitingSince > _settings.SampleRate * 45L)
                 {
                     _awaitPhasing = false;
-                    _status("FAX-Phasing nicht erkannt · Einstieg ohne Zeilensynchronisation");
+                    _status(L.T("FAX-Phasing nicht erkannt · Einstieg ohne Zeilensynchronisation"));
                 }
                 if (_skip > 0) { _skip--; continue; }
                 if (valid) _validSamples++;
@@ -446,12 +446,12 @@ internal sealed class DecoderEngine
                 _active = _stopped = _phasing = false; _phaseRows = 0; _pending.Clear();
                 _awaitPhasing = true;
                 _waitingSince = _samples;
-                _status("FAX-Startsignal erkannt · warte auf Phasing/Bildinhalt");
+                _status(L.T("FAX-Startsignal erkannt · warte auf Phasing/Bildinhalt"));
             }
             else if (kind == 2)
             {
                 _active = false; _stopped = true; _pending.Clear();
-                _status("FAX-Stoppsignal erkannt");
+                _status(L.T("FAX-Stoppsignal erkannt"));
             }
         }
 
@@ -489,7 +489,7 @@ internal sealed class DecoderEngine
                     { re += Math.Cos(2 * Math.PI * n / _width); im += Math.Sin(2 * Math.PI * n / _width); }
                     var angle = Math.Atan2(im, re); if (angle < 0) angle += 2 * Math.PI;
                     _skip = Math.Round(angle / (2 * Math.PI) * _lineSamples);
-                    _status("FAX-Phasing erkannt · Zeilenposition synchronisiert");
+                    _status(L.T("FAX-Phasing erkannt · Zeilenposition synchronisiert"));
                 }
                 if (_phasing) return;
             }
@@ -537,7 +537,7 @@ internal sealed class DecoderEngine
         }
 
         private void BeginImage()
-        { _active = true; _phasing = _awaitPhasing = false; _started(_width); _status($"FAX-Bildempfang · IOC {_settings.FaxIoc} · {_width} Pixel · {_settings.FaxLpm} LPM"); }
+        { _active = true; _phasing = _awaitPhasing = false; _started(_width); _status(L.F("FAX-Bildempfang · IOC {0} · {1} Pixel · {2} LPM", _settings.FaxIoc, _width, _settings.FaxLpm)); }
     }
 
     private sealed class FaxLowPass

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
@@ -74,21 +74,21 @@ namespace Ft991aBackup
 
         private static LiveFunc Toggle(string group, string key, string label, string hint, string cmd, string off = "0", string on = "1", string prefix = null)
         {
-            return new LiveFunc { Group = group, Key = key, Label = label, Hint = hint, ReadCmd = cmd, Prefix = prefix ?? cmd, Kind = LiveKind.Choice, Options = OnOff(off, on), SimDefault = off };
+            return new LiveFunc { Group = group, Key = key, Label = L.T(label), Hint = L.T(hint), ReadCmd = cmd, Prefix = prefix ?? cmd, Kind = LiveKind.Choice, Options = OnOff(off, on), SimDefault = off };
         }
 
         private static LiveFunc Level(string group, string key, string label, string hint, string cmd, int min, int max, int digits, Func<int, string> fmt, int sim)
         {
             return new LiveFunc
             {
-                Group = group, Key = key, Label = label, Hint = hint, ReadCmd = cmd, Prefix = cmd, Kind = LiveKind.Level,
+                Group = group, Key = key, Label = L.T(label), Hint = L.T(hint), ReadCmd = cmd, Prefix = cmd, Kind = LiveKind.Level,
                 Min = min, Max = max, Digits = digits, Format = fmt, SimDefault = sim.ToString(new string('0', digits), CultureInfo.InvariantCulture)
             };
         }
 
         private static LiveFunc Choice(string group, string key, string label, string hint, string cmd, string[][] opts, string sim)
         {
-            return new LiveFunc { Group = group, Key = key, Label = label, Hint = hint, ReadCmd = cmd, Prefix = cmd, Kind = LiveKind.Choice, Options = opts, SimDefault = sim };
+            return new LiveFunc { Group = group, Key = key, Label = L.T(label), Hint = L.T(hint), ReadCmd = cmd, Prefix = cmd, Kind = LiveKind.Choice, Options = opts, SimDefault = sim };
         }
 
         public const string GSend = "Senden", GRx = "Empfang und Filter", GFm = "FM, Relais und Anzeige", GCw = "CW";
@@ -126,8 +126,8 @@ namespace Ft991aBackup
             Choice(GFm, "RPT", "Ablage", "nur FM", "OS0", new[] { new[] { "0", "SIMP" }, new[] { "1", "+" }, new[] { "2", "−" } }, "0"),
             Choice(GFm, "METER", "METER", "Anzeige", "MS",
                 new[] { new[] { "3", "SWR" }, new[] { "2", "PO" }, new[] { "1", "ALC" }, new[] { "0", "COMP" }, new[] { "4", "ID" }, new[] { "5", "VDD" } }, "3"),
-            new LiveFunc { Group = GFm, Key = "TUNER", Label = "TUNER", Hint = "Antennentuner", ReadCmd = "AC", Prefix = "AC00", Kind = LiveKind.Choice, Options = OnOff("0", "1"), SimDefault = "0" },
-            new LiveFunc { Group = GFm, Key = "MOX", Label = "MOX", Hint = "Senden – im Programm gesperrt", Kind = LiveKind.Fixed },
+            new LiveFunc { Group = GFm, Key = "TUNER", Label = "TUNER", Hint = L.T("Antennentuner"), ReadCmd = "AC", Prefix = "AC00", Kind = LiveKind.Choice, Options = OnOff("0", "1"), SimDefault = "0" },
+            new LiveFunc { Group = GFm, Key = "MOX", Label = "MOX", Hint = L.T("Senden – im Programm gesperrt"), Kind = LiveKind.Fixed },
 
             Toggle(GCw, "KEYER", "KEYER", "Elbug", "KR"),
             Toggle(GCw, "BKIN", "BK-IN", "Break-in", "BI"),
@@ -207,7 +207,7 @@ namespace Ft991aBackup
                 radio = new Ft991a(open(), s => { });
                 radio.Connect();
                 Raise(true, "Live");
-                log("Live-Betrieb gestartet – Werte werden laufend vom Gerät gelesen.");
+                log(L.T("Live-Betrieb gestartet – Werte werden laufend vom Gerät gelesen."));
                 var pcFunc = LiveFuncs.ByKey("PWR");
                 int lastPower = -1;
                 while (!stop)
@@ -248,12 +248,12 @@ namespace Ft991aBackup
             }
             catch (UnauthorizedAccessException)
             {
-                log("Live-Betrieb: COM-Port ist belegt – läuft ein anderes CAT-Programm (WSJT-X, Log)?");
+                log(L.T("Live-Betrieb: COM-Port ist belegt – läuft ein anderes CAT-Programm (WSJT-X, Log)?"));
                 Raise(false, "Port belegt");
             }
             catch (Exception ex)
             {
-                log("Live-Betrieb beendet: " + ex.Message);
+                log(L.T("Live-Betrieb beendet: ") + ex.Message);
                 Raise(false, "getrennt");
             }
             finally

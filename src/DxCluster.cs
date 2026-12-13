@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -119,12 +119,12 @@ namespace Ft991aBackup
                     long[] table = s.Mode == "FT8" ? Ft8Dial : Ft4Dial;
                     long best = table.OrderBy(d => Math.Abs(d - khz)).First();
                     if (Math.Abs(best - khz) <= 5)
-                        return new TunePlan { DialHz = best * 1000, RigMode = "DATA-USB", Note = s.Mode + "-Frequenz " + best + " kHz" };
-                    return new TunePlan { DialHz = hz - 1500, RigMode = "DATA-USB", Note = "Signal bei 1500 Hz" };
+                        return new TunePlan { DialHz = best * 1000, RigMode = "DATA-USB", Note = L.F("{0}-Frequenz {1} kHz", s.Mode, best) };
+                    return new TunePlan { DialHz = hz - 1500, RigMode = "DATA-USB", Note = L.T("Signal bei 1500 Hz") };
                 case "PSK":
                 case "JS8":
                 case "DIGI":
-                    return new TunePlan { DialHz = hz - 1000, RigMode = "DATA-USB", Note = "Signal bei 1000 Hz" };
+                    return new TunePlan { DialHz = hz - 1000, RigMode = "DATA-USB", Note = L.T("Signal bei 1000 Hz") };
                 case "RTTY": return new TunePlan { DialHz = hz, RigMode = "RTTY-LSB", Note = "" };
                 case "SSTV": return new TunePlan { DialHz = hz, RigMode = hz < 10000000 ? "LSB" : "USB", Note = "" };
                 case "CW": return new TunePlan { DialHz = hz, RigMode = "CW-U", Note = "" };
@@ -272,7 +272,7 @@ namespace Ft991aBackup
                 bool hadSession = false;
                 try
                 {
-                    RaiseState(false, "Verbinde mit " + Host + ":" + Port + " …");
+                    RaiseState(false, L.T("Verbinde mit ") + Host + ":" + Port + " …");
                     using (var client = new TcpClient())
                     {
                         tcp = client;
@@ -285,7 +285,7 @@ namespace Ft991aBackup
                         stream = client.GetStream();
                         hadSession = true;
                         attempt = 0;
-                        RaiseState(true, "Verbunden mit " + Host + ":" + Port);
+                        RaiseState(true, L.T("Verbunden mit ") + Host + ":" + Port);
                         await ReadLoopAsync(stream, ct).ConfigureAwait(false);
                     }
                 }
@@ -297,10 +297,10 @@ namespace Ft991aBackup
                 finally { stream = null; tcp = null; }
                 if (ct.IsCancellationRequested) break;
                 int wait = backoff[Math.Min(attempt++, backoff.Length - 1)];
-                RaiseState(false, (hadSession ? "Verbindung getrennt" : "Keine Verbindung") + " – neuer Versuch in " + wait + " s");
+                RaiseState(false, L.F("{0} – neuer Versuch in {1} s", hadSession ? L.T("Verbindung getrennt") : L.T("Keine Verbindung"), wait));
                 try { await Task.Delay(wait * 1000, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
             }
-            RaiseState(false, "Getrennt");
+            RaiseState(false, L.T("Getrennt"));
         }
 
         private async Task ReadLoopAsync(NetworkStream s, CancellationToken ct)
@@ -327,7 +327,7 @@ namespace Ft991aBackup
                 }
                 int n = await readTask.ConfigureAwait(false);
                 readTask = null;
-                if (n <= 0) throw new IOException("Der Cluster hat die Verbindung beendet.");
+                if (n <= 0) throw new IOException(L.T("Der Cluster hat die Verbindung beendet."));
                 for (int i = 0; i < n; i++)
                 {
                     byte b = buf[i];

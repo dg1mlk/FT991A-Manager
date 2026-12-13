@@ -24,17 +24,18 @@ namespace Ft991aBackup
         private readonly Panel actionsRow = new Panel { Dock = DockStyle.Top, Height = 52 };
         private readonly FlowLayoutPanel actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 8, 0, 8), WrapContents = false };
         private readonly FlowLayoutPanel actionsRight = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, Padding = new Padding(0, 8, 12, 8), WrapContents = false };
-        private readonly ModernButton btnConn = new ModernButton("⚙  Verbindung", ButtonKind.Ghost);
-        private readonly ModernButton btnInfo = new ModernButton("ⓘ  Info", ButtonKind.Ghost);
-        private readonly ModernButton btnUpdate = new ModernButton("⬆  Update", ButtonKind.Primary) { Visible = false };
+        private readonly ModernButton btnConn = new ModernButton(L.T("⚙  Verbindung"), ButtonKind.Ghost);
+        private readonly ModernButton btnInfo = new ModernButton(L.T("ⓘ  Info"), ButtonKind.Ghost);
+        private readonly ModernButton btnLang = new ModernButton("🌐  " + L.Code.ToUpperInvariant(), ButtonKind.Ghost);
+        private readonly ModernButton btnUpdate = new ModernButton(L.T("⬆  Update"), ButtonKind.Primary) { Visible = false };
         private ReleaseInfo pendingUpdate;
-        private readonly ModernButton btnOpen = new ModernButton("Öffnen …");
-        private readonly ModernButton btnSave = new ModernButton("Speichern");
-        private readonly ModernButton btnSaveAs = new ModernButton("Speichern unter …");
-        private readonly ModernButton btnRead = new ModernButton("⬇  Aus Gerät lesen", ButtonKind.Primary);
-        private readonly ModernButton btnWrite = new ModernButton("⬆  Ins Gerät schreiben", ButtonKind.Warn);
-        private readonly ModernButton btnCsv = new ModernButton("CSV-Export …");
-        private readonly ModernButton btnCancel = new ModernButton("✕  Abbrechen") { Visible = false };
+        private readonly ModernButton btnOpen = new ModernButton(L.T("Öffnen …"));
+        private readonly ModernButton btnSave = new ModernButton(L.T("Speichern"));
+        private readonly ModernButton btnSaveAs = new ModernButton(L.T("Speichern unter …"));
+        private readonly ModernButton btnRead = new ModernButton(L.T("⬇  Aus Gerät lesen"), ButtonKind.Primary);
+        private readonly ModernButton btnWrite = new ModernButton(L.T("⬆  Ins Gerät schreiben"), ButtonKind.Warn);
+        private readonly ModernButton btnCsv = new ModernButton(L.T("CSV-Export …"));
+        private readonly ModernButton btnCancel = new ModernButton(L.T("✕  Abbrechen")) { Visible = false };
 
         private readonly FlowLayoutPanel connBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(20, 6, 20, 6), WrapContents = false };
         private readonly ModernCombo cbPort = new ModernCombo { Width = 250 };
@@ -42,15 +43,15 @@ namespace Ft991aBackup
         private readonly ModernCombo cbStop = new ModernCombo { Width = 50 };
         private readonly ModernButton btnRefresh = new ModernButton("↻", ButtonKind.Ghost) { Width = 34 };
         private readonly CheckBox chkSim = new CheckBox { Text = "Simulation", AutoSize = true, Margin = new Padding(4, 9, 14, 0), FlatStyle = FlatStyle.Flat };
-        private readonly ModernButton btnTest = new ModernButton("Verbindung prüfen");
-        private readonly Label lblConn = new Label { AutoSize = true, Margin = new Padding(10, 9, 0, 0), Text = "○  nicht geprüft" };
+        private readonly ModernButton btnTest = new ModernButton(L.T("Verbindung prüfen"));
+        private readonly Label lblConn = new Label { AutoSize = true, Margin = new Padding(10, 9, 0, 0), Text = L.T("○  nicht geprüft") };
 
         private readonly FlowLayoutPanel tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(16, 4, 20, 0), WrapContents = false };
-        private readonly ModernButton tabLive = new ModernButton("Live-Betrieb", ButtonKind.Tab) { Checked = true };
+        private readonly ModernButton tabLive = new ModernButton(L.T("Live-Betrieb"), ButtonKind.Tab) { Checked = true };
         private readonly ModernButton tabDx = new ModernButton("DX-Cluster", ButtonKind.Tab);
         private readonly ModernButton tabDigital = new ModernButton("Digital", ButtonKind.Tab);
-        private readonly ModernButton tabMem = new ModernButton("Speicherkanäle", ButtonKind.Tab);
-        private readonly ModernButton tabMenu = new ModernButton("Menü-Einstellungen", ButtonKind.Tab);
+        private readonly ModernButton tabMem = new ModernButton(L.T("Speicherkanäle"), ButtonKind.Tab);
+        private readonly ModernButton tabMenu = new ModernButton(L.T("Menü-Einstellungen"), ButtonKind.Tab);
         private readonly Panel tabLine = new Panel { Dock = DockStyle.Top, Height = 1 };
 
         private readonly Panel content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 10, 20, 10) };
@@ -66,12 +67,12 @@ namespace Ft991aBackup
         private readonly DataGridView gridMem = NewGrid();
         private readonly DataGridView gridMenu = NewGrid();
         private readonly TextBox txtMemSearch = NewSearchBox();
-        private readonly CheckBox chkOnlyUsed = new CheckBox { Text = "Nur belegte Kanäle", AutoSize = true, Margin = new Padding(16, 6, 3, 3), FlatStyle = FlatStyle.Flat };
+        private readonly CheckBox chkOnlyUsed = new CheckBox { Text = L.T("Nur belegte Kanäle"), AutoSize = true, Margin = new Padding(16, 6, 3, 3), FlatStyle = FlatStyle.Flat };
         private readonly TextBox txtMenuSearch = NewSearchBox();
-        private readonly CheckBox chkOnlyChanged = new CheckBox { Text = "Nur geänderte", AutoSize = true, Margin = new Padding(16, 6, 3, 3), FlatStyle = FlatStyle.Flat };
+        private readonly CheckBox chkOnlyChanged = new CheckBox { Text = L.T("Nur geänderte"), AutoSize = true, Margin = new Padding(16, 6, 3, 3), FlatStyle = FlatStyle.Flat };
 
         private readonly Panel logPanel = new Panel { Dock = DockStyle.Bottom, Height = 130, Padding = new Padding(20, 0, 20, 8) };
-        private readonly Label logHeader = new Label { Text = "PROTOKOLL", Dock = DockStyle.Top, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 8.5f) };
+        private readonly Label logHeader = new Label { Text = L.T("PROTOKOLL"), Dock = DockStyle.Top, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 8.5f) };
         private readonly TextBox txtLog = new TextBox
         {
             Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, WordWrap = false,
@@ -110,7 +111,7 @@ namespace Ft991aBackup
 
         public MainForm(string fileToOpen)
         {
-            Text = "FT-991A Backup & Editor";
+            Text = L.T("FT-991A Backup & Editor");
             Width = 1180; Height = 820; MinimumSize = new Size(900, 600);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.5f);
@@ -138,7 +139,7 @@ namespace Ft991aBackup
             FillEmptyMemoryRows();
             ApplyTheme();
             UpdateUi();
-            Log("Willkommen! Daten mit „Aus Gerät lesen“ holen oder eine Sicherung öffnen.");
+            Log(L.T("Willkommen! Daten mit „Aus Gerät lesen“ holen oder eine Sicherung öffnen."));
 
             Load += (s, e) => LoadSettings();
             Shown += (s, e) =>
@@ -146,7 +147,7 @@ namespace Ft991aBackup
                 if (!string.IsNullOrEmpty(fileToOpen) && File.Exists(fileToOpen)) OpenFile(fileToOpen);
                 var p = cbPort.SelectedItem as PortItem;
                 Updater.LoadState();
-                if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, r => { pendingUpdate = r; btnUpdate.Text = "⬆  Update " + r.Display; btnUpdate.Visible = true; Log("Neue Version " + r.Display + " verfügbar – Knopf „Update“ oben rechts."); });
+                if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, r => { pendingUpdate = r; btnUpdate.Text = L.T("⬆  Update ") + r.Display; btnUpdate.Visible = true; Log(L.F("Neue Version {0} verfügbar – Knopf „Update“ oben rechts.", r.Display)); });
                 if (p != null && p.IsEnhanced && !chkSim.Checked && !NoAutoConnect) RunRadio("Verbindungsprüfung", r => { }, StartLive, true);
             };
         }
@@ -208,6 +209,7 @@ namespace Ft991aBackup
             actionsRight.Controls.Add(btnUpdate);
 
             actionsRight.Controls.Add(btnConn);
+            actionsRight.Controls.Add(btnLang);
             actionsRight.Controls.Add(btnInfo);
             btnTheme.Kind = ButtonKind.Ghost;
             actionsRow.Controls.Add(actions);
@@ -219,7 +221,7 @@ namespace Ft991aBackup
             {
                 Muted("Port", new Padding(0, 9, 8, 0)), cbPort, btnRefresh, Spacer(10),
                 Muted("Baud", new Padding(0, 9, 8, 0)), cbBaud,
-                Muted("Stoppbits", new Padding(0, 9, 8, 0)), cbStop, chkSim, btnTest
+                Muted(L.T("Stoppbits"), new Padding(0, 9, 8, 0)), cbStop, chkSim, btnTest
             });
             btnRefresh.Margin = new Padding(0, 2, 0, 0);
             btnRefresh.Height = 30;
@@ -241,18 +243,18 @@ namespace Ft991aBackup
 
         private void BuildMemoryGrid()
         {
-            cCh = new DataGridViewTextBoxColumn { HeaderText = "KANAL", ReadOnly = true, Width = 70 };
+            cCh = new DataGridViewTextBoxColumn { HeaderText = L.T("KANAL"), ReadOnly = true, Width = 70 };
             cCh.DefaultCellStyle.Font = new Font("Segoe UI Semibold", 9.5f);
-            cFreq = new DataGridViewTextBoxColumn { HeaderText = "FREQUENZ (MHz)", Width = 140, ToolTipText = "z. B. 145,500 oder 7.074" };
+            cFreq = new DataGridViewTextBoxColumn { HeaderText = L.T("FREQUENZ (MHz)"), Width = 140, ToolTipText = L.T("z. B. 145,500 oder 7.074") };
             cFreq.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             cFreq.DefaultCellStyle.Font = new Font("Cascadia Mono", 10f);
             cMode = new DataGridViewComboBoxColumn { HeaderText = "MODE", Width = 110, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing };
             cMode.Items.AddRange(MemoryFields.ModeTexts);
-            cName = new DataGridViewTextBoxColumn { HeaderText = "NAME (MAX. 12)", Width = 160, MaxInputLength = 12 };
+            cName = new DataGridViewTextBoxColumn { HeaderText = L.T("NAME (MAX. 12)"), Width = 160, MaxInputLength = 12 };
             cName.DefaultCellStyle.Font = new Font("Cascadia Mono", 10f);
-            cShift = new DataGridViewComboBoxColumn { HeaderText = "RELAIS-ABLAGE", Width = 130, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing };
+            cShift = new DataGridViewComboBoxColumn { HeaderText = L.T("RELAIS-ABLAGE"), Width = 130, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing };
             cShift.Items.AddRange(MemoryFields.ShiftTexts);
-            cTone = new DataGridViewComboBoxColumn { HeaderText = "TON-MODUS", Width = 170, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing };
+            cTone = new DataGridViewComboBoxColumn { HeaderText = L.T("TON-MODUS"), Width = 170, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing };
             cTone.Items.AddRange(MemoryFields.ToneTexts);
             cClar = new DataGridViewTextBoxColumn { HeaderText = "CLARIFIER (Hz)", Width = 115, ToolTipText = "−9999 … +9999" };
             cClar.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
@@ -263,25 +265,25 @@ namespace Ft991aBackup
             cName.MinimumWidth = 140;
 
             memMenu.Renderer = new ToolStripProfessionalRenderer(new ThemedColorTable());
-            memMenu.Items.Add("Kanal kopieren", null, (s, e) => CopyChannel());
-            memMenu.Items.Add("In markierte Kanäle einfügen", null, (s, e) => PasteChannel());
+            memMenu.Items.Add(L.T("Kanal kopieren"), null, (s, e) => CopyChannel());
+            memMenu.Items.Add(L.T("In markierte Kanäle einfügen"), null, (s, e) => PasteChannel());
             memMenu.Items.Add(new ToolStripSeparator());
-            memMenu.Items.Add("Markierte Kanäle leeren", null, (s, e) => ClearChannels());
-            memMenu.Items.Add("Änderungen verwerfen", null, (s, e) => RevertMemRows());
+            memMenu.Items.Add(L.T("Markierte Kanäle leeren"), null, (s, e) => ClearChannels());
+            memMenu.Items.Add(L.T("Änderungen verwerfen"), null, (s, e) => RevertMemRows());
             gridMem.ContextMenuStrip = memMenu;
         }
 
         private void BuildMenuGrid()
         {
-            mNr = new DataGridViewTextBoxColumn { HeaderText = "NR.", ReadOnly = true, Width = 65 };
+            mNr = new DataGridViewTextBoxColumn { HeaderText = L.T("NR."), ReadOnly = true, Width = 65 };
             mNr.DefaultCellStyle.Font = new Font("Segoe UI Semibold", 9.5f);
-            mName = new DataGridViewTextBoxColumn { HeaderText = "MENÜPUNKT", ReadOnly = true, Width = 280 };
-            mValue = new DataGridViewTextBoxColumn { HeaderText = "WERT", Width = 120 };
+            mName = new DataGridViewTextBoxColumn { HeaderText = L.T("MENÜPUNKT"), ReadOnly = true, Width = 280 };
+            mValue = new DataGridViewTextBoxColumn { HeaderText = L.T("WERT"), Width = 120 };
             mValue.DefaultCellStyle.Font = new Font("Cascadia Mono", 10f);
-            mMeaning = new DataGridViewTextBoxColumn { HeaderText = "BEDEUTUNG", ReadOnly = true, Width = 150 };
-            mOrig = new DataGridViewTextBoxColumn { HeaderText = "URSPRÜNGLICH", ReadOnly = true, Width = 120 };
+            mMeaning = new DataGridViewTextBoxColumn { HeaderText = L.T("BEDEUTUNG"), ReadOnly = true, Width = 150 };
+            mOrig = new DataGridViewTextBoxColumn { HeaderText = L.T("URSPRÜNGLICH"), ReadOnly = true, Width = 120 };
             mOrig.DefaultCellStyle.Font = new Font("Cascadia Mono", 10f);
-            mRange = new DataGridViewTextBoxColumn { HeaderText = "WERTEBEREICH LAUT HANDBUCH", ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill };
+            mRange = new DataGridViewTextBoxColumn { HeaderText = L.T("WERTEBEREICH LAUT HANDBUCH"), ReadOnly = true, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill };
             gridMenu.Columns.AddRange(new DataGridViewColumn[] { mNr, mName, mValue, mMeaning, mOrig, mRange });
         }
 
@@ -297,20 +299,20 @@ namespace Ft991aBackup
         {
             // Seite Speicherkanäle
             var memTop = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 42, WrapContents = false, Padding = new Padding(0, 2, 0, 6) };
-            memTop.Controls.Add(Muted("Suchen", new Padding(0, 7, 8, 0)));
+            memTop.Controls.Add(Muted(L.T("Suchen"), new Padding(0, 7, 8, 0)));
             memTop.Controls.Add(txtMemSearch);
             memTop.Controls.Add(chkOnlyUsed);
-            memTop.Controls.Add(Muted("Gelb = geändert   ·   Rot = ungültig   ·   Rechtsklick für Kopieren/Einfügen/Leeren   ·   CTCSS-Ton/DCS-Code nur am Gerät",
+            memTop.Controls.Add(Muted(L.T("Gelb = geändert   ·   Rot = ungültig   ·   Rechtsklick für Kopieren/Einfügen/Leeren   ·   CTCSS-Ton/DCS-Code nur am Gerät"),
                 new Padding(20, 7, 0, 0)));
             memPage.Controls.Add(Card(gridMem));
             memPage.Controls.Add(memTop);
 
             // Seite Menü
             var menuTop = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 42, WrapContents = false, Padding = new Padding(0, 2, 0, 6) };
-            menuTop.Controls.Add(Muted("Suchen", new Padding(0, 7, 8, 0)));
+            menuTop.Controls.Add(Muted(L.T("Suchen"), new Padding(0, 7, 8, 0)));
             menuTop.Controls.Add(txtMenuSearch);
             menuTop.Controls.Add(chkOnlyChanged);
-            menuTop.Controls.Add(Muted("Werte im CAT-Format (Befehl EX)   ·   Länge bleibt gleich   ·   031–033 werden nie geschrieben",
+            menuTop.Controls.Add(Muted(L.T("Werte im CAT-Format (Befehl EX)   ·   Länge bleibt gleich   ·   031–033 werden nie geschrieben"),
                 new Padding(20, 7, 0, 0)));
             menuPage.Controls.Add(Card(gridMenu));
             menuPage.Controls.Add(menuTop);
@@ -347,7 +349,7 @@ namespace Ft991aBackup
             btnCsv.Click += (s, e) => ExportCsv();
             btnRead.Click += (s, e) => ReadFromRadio();
             btnWrite.Click += (s, e) => WriteToRadio();
-            btnCancel.Click += (s, e) => { var c = current; if (c != null) { c.CancelRequested = true; Log("Abbruch angefordert …"); } };
+            btnCancel.Click += (s, e) => { var c = current; if (c != null) { c.CancelRequested = true; Log(L.T("Abbruch angefordert …")); } };
             btnRefresh.Click += (s, e) => RefreshPorts(true);
             btnTest.Click += (s, e) => RunRadio("Verbindungsprüfung", r => { }, null, true);
             btnTheme.Click += (s, e) =>
@@ -355,7 +357,7 @@ namespace Ft991aBackup
                 themeName = themeName == "dark" ? "light" : themeName == "light" ? "radio" : "dark";
                 Theme.Current = Theme.ByName(themeName, displayColor);
                 ApplyTheme(); SaveSettings();
-                if (themeName == "radio") Log("Design „FT-991A“ – Display-Farbe " + Theme.DisplayColorNames[displayColor] + " (wie Menü 006 DISPLAY COLOR am Gerät).");
+                if (themeName == "radio") Log(L.T("Design „FT-991A“ – Display-Farbe ") + Theme.DisplayColorNames[displayColor] + L.T(" (wie Menü 006 DISPLAY COLOR am Gerät)."));
             };
             chkSim.CheckedChanged += (s, e) => { cbPort.Enabled = cbBaud.Enabled = cbStop.Enabled = !chkSim.Checked; SetConn(null, null); };
             tabLive.Click += (s, e) => ShowPage(0);
@@ -364,6 +366,7 @@ namespace Ft991aBackup
             tabMem.Click += (s, e) => ShowPage(3);
             tabMenu.Click += (s, e) => ShowPage(4);
             btnConn.Click += (s, e) => ShowConnectionDialog();
+            btnLang.Click += (s, e) => ShowLanguageMenu();
             btnInfo.Click += (s, e) =>
             {
                 bool check;
@@ -440,7 +443,7 @@ namespace Ft991aBackup
             };
             FormClosing += (s, e) =>
             {
-                if (busy) { MessageBox.Show(this, "Bitte warten, bis der laufende Vorgang beendet ist (oder Abbrechen)."); e.Cancel = true; return; }
+                if (busy) { MessageBox.Show(this, L.T("Bitte warten, bis der laufende Vorgang beendet ist (oder Abbrechen).")); e.Cancel = true; return; }
                 if (!ConfirmDiscard()) e.Cancel = true;
                 else { SaveSettings(); dxPage.Shutdown(); if (live != null) live.Stop(); }
             };
@@ -463,6 +466,39 @@ namespace Ft991aBackup
         {
             base.OnHandleCreated(e);
             Theme.ApplyTitleBar(this, Theme.Current.IsDark);
+        }
+
+        /// <summary>Sprachauswahl: speichert die Sprache und startet das Programm auf Wunsch neu.</summary>
+        private void ShowLanguageMenu()
+        {
+            var t = Theme.Current;
+            var menu = new ContextMenuStrip { ShowImageMargin = false, BackColor = t.Surface2, ForeColor = t.Text, Font = Font };
+            for (int i = 0; i < L.Codes.Length; i++)
+            {
+                string code = L.Codes[i];
+                var item = new ToolStripMenuItem(L.Names[i]) { Checked = code == L.Code, ForeColor = t.Text };
+                if (code == L.Code) item.Font = new Font(Font, FontStyle.Bold);
+                item.Click += (s, e) => ChangeLanguage(code);
+                menu.Items.Add(item);
+            }
+            menu.Show(btnLang, new Point(0, btnLang.Height));
+        }
+
+        private void ChangeLanguage(string code)
+        {
+            if (code == L.Code) return;
+            L.Save(code);
+            L.Set(code); // Rückfrage schon in der neuen Sprache
+            var answer = MessageBox.Show(this, L.T("Die Sprache wird nach einem Neustart des Programms übernommen. Jetzt neu starten?"),
+                L.T("Sprache"), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer != DialogResult.Yes) return;
+            if (busy || !ConfirmDiscard()) return;
+            dirty = false;
+            SaveSettings();
+            dxPage.Shutdown();
+            if (live != null) live.Stop();
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath) { UseShellExecute = false }); } catch { }
+            Close();
         }
 
         /// <summary>Reiter: 0 Live-Betrieb, 1 DX-Cluster, 2 Digital, 3 Speicherkanäle, 4 Menü-Einstellungen.</summary>
@@ -591,7 +627,7 @@ namespace Ft991aBackup
         {
             lastConnOk = ok; lastConnText = text;
             var t = Theme.Current;
-            if (ok == null) { lblConn.Text = "○  nicht geprüft"; lblConn.ForeColor = t.Muted; PlaceHeader(); }
+            if (ok == null) { lblConn.Text = L.T("○  nicht geprüft"); lblConn.ForeColor = t.Muted; PlaceHeader(); }
             else { lblConn.Text = "●  " + text; lblConn.ForeColor = ok.Value ? t.Success : t.Danger; }
             PlaceHeader();
         }
@@ -642,7 +678,7 @@ namespace Ft991aBackup
                 if (Ft991a.DefaultSkipMenus.Contains(key))
                 {
                     gridMenu.Rows[i].Cells[mValue.Index].ReadOnly = true;
-                    gridMenu.Rows[i].Cells[mName.Index].Value = MenuNames.Get(key) + "  (nur lesen)";
+                    gridMenu.Rows[i].Cells[mName.Index].Value = MenuNames.Get(key) + L.T("  (nur lesen)");
                 }
             }
             loading = false;
@@ -697,7 +733,7 @@ namespace Ft991aBackup
 
             var f = new MemoryFields { Channel = row.Index + Ft991a.MemFirst, VfoMem = info.VfoMem, Reserved = info.Reserved, Fixed = info.Fixed };
             long hz;
-            if (!TryParseMHz(freqText, out hz)) { error = "Frequenz nicht lesbar (Beispiel: 145,500)"; return f; }
+            if (!TryParseMHz(freqText, out hz)) { error = L.T("Frequenz nicht lesbar (Beispiel: 145,500)"); return f; }
             f.FrequencyHz = hz;
             f.Mode = MemoryFields.ModeCode(Convert.ToString(c[cMode.Index].Value));
             f.Name = Convert.ToString(c[cName.Index].Value);
@@ -706,7 +742,7 @@ namespace Ft991aBackup
             int clar;
             string clarText = Convert.ToString(c[cClar.Index].Value).Trim();
             if (clarText.Length == 0) clarText = "0";
-            if (!int.TryParse(clarText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out clar)) { error = "Clarifier: ganze Zahl in Hz"; return f; }
+            if (!int.TryParse(clarText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out clar)) { error = L.T("Clarifier: ganze Zahl in Hz"); return f; }
             f.ClarifierHz = clar;
             f.RxClarifier = Equals(c[cRxClar.Index].Value, true);
             f.TxClarifier = Equals(c[cTxClar.Index].Value, true);
@@ -767,11 +803,11 @@ namespace Ft991aBackup
             string val = Convert.ToString(row.Cells[mValue.Index].Value);
             info.Error = null;
             if (val.Length != info.BaseValue.Length)
-                info.Error = "Der Wert muss " + info.BaseValue.Length + " Zeichen lang sein (wie ursprünglich).";
+                info.Error = L.F("Der Wert muss {0} Zeichen lang sein (wie ursprünglich).", info.BaseValue.Length);
             else if (info.BaseValue.All(char.IsDigit) && !val.All(char.IsDigit))
-                info.Error = "Nur Ziffern erlaubt.";
+                info.Error = L.T("Nur Ziffern erlaubt.");
             else if (val.IndexOf(';') >= 0)
-                info.Error = "Das Zeichen ; ist nicht erlaubt.";
+                info.Error = L.T("Das Zeichen ; ist nicht erlaubt.");
             row.DefaultCellStyle.BackColor = info.Error != null ? t.Error : val != info.BaseValue ? t.Changed : Color.Empty;
             string meaning = MenuNames.Meaning(info.Key, val);
             if (!Equals(row.Cells[mMeaning.Index].Value, meaning))
@@ -792,7 +828,7 @@ namespace Ft991aBackup
             foreach (DataGridViewRow row in gridMenu.Rows)
             {
                 var info = (MenuRowInfo)row.Tag;
-                if (info.Error != null) errors.Add("Menü " + info.Key + ": " + info.Error);
+                if (info.Error != null) errors.Add(L.T("Menü ") + info.Key + ": " + info.Error);
                 else data.Menus[info.Key] = Convert.ToString(row.Cells[mValue.Index].Value);
             }
             foreach (DataGridViewRow row in gridMem.Rows)
@@ -800,7 +836,7 @@ namespace Ft991aBackup
                 string err;
                 var f = ReadMemRow(row, out err);
                 if (f == null) continue;
-                if (err != null) { errors.Add("Kanal " + Ft991a.ChannelLabel(f.Channel) + ": " + err); continue; }
+                if (err != null) { errors.Add(L.T("Kanal ") + Ft991a.ChannelLabel(f.Channel) + ": " + err); continue; }
                 data.Memories.Add(Ft991a.Decode(f.ToRaw()));
             }
             return data;
@@ -844,12 +880,12 @@ namespace Ft991aBackup
             if (rows.Count == 0) return;
             string err;
             copied = ReadMemRow(rows[0], out err);
-            Log(copied == null ? "Kanal ist leer – nichts kopiert." : "Kanal " + rows[0].Cells[cCh.Index].Value + " kopiert.");
+            Log(copied == null ? L.T("Kanal ist leer – nichts kopiert.") : L.F("Kanal {0} kopiert.", rows[0].Cells[cCh.Index].Value));
         }
 
         private void PasteChannel()
         {
-            if (copied == null) { Log("Zuerst einen belegten Kanal kopieren."); return; }
+            if (copied == null) { Log(L.T("Zuerst einen belegten Kanal kopieren.")); return; }
             gridMem.EndEdit();
             loading = true;
             foreach (var row in SelectedMemRows()) SetMemRow(row, copied);
@@ -913,7 +949,7 @@ namespace Ft991aBackup
         private bool ConfirmDiscard()
         {
             if (!dirty) return true;
-            var r = MessageBox.Show(this, "Es gibt ungespeicherte Änderungen. Jetzt speichern?", "Ungespeicherte Änderungen",
+            var r = MessageBox.Show(this, L.T("Es gibt ungespeicherte Änderungen. Jetzt speichern?"), L.T("Ungespeicherte Änderungen"),
                 MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;
             if (r == DialogResult.Yes) return Save(false);
@@ -923,7 +959,7 @@ namespace Ft991aBackup
         private void OpenFileDialogAndLoad()
         {
             if (busy || !ConfirmDiscard()) return;
-            using (var dlg = new OpenFileDialog { Filter = "FT-991A-Sicherung (*.json)|*.json", InitialDirectory = DefaultFolder })
+            using (var dlg = new OpenFileDialog { Filter = L.T("FT-991A-Sicherung (*.json)|*.json"), InitialDirectory = DefaultFolder })
                 if (dlg.ShowDialog(this) == DialogResult.OK) OpenFile(dlg.FileName);
         }
 
@@ -933,11 +969,11 @@ namespace Ft991aBackup
             {
                 var data = BackupData.Load(file);
                 LoadDocument(data, "Datei", file);
-                Log("Geöffnet: " + file + " (" + data.Menus.Count + " Menüpunkte, " + data.Memories.Count + " Kanäle)");
+                Log(L.F("Geöffnet: {0} ({1} Menüpunkte, {2} Kanäle)", file, data.Menus.Count, data.Memories.Count));
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Datei kann nicht geöffnet werden", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, ex.Message, L.T("Datei kann nicht geöffnet werden"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -947,14 +983,14 @@ namespace Ft991aBackup
             gridMem.EndEdit(); gridMenu.EndEdit();
             var errors = new List<string>();
             var data = BuildDocument(errors);
-            if (errors.Count > 0) { ShowErrors(errors, "Speichern nicht möglich"); return false; }
+            if (errors.Count > 0) { ShowErrors(errors, L.T("Speichern nicht möglich")); return false; }
 
             string file = currentFile;
             if (askName || file == null)
             {
                 using (var dlg = new SaveFileDialog
                 {
-                    Filter = "FT-991A-Sicherung (*.json)|*.json", InitialDirectory = DefaultFolder,
+                    Filter = L.T("FT-991A-Sicherung (*.json)|*.json"), InitialDirectory = DefaultFolder,
                     FileName = currentFile != null ? Path.GetFileName(currentFile) : "FT-991A_" + DateTime.Now.ToString("yyyy-MM-dd_HHmm") + ".json"
                 })
                 {
@@ -969,7 +1005,7 @@ namespace Ft991aBackup
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, "Fehler beim Speichern", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, ex.Message, L.T("Fehler beim Speichern"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
             currentFile = file;
@@ -978,7 +1014,7 @@ namespace Ft991aBackup
             dirty = false;
             AcceptAsBaseline();
             UpdateUi();
-            Log("Gespeichert: " + file);
+            Log(L.T("Gespeichert: ") + file);
             return true;
         }
 
@@ -988,19 +1024,19 @@ namespace Ft991aBackup
             var data = BuildDocument(errors);
             using (var dlg = new SaveFileDialog
             {
-                Filter = "CSV für Excel (*.csv)|*.csv", InitialDirectory = DefaultFolder,
+                Filter = L.T("CSV für Excel (*.csv)|*.csv"), InitialDirectory = DefaultFolder,
                 FileName = currentFile != null ? Path.GetFileNameWithoutExtension(currentFile) + ".csv" : "FT-991A_Kanalliste.csv"
             })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 data.SaveMemoriesCsv(dlg.FileName);
-                Log("Kanalliste exportiert: " + dlg.FileName);
+                Log(L.T("Kanalliste exportiert: ") + dlg.FileName);
             }
         }
 
         private void ShowErrors(List<string> errors, string title)
         {
-            MessageBox.Show(this, "Bitte zuerst die rot markierten Einträge korrigieren:\n\n" +
+            MessageBox.Show(this, L.T("Bitte zuerst die rot markierten Einträge korrigieren:\n\n") +
                 string.Join("\n", errors.Take(15)) + (errors.Count > 15 ? "\n…" : ""), title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
@@ -1020,7 +1056,7 @@ namespace Ft991aBackup
         {
             if (busy || !ConfirmDiscard()) return;
             bool menus, mems;
-            if (!AskAreas("Aus Gerät lesen", "Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten.",
+            if (!AskAreas(L.T("Aus Gerät lesen"), L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten."),
                           "Lesen", out menus, out mems)) return;
             BackupData result = null;
             RunRadio("Lesen", radio => { result = radio.Backup(menus, mems, SetProgress); }, () =>
@@ -1035,7 +1071,7 @@ namespace Ft991aBackup
                 LoadDocument(result, "Gerät", null);
                 dirty = true;
                 UpdateUi();
-                Log("Daten aus dem Gerät übernommen. Mit „Speichern“ als Datei sichern.");
+                Log(L.T("Daten aus dem Gerät übernommen. Mit „Speichern“ als Datei sichern."));
             });
         }
 
@@ -1045,13 +1081,12 @@ namespace Ft991aBackup
             gridMem.EndEdit(); gridMenu.EndEdit();
             var errors = new List<string>();
             var data = BuildDocument(errors);
-            if (errors.Count > 0) { ShowErrors(errors, "Schreiben nicht möglich"); return; }
-            if (data.Menus.Count == 0 && data.Memories.Count == 0) { MessageBox.Show(this, "Es sind keine Daten geladen."); return; }
+            if (errors.Count > 0) { ShowErrors(errors, L.T("Schreiben nicht möglich")); return; }
+            if (data.Menus.Count == 0 && data.Memories.Count == 0) { MessageBox.Show(this, L.T("Es sind keine Daten geladen.")); return; }
 
             bool menus, mems;
-            if (!AskAreas("Ins Gerät schreiben",
-                    "Was soll in den FT-991A geschrieben werden?\n\nVorher wird der aktuelle Gerätezustand automatisch gesichert " +
-                    "(Dokumente\\FT991A-Backup\\Automatisch). Geschrieben werden nur Werte, die sich im Gerät unterscheiden.",
+            if (!AskAreas(L.T("Ins Gerät schreiben"),
+                    L.T("Was soll in den FT-991A geschrieben werden?\n\nVorher wird der aktuelle Gerätezustand automatisch gesichert (Dokumente\\FT991A-Backup\\Automatisch). Geschrieben werden nur Werte, die sich im Gerät unterscheiden."),
                     "Schreiben", out menus, out mems, data.Menus.Count, data.Memories.Count)) return;
 
             int cleared = gridMem.Rows.Cast<DataGridViewRow>().Count(r =>
@@ -1059,36 +1094,36 @@ namespace Ft991aBackup
                 string er; return ReadMemRow(r, out er) == null && ((MemRowInfo)r.Tag).BaseRaw != null;
             });
             if (mems && cleared > 0)
-                Log("Hinweis: " + cleared + " geleerte Kanäle können über CAT nicht gelöscht werden – bitte am Gerät löschen.");
+                Log(L.F("Hinweis: {0} geleerte Kanäle können über CAT nicht gelöscht werden – bitte am Gerät löschen.", cleared));
 
             RunRadio("Schreiben", radio =>
             {
                 if (radio.RadioId != Ft991a.Ft991aId)
                 {
                     bool go = (bool)Invoke(new Func<bool>(() => MessageBox.Show(this,
-                        "Das verbundene Gerät meldet ID " + radio.RadioId + " (FT-991A = 0670). Trotzdem schreiben?",
-                        "Anderes Gerät", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes));
-                    if (!go) throw new OperationCanceledException("Abgebrochen.");
+                        L.F("Das verbundene Gerät meldet ID {0} (FT-991A = 0670). Trotzdem schreiben?", radio.RadioId),
+                        L.T("Anderes Gerät"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes));
+                    if (!go) throw new OperationCanceledException(L.T("Abgebrochen."));
                 }
-                Log("Sichere aktuellen Gerätezustand vorab …");
+                Log(L.T("Sichere aktuellen Gerätezustand vorab …"));
                 var before = radio.Backup(menus, mems, SetProgress);
                 string dir = Path.Combine(DefaultFolder, "Automatisch");
                 Directory.CreateDirectory(dir);
                 string safety = Path.Combine(dir, "vor-Schreiben_" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss") + ".json");
                 before.Save(safety);
-                Log("Vorab-Sicherung gespeichert: " + safety);
+                Log(L.T("Vorab-Sicherung gespeichert: ") + safety);
 
                 if (menus)
                 {
                     var r = radio.RestoreMenus(data, Ft991a.DefaultSkipMenus, SetProgress);
-                    Log(string.Format("Menüs: {0} geschrieben, {1} unverändert, {2} übersprungen, {3} Fehler", r.Written, r.Unchanged, r.Skipped, r.Failed));
+                    Log(string.Format(L.T("Menüs: {0} geschrieben, {1} unverändert, {2} übersprungen, {3} Fehler"), r.Written, r.Unchanged, r.Skipped, r.Failed));
                 }
                 if (mems)
                 {
                     var r = radio.RestoreMemories(data, SetProgress);
-                    Log(string.Format("Kanäle: {0} geschrieben, {1} unverändert, {2} Fehler", r.Written, r.Unchanged, r.Failed));
+                    Log(string.Format(L.T("Kanäle: {0} geschrieben, {1} unverändert, {2} Fehler"), r.Written, r.Unchanged, r.Failed));
                 }
-                Log("Tipp: Funkgerät einmal aus- und einschalten, damit alles sicher übernommen ist.");
+                Log(L.T("Tipp: Funkgerät einmal aus- und einschalten, damit alles sicher übernommen ist."));
             }, null);
         }
 
@@ -1104,11 +1139,11 @@ namespace Ft991aBackup
             })
             {
                 var lbl = new Label { Text = text, Location = new Point(20, 18), Size = new Size(440, 84) };
-                var c1 = new CheckBox { Text = "Menü-Einstellungen" + (menuCount >= 0 ? " (" + menuCount + ")" : ""), Checked = menuCount != 0, Enabled = menuCount != 0, Location = new Point(24, 108), AutoSize = true, FlatStyle = FlatStyle.Flat };
-                var c2 = new CheckBox { Text = "Speicherkanäle" + (memCount >= 0 ? " (" + memCount + ")" : ""), Checked = memCount != 0, Enabled = memCount != 0, Location = new Point(24, 138), AutoSize = true, FlatStyle = FlatStyle.Flat };
+                var c1 = new CheckBox { Text = L.T("Menü-Einstellungen") + (menuCount >= 0 ? " (" + menuCount + ")" : ""), Checked = menuCount != 0, Enabled = menuCount != 0, Location = new Point(24, 108), AutoSize = true, FlatStyle = FlatStyle.Flat };
+                var c2 = new CheckBox { Text = L.T("Speicherkanäle") + (memCount >= 0 ? " (" + memCount + ")" : ""), Checked = memCount != 0, Enabled = memCount != 0, Location = new Point(24, 138), AutoSize = true, FlatStyle = FlatStyle.Flat };
                 foreach (var c in new[] { c1, c2 }) { c.FlatAppearance.BorderColor = t.Border; c.FlatAppearance.CheckedBackColor = t.Accent; }
-                var ok = new ModernButton(okText, okText == "Schreiben" ? ButtonKind.Warn : ButtonKind.Primary) { DialogResult = DialogResult.OK };
-                var cancel = new ModernButton("Abbrechen") { DialogResult = DialogResult.Cancel };
+                var ok = new ModernButton(L.T(okText), okText == "Schreiben" ? ButtonKind.Warn : ButtonKind.Primary) { DialogResult = DialogResult.OK };
+                var cancel = new ModernButton(L.T("Abbrechen")) { DialogResult = DialogResult.Cancel };
                 cancel.Location = new Point(f.ClientSize.Width - cancel.Width - 20, 188);
                 ok.Location = new Point(cancel.Left - ok.Width - 10, 188);
                 f.Controls.AddRange(new Control[] { lbl, c1, c2, ok, cancel });
@@ -1135,9 +1170,9 @@ namespace Ft991aBackup
                 string a = t.ReadAnswer(700);
                 if (a != null && a.StartsWith("ID")) { used = b; return t; }
                 t.Dispose();
-                if (b == baud) Log("Keine Antwort mit " + b + " Baud – probiere andere Baudraten …");
+                if (b == baud) Log(L.T("Keine Antwort mit ") + b + L.T(" Baud – probiere andere Baudraten …"));
             }
-            throw new IOException("Das Funkgerät antwortet auf " + port + " mit keiner Baudrate. Ist es eingeschaltet und per USB verbunden?");
+            throw new IOException(L.F("Das Funkgerät antwortet auf {0} mit keiner Baudrate. Ist es eingeschaltet und per USB verbunden?", port));
         }
 
         // ================================================================ Update
@@ -1145,13 +1180,13 @@ namespace Ft991aBackup
         private void ShowUpdate(ReleaseInfo r)
         {
             pendingUpdate = r;
-            btnUpdate.Text = "⬆  Update " + r.Display; btnUpdate.Visible = true;
+            btnUpdate.Text = L.T("⬆  Update ") + r.Display; btnUpdate.Visible = true;
             DialogResult res;
             using (var d = new UpdateDialog(r)) res = d.ShowDialog(this);
             if (res == DialogResult.Ignore) { Updater.Skip(r); btnUpdate.Visible = false; return; }
             if (res != DialogResult.Yes) return;
             if (!ConfirmDiscard()) return;
-            Log("Lade Update " + r.Display + " herunter …");
+            Log(L.F("Lade Update {0} herunter …", r.Display));
             SetBusy(true);
             Task.Factory.StartNew(() =>
             {
@@ -1161,12 +1196,12 @@ namespace Ft991aBackup
                     BeginInvoke(new Action(() =>
                     {
                         SetBusy(false);
-                        if (quit) { Log("Setup gestartet – das Programm wird beendet und danach neu gestartet."); dirty = false; if (live != null) live.Stop(); Close(); }
+                        if (quit) { Log(L.T("Setup gestartet – das Programm wird beendet und danach neu gestartet.")); dirty = false; if (live != null) live.Stop(); Close(); }
                     }));
                 }
                 catch (Exception ex)
                 {
-                    BeginInvoke(new Action(() => { SetBusy(false); Log("Update fehlgeschlagen: " + ex.Message); MessageBox.Show(this, ex.Message, "Update", MessageBoxButtons.OK, MessageBoxIcon.Warning); }));
+                    BeginInvoke(new Action(() => { SetBusy(false); Log(L.T("Update fehlgeschlagen: ") + ex.Message); MessageBox.Show(this, ex.Message, "Update", MessageBoxButtons.OK, MessageBoxIcon.Warning); }));
                 }
             });
         }
@@ -1178,7 +1213,7 @@ namespace Ft991aBackup
             if (busy || (live != null && live.Running)) return;
             var pi = cbPort.SelectedItem as PortItem;
             bool simulate = chkSim.Checked;
-            if (!simulate && pi == null) { Log("Live-Betrieb: kein COM-Port gefunden – ist der FT-991A per USB angeschlossen und eingeschaltet?"); return; }
+            if (!simulate && pi == null) { Log(L.T("Live-Betrieb: kein COM-Port gefunden – ist der FT-991A per USB angeschlossen und eingeschaltet?")); return; }
             string port = pi == null ? null : pi.Name;
             int baud = int.Parse((string)cbBaud.SelectedItem ?? "4800");
             var stop = (string)cbStop.SelectedItem == "2" ? StopBits.Two : StopBits.One;
@@ -1188,16 +1223,16 @@ namespace Ft991aBackup
                 int used;
                 var t = OpenWithAutoBaud(port, baud, stop, out used);
                 if (used != baud) BeginInvoke(new Action(() => { cbBaud.SelectedIndex = cbBaud.Items.IndexOf(used.ToString()); SaveSettings(); }));
-                BeginInvoke(new Action(() => SetConn(true, "FT-991A live  ·  " + port + "  ·  " + used + " Bd")));
+                BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
                 return t;
             }, Log);
             live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); })); };
             live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => livePage.ShowValue(k, v))); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
-                livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : "Live-Betrieb: " + text));
-                if (!ok && text != "pausiert") SetConn(false, text);
-                if (simulate && ok) SetConn(true, "Simulation live");
+                livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : L.T("Live-Betrieb: ") + L.T(text)));
+                if (!ok && text != "pausiert") SetConn(false, L.T(text));
+                if (simulate && ok) SetConn(true, L.T("Simulation live"));
             })); };
             livePage.Controller = live;
             live.Start();
@@ -1209,7 +1244,7 @@ namespace Ft991aBackup
             live.Stop();
             livePage.SetLive(false, null);
             display.SetStatus(null, "");
-            Log("Live-Betrieb pausiert – der COM-Port ist frei (z. B. für WSJT-X).");
+            Log(L.T("Live-Betrieb pausiert – der COM-Port ist frei (z. B. für WSJT-X)."));
         }
 
         private void ShowConnectionDialog()
@@ -1217,7 +1252,7 @@ namespace Ft991aBackup
             var t = Theme.Current;
             using (var f = new Form
             {
-                Text = "Verbindung zum FT-991A", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+                Text = L.T("Verbindung zum FT-991A"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
                 StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(820, 150), BackColor = t.Surface, ForeColor = t.Text, Font = Font,
                 ShowInTaskbar = false
             })
@@ -1226,9 +1261,9 @@ namespace Ft991aBackup
                 var hint = new Label
                 {
                     Dock = DockStyle.Top, Height = 50, Padding = new Padding(20, 14, 20, 0), ForeColor = t.Muted,
-                    Text = "Der „Enhanced COM Port“ und die Baudrate werden automatisch erkannt. Hier nur eingreifen, wenn das nicht klappt."
+                    Text = L.T("Der „Enhanced COM Port“ und die Baudrate werden automatisch erkannt. Hier nur eingreifen, wenn das nicht klappt.")
                 };
-                var close = new ModernButton("Schließen", ButtonKind.Primary);
+                var close = new ModernButton(L.T("Schließen"), ButtonKind.Primary);
                 var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 52, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(16, 8, 16, 8), BackColor = t.Surface };
                 bottom.Controls.Add(close);
                 close.Click += (s, e) => f.Close();
@@ -1257,17 +1292,17 @@ namespace Ft991aBackup
             bool simulate = chkSim.Checked;
             if (!simulate && string.IsNullOrEmpty(port))
             {
-                MessageBox.Show(this, "Kein COM-Port gefunden. Ist der FT-991A per USB angeschlossen und eingeschaltet? (Oder „Simulation“ einschalten.)");
+                MessageBox.Show(this, L.T("Kein COM-Port gefunden. Ist der FT-991A per USB angeschlossen und eingeschaltet? (Oder „Simulation“ einschalten.)"));
                 return;
             }
             if (!simulate && pi.IsStandard &&
-                MessageBox.Show(this, port + " ist der „Standard COM Port“ (PTT/Tastung) – CAT läuft über den „Enhanced COM Port“.\nTrotzdem verwenden?",
-                    "Falscher Port?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                MessageBox.Show(this, L.F("{0} ist der „Standard COM Port“ (PTT/Tastung) – CAT läuft über den „Enhanced COM Port“.\nTrotzdem verwenden?", port),
+                    L.T("Falscher Port?"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             int baud = int.Parse((string)cbBaud.SelectedItem);
             var stop = (string)cbStop.SelectedItem == "2" ? StopBits.Two : StopBits.One;
 
             SetBusy(true);
-            if (!quiet) Log("── " + title + (simulate ? " (Simulation)" : " über " + port + ", " + baud + " Baud") + " ──");
+            if (!quiet) Log("── " + L.T(title) + (simulate ? L.T(" (Simulation)") : L.T(" über ") + port + ", " + baud + L.T(" Baud")) + " ──");
             Task.Factory.StartNew(() =>
             {
                 bool ok = false;
@@ -1279,7 +1314,7 @@ namespace Ft991aBackup
                     else t = OpenWithAutoBaud(port, baud, stop, out used);
                     if (used != baud)
                     {
-                        Log("Baudrate automatisch erkannt: " + used + " (entspricht Menü 031 CAT RATE).");
+                        Log(L.F("Baudrate automatisch erkannt: {0} (entspricht Menü 031 CAT RATE).", used));
                         BeginInvoke(new Action(() => { cbBaud.SelectedIndex = cbBaud.Items.IndexOf(used.ToString()); SaveSettings(); }));
                     }
                     using (var radio = new Ft991a(t, Log))
@@ -1287,24 +1322,24 @@ namespace Ft991aBackup
                         current = radio;
                         radio.Connect();
                         string id = radio.RadioId;
-                        BeginInvoke(new Action(() => SetConn(id == Ft991a.Ft991aId, (id == Ft991a.Ft991aId ? "FT-991A verbunden" : "Gerät-ID " + id) +
-                            (simulate ? " (Simulation)" : "  ·  " + port + "  ·  " + used + " Bd"))));
+                        BeginInvoke(new Action(() => SetConn(id == Ft991a.Ft991aId, (id == Ft991a.Ft991aId ? L.T("FT-991A verbunden") : L.T("Gerät-ID ") + id) +
+                            (simulate ? L.T(" (Simulation)") : "  ·  " + port + "  ·  " + used + " Bd"))));
                         work(radio);
                         try { var st = radio.ReadStatus(); BeginInvoke(new Action(() => ShowRadioStatus(st))); } catch { }
                     }
                     ok = true;
-                    if (!quiet) Log(title + " abgeschlossen.");
+                    if (!quiet) Log(L.F("{0} abgeschlossen.", L.T(title)));
                 }
                 catch (OperationCanceledException ex) { Log(ex.Message); }
                 catch (UnauthorizedAccessException)
                 {
-                    Log("FEHLER: " + port + " ist belegt – läuft noch ein anderes CAT-Programm (WSJT-X, Log, ADMS)?");
-                    BeginInvoke(new Action(() => SetConn(false, port + " belegt")));
+                    Log(L.F("FEHLER: {0} ist belegt – läuft noch ein anderes CAT-Programm (WSJT-X, Log, ADMS)?", port));
+                    BeginInvoke(new Action(() => SetConn(false, port + L.T(" belegt"))));
                 }
                 catch (Exception ex)
                 {
-                    Log("FEHLER: " + ex.Message);
-                    BeginInvoke(new Action(() => SetConn(false, "keine Verbindung")));
+                    Log(L.T("FEHLER: ") + ex.Message);
+                    BeginInvoke(new Action(() => SetConn(false, L.T("keine Verbindung"))));
                 }
                 finally
                 {
@@ -1393,13 +1428,13 @@ namespace Ft991aBackup
             int menuChanged = gridMenu.Rows.Cast<DataGridViewRow>().Count(r => r.DefaultCellStyle.BackColor != Color.Empty);
             int used = gridMem.Rows.Cast<DataGridViewRow>().Count(r => Convert.ToString(r.Cells[cFreq.Index].Value).Length > 0);
 
-            string where = currentFile != null ? Path.GetFileName(currentFile) : sourceText == "Gerät" ? "aus dem Gerät gelesen (noch nicht gespeichert)" : "neu";
+            string where = currentFile != null ? Path.GetFileName(currentFile) : sourceText == "Gerät" ? L.T("aus dem Gerät gelesen (noch nicht gespeichert)") : L.T("neu");
             if (!busy)
-                lblStatus.Text = gridMenu.Rows.Count == 0 && used == 0 ? "Keine Daten geladen – „Aus Gerät lesen“ oder „Öffnen“"
-                    : where + "   ·   " + used + " belegte Kanäle   ·   " + gridMenu.Rows.Count + " Menüpunkte";
-            lblChanges.Text = memChanged + menuChanged > 0 ? "● Geändert: " + memChanged + " Kanäle, " + menuChanged + " Menüpunkte" : "";
-            tabMem.Text = "Speicherkanäle  " + used + (memChanged > 0 ? "  •" : "");
-            tabMenu.Text = "Menü-Einstellungen  " + gridMenu.Rows.Count + (menuChanged > 0 ? "  •" : "");
+                lblStatus.Text = gridMenu.Rows.Count == 0 && used == 0 ? L.T("Keine Daten geladen – „Aus Gerät lesen“ oder „Öffnen“")
+                    : where + "   ·   " + L.F("{0} belegte Kanäle", used) + "   ·   " + L.F("{0} Menüpunkte", gridMenu.Rows.Count);
+            lblChanges.Text = memChanged + menuChanged > 0 ? L.F("● Geändert: {0} Kanäle, {1} Menüpunkte", memChanged, menuChanged) : "";
+            tabMem.Text = L.T("Speicherkanäle  ") + used + (memChanged > 0 ? "  •" : "");
+            tabMenu.Text = L.T("Menü-Einstellungen  ") + gridMenu.Rows.Count + (menuChanged > 0 ? "  •" : "");
             Text = AppInfo.Name + " " + AppInfo.Version + " – " + where + (dirty ? " *" : "");
         }
 
@@ -1426,7 +1461,7 @@ namespace Ft991aBackup
             var ports = PortFinder.Find();
             cbPort.Items.Clear();
             foreach (var p in ports) cbPort.Items.Add(p);
-            if (cbPort.Items.Count == 0) { SetConn(false, "kein COM-Port gefunden"); return; }
+            if (cbPort.Items.Count == 0) { SetConn(false, L.T("kein COM-Port gefunden")); return; }
 
             var enhanced = ports.FirstOrDefault(p => p.IsEnhanced);
             PortItem pick = null;
@@ -1435,7 +1470,7 @@ namespace Ft991aBackup
             if (pick == null) pick = ports[0];
             cbPort.SelectedItem = pick;
             if (enhanced != null && (old == null || old.Name != enhanced.Name) && pick == enhanced)
-                Log("FT-991A CAT-Port automatisch erkannt: " + enhanced.Name + " (" + enhanced.Description + ")");
+                Log(L.T("FT-991A CAT-Port automatisch erkannt: ") + enhanced.Name + " (" + enhanced.Description + ")");
         }
 
         // ================================================================ Einstellungen merken

@@ -1,4 +1,4 @@
-// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
+﻿// Übernommen aus Shortwave Decoder (DG1MLK), angepasst für FT-991A Manager
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -44,7 +44,7 @@ internal sealed class AutoModeDetector
         _defaults = defaults;
         _sstvProbe = new SstvDecoder(sampleRate, new SstvSettings("Auto (VIS)", 180, 0, 0));
         _sstvProbe.ModeIdentified += mode => Emit(new AutoDetectionResult(DecodeMode.SSTV, 99,
-            $"SSTV-VIS erkannt: {mode}", 1900, 0, mode));
+            L.F("SSTV-VIS erkannt: {0}", mode), 1900, 0, mode));
     }
 
     public void SetCwFrequencyHint(double? frequency)
@@ -149,10 +149,10 @@ internal sealed class AutoModeDetector
         {
             _lastStatus = _elapsed;
             StatusChanged?.Invoke(_lastResult is { Mode: DecodeMode.CW } cw
-                ? $"CW aktiv · {cw.PrimaryFrequency:0} Hz · {cw.CwWpm} WPM · automatische Nachführung"
+                ? L.F("CW aktiv · {0:0} Hz · {1} WPM · automatische Nachführung", cw.PrimaryFrequency, cw.CwWpm)
                 : present
-                    ? $"Analysiere Audiosignal · stärkste Komponente {peakFrequency:0} Hz · {_transitions.Count} Pegelwechsel"
-                    : "Analysiere Audiosignal · warte auf verwertbares Signal");
+                    ? L.F("Analysiere Audiosignal · stärkste Komponente {0:0} Hz · {1} Pegelwechsel", peakFrequency, _transitions.Count)
+                    : L.T("Analysiere Audiosignal · warte auf verwertbares Signal"));
         }
         if (_elapsed < 2) return;
 
@@ -162,7 +162,7 @@ internal sealed class AutoModeDetector
         {
             var selectedConfidence = Math.Clamp((int)Math.Round(76 + selectedCwQuality * 20), 76, 97);
             Emit(new AutoDetectionResult(DecodeMode.CW, selectedConfidence,
-                $"CW ausgewählt · Filter {selectedCwFrequency:0} Hz / 50 Hz · Tempo {selectedCwWpm} WPM",
+                L.F("CW ausgewählt · Filter {0:0} Hz / 50 Hz · Tempo {1} WPM", selectedCwFrequency, selectedCwWpm),
                 selectedCwFrequency, 0, "Auto (VIS)", selectedCwWpm));
             return;
         }
@@ -242,8 +242,8 @@ internal sealed class AutoModeDetector
                 var confidence = Math.Clamp((int)Math.Round(
                     72 + 8 * stability + 10 / (1 + pair.StandardDistance / 35)), 72, 96);
                 Emit(new AutoDetectionResult(DecodeMode.RTTY, confidence,
-                    $"RTTY erkannt · Mark {mark:0} Hz · Space {space:0} Hz · Shift {mark - space:0} Hz · {baud:0.##} Baud" +
-                    (reverse ? " · Mark/Space umgekehrt" : ""),
+                    L.F("RTTY erkannt · Mark {0:0} Hz · Space {1:0} Hz · Shift {2:0} Hz · {3:0.##} Baud", mark, space, mark - space, baud) +
+                    (reverse ? " · " + L.T("Mark/Space umgekehrt") : ""),
                     mark, space, RttyBaud: baud, RttyReverse: reverse));
                 return;
             }
@@ -255,7 +255,7 @@ internal sealed class AutoModeDetector
             !HasFmSpread(maximumFrequency))
         {
             Emit(new AutoDetectionResult(DecodeMode.WSPR, 72,
-                $"WSPR-Kandidat · kontinuierliches Schmalbandsignal bei {peaks[0].Frequency:0} Hz",
+                L.F("WSPR-Kandidat · kontinuierliches Schmalbandsignal bei {0:0} Hz", peaks[0].Frequency),
                 peaks[0].Frequency));
             return;
         }
@@ -267,7 +267,7 @@ internal sealed class AutoModeDetector
         {
             var confidence = Math.Clamp((int)Math.Round(72 + cwQuality * 22), 72, 96);
             Emit(new AutoDetectionResult(DecodeMode.CW, confidence,
-                $"CW erkannt · Ton {cwFrequency:0} Hz · Tempo {cwWpm} WPM",
+                L.F("CW erkannt · Ton {0:0} Hz · Tempo {1} WPM", cwFrequency, cwWpm),
                 cwFrequency, 0, "Auto (VIS)", cwWpm));
             return;
         }
@@ -282,7 +282,7 @@ internal sealed class AutoModeDetector
             {
                 var carrier = peaks.Take(6).Average(item => item.Frequency);
                 Emit(new AutoDetectionResult(DecodeMode.FAX, 68,
-                    $"FAX-Kandidat · FM-Bereich um {carrier:0} Hz", carrier));
+                    L.F("FAX-Kandidat · FM-Bereich um {0:0} Hz", carrier), carrier));
             }
         }
     }

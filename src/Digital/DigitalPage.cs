@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Collections.Concurrent;
 using System.Drawing;
@@ -16,10 +16,11 @@ internal sealed class DigitalPage : Panel
 {
     private readonly RigControl? rig;
     private readonly DigitalSpectrum spectrum = new();
-    private readonly ModernCombo devices = new() { Width = 235, AccessibleName = "Audioeingang" };
-    private readonly ModernButton refresh = new("Audioeingänge aktualisieren");
-    private readonly ModernButton listen = new("Empfang starten", ButtonKind.Primary);
-    private readonly ModernButton saveImage = new("Bild speichern …");
+    private readonly ModernCombo devices = new() { Width = 235, AccessibleName = L.T("Audioeingang") };
+    private readonly ModernButton refresh = new(L.T("Aktualisieren"));
+    private readonly ModernButton listen = new(L.T("Empfang starten"), ButtonKind.Primary);
+    private readonly ModernButton reset = new(L.T("Erkennung neu starten"));
+    private readonly ModernButton saveImage = new(L.T("Bild speichern …"));
     private readonly Label status = new() { Dock = DockStyle.Top, Height = 27, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
     private readonly Label mode = new() { Dock = DockStyle.Top, Height = 28, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
     private readonly TextBox text = new() { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
@@ -30,29 +31,30 @@ internal sealed class DigitalPage : Panel
     private readonly StringBuilder pendingText = new();
 
     private ReceptionSession? capture;
-    private bool listed;
+    private (long FrequencyHz, char Mode)? lastTuning;
     private bool fax;
     private int imageRows;
 
     public DigitalPage(RigControl? rig = null)
     {
         this.rig = rig;
-        if (rig is not null) rig.StatusChanged += spectrum.SetRadio;
+        if (rig is not null) rig.StatusChanged += OnRadioStatus;
         Dock = DockStyle.Fill;
         Visible = false;
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 45, WrapContents = false };
         devices.Margin = new Padding(3, 5, 6, 3);
-        actions.Controls.AddRange([devices, refresh, listen, saveImage]);
-        var textPage = new TabPage("Text");
+        actions.Controls.AddRange([devices, refresh, listen, reset, saveImage]);
+        var textPage = new TabPage(L.T("Text"));
         textPage.Controls.Add(text);
-        var imagePage = new TabPage("Bild");
+        var imagePage = new TabPage(L.T("Bild"));
         imagePage.Controls.Add(image);
         results.TabPages.AddRange([textPage, imagePage]);
         Controls.AddRange([results, spectrum, status, mode, actions]);
-        mode.Text = "Automatische Betriebsart  ·  CW, RTTY, Wetterfax, SSTV, WSPR";
+        mode.Text = L.T("Automatische Betriebsart") + "  ·  CW, RTTY, " + L.T("Wetterfax") + ", SSTV, WSPR";
 
         SizeChanged += (_, _) => spectrum.Height = Math.Clamp((ClientSize.Height - 100) / 2, 64, 162);
         refresh.Click += (_, _) => RefreshDevices();
+        devices.HandleCreated += (_, _) => Theme.ApplyScrollbars(devices, Theme.Current.IsDark);
         devices.SelectedIndexChanged += (_, _) => UpdateButtons();
         listen.Click += (_, _) =>
         {
@@ -60,15 +62,16 @@ internal sealed class DigitalPage : Panel
             else
             {
                 capture.Stop.Cancel();
-                status.Text = "Empfang wird gestoppt …";
+                status.Text = L.T("Empfang wird gestoppt …");
                 UpdateButtons();
             }
         };
+        reset.Click += (_, _) => ResetRecognition();
         saveImage.Click += (_, _) => SaveImage();
         timer.Tick += (_, _) => ReadResults();
         VisibleChanged += (_, _) =>
         {
-            if (Visible && !listed) RefreshDevices();
+            if (Visible && capture is null) RefreshDevices();
         };
         UpdateButtons();
     }
@@ -77,13 +80,16 @@ internal sealed class DigitalPage : Panel
     {
         var previous = devices.SelectedItem as AudioInputDevice;
         var entries = DigitalAudioInput.ListDevices();
-        listed = true;
         devices.Items.Clear();
         devices.Items.AddRange(entries);
-        devices.SelectedItem = entries.FirstOrDefault(d => previous?.Name == d.Name) ??
-            entries.FirstOrDefault(d => d.Name.Contains("USB Audio CODEC", StringComparison.OrdinalIgnoreCase)) ??
-            entries.FirstOrDefault();
-        status.Text = entries.Length == 0 ? "Windows meldet keine Audioeingänge." : "Audioeingang auswählen und Empfang starten.";
+        var usbInputs = entries.Where(d => d.Name.Contains("USB Audio CODEC", StringComparison.OrdinalIgnoreCase)).ToArray();
+        devices.SelectedItem =
+            entries.FirstOrDefault(d => previous?.Id == d.Id && previous.Name == d.Name) ??
+            entries.FirstOrDefault(d => previous?.Name == d.Name) ??
+            (usbInputs.Length == 1 ? usbInputs[0] : null);
+        status.Text = entries.Length == 0 ? L.T("Windows meldet keine Audioeingänge.")
+            : devices.SelectedItem is null ? L.T("Audioeingang auswählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“.")
+            : L.T("Audioeingang ausgewählt. Empfang starten, um das Signal zu analysieren.");
         UpdateButtons();
     }
 
@@ -98,10 +104,10 @@ internal sealed class DigitalPage : Panel
         spectrum.Reset();
         ReplaceImage(null);
         imageRows = 0;
-        results.TabPages[1].Text = "Bild";
+        results.TabPages[1].Text = L.T("Bild");
         results.SelectedIndex = 0;
-        mode.Text = "Automatische Betriebsart  ·  Suche läuft";
-        status.Text = "Audioeingang wird geöffnet …";
+        mode.Text = L.T("Automatische Betriebsart") + "  ·  " + L.T("Suche läuft");
+        status.Text = L.T("Audioeingang wird geöffnet …");
 
         running.Work = Task.Factory.StartNew(() => Receive(device, running), CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -111,19 +117,48 @@ internal sealed class DigitalPage : Panel
 
     private void Receive(AudioInputDevice device, ReceptionSession running)
     {
-        var settings = new DecoderSettings(DecodeMode.Auto, DigitalAudioInput.SampleRate, 600, 20, .08,
+        var token = running.Stop.Token;
+        if (token.IsCancellationRequested) return;
+
+        using var audio = new DigitalAudioInput();
+        int sampleRate = audio.Start(device.Id);
+        var settings = new DecoderSettings(DecodeMode.Auto, sampleRate, 600, 20, .08,
             2125, 170, 45.45, false, 1900, 120, 576);
+        int generation = running.Generation;
+        var engine = CreateDecoder(settings, running, generation);
+        running.Results.Enqueue(() => status.Text = L.F("Audioempfang aktiv  ·  {0}  ·  {1:0.#} kHz", device.Name, sampleRate / 1000d));
+        audio.Read(token, samples =>
+        {
+            int current = running.Generation;
+            if (current != generation)
+            {
+                generation = current;
+                engine = CreateDecoder(settings, running, generation);
+            }
+            engine.Process(samples);
+        });
+    }
+
+    private DecoderEngine CreateDecoder(DecoderSettings settings, ReceptionSession running, int generation)
+    {
         var engine = new DecoderEngine(settings);
-        var events = running.Results;
         int faxRow = 0;
-        void Status(string value) => events.Enqueue(() => status.Text = value);
+        void Report(Action action)
+        {
+            if (running.Generation != generation) return;
+            running.Results.Enqueue(() =>
+            {
+                if (running.Generation == generation) action();
+            });
+        }
+        void Status(string value) => Report(() => status.Text = value);
 
         engine.AutoStatusChanged += Status;
         engine.WsprStatusChanged += Status;
         engine.FaxStatusChanged += Status;
         engine.SstvStatusChanged += Status;
-        engine.TextDecoded += value => events.Enqueue(() => textFormatter.Append(value, pendingText));
-        engine.AutoModeDetected += result => events.Enqueue(() =>
+        engine.TextDecoded += value => Report(() => textFormatter.Append(value, pendingText));
+        engine.AutoModeDetected += result => Report(() =>
         {
             spectrum.MarkTones(result.PrimaryFrequency, result.SecondaryFrequency);
             mode.Text = $"{result.Mode}  ·  {result.Confidence} %  ·  {result.Summary}";
@@ -132,28 +167,43 @@ internal sealed class DigitalPage : Panel
         engine.FaxImageStarted += width =>
         {
             faxRow = 0;
-            events.Enqueue(() => StartImage(width, 0, "Wetterfax"));
+            Report(() => StartImage(width, 0, L.T("Wetterfax")));
         };
         engine.FaxLineReady += data =>
         {
             int row = faxRow++;
-            events.Enqueue(() => AddImageLine(row, data));
+            Report(() => AddImageLine(row, data));
         };
         engine.SstvImageStarted += (format, width, height) =>
-            events.Enqueue(() => StartImage(width, height, format));
-        engine.SstvLineReady += (row, data) => events.Enqueue(() => AddImageLine(row, data));
+            Report(() => StartImage(width, height, format));
+        engine.SstvLineReady += (row, data) => Report(() => AddImageLine(row, data));
 
         int frames = 0;
         engine.SpectrumReady += (bins, rms) =>
         {
-            if (Interlocked.Increment(ref frames) % 4 == 0)
-                events.Enqueue(() => spectrum.UpdateData(bins, rms));
+            if (++frames % 4 == 0) Report(() => spectrum.UpdateData(bins, rms));
         };
+        return engine;
+    }
 
-        using var audio = new DigitalAudioInput();
-        audio.Start(device.Id);
-        Status($"Audioempfang aktiv  ·  {device.Name}");
-        audio.Read(running.Stop.Token, engine.Process);
+    private void OnRadioStatus(RadioStatus state)
+    {
+        spectrum.SetRadio(state);
+        if (!state.Valid) return;
+        var current = (state.FrequencyHz, state.Mode);
+        bool changed = lastTuning is { } previous && previous != current;
+        lastTuning = current;
+        if (changed) ResetRecognition();
+    }
+
+    private void ResetRecognition()
+    {
+        if (capture is not { } running || running.Stop.IsCancellationRequested) return;
+        running.Reset();
+        spectrum.Reset();
+        if (text.TextLength > 0) text.AppendText(Environment.NewLine);
+        textFormatter.Reset();
+        mode.Text = L.T("Automatische Betriebsart") + "  ·  " + L.T("Suche läuft");
     }
 
     private void ReadResults()
@@ -177,7 +227,7 @@ internal sealed class DigitalPage : Panel
             try
             {
                 running.Work.GetAwaiter().GetResult();
-                status.Text = "Empfang gestoppt.";
+                status.Text = L.T("Empfang gestoppt.");
             }
             catch (Exception ex)
             {
@@ -238,10 +288,10 @@ internal sealed class DigitalPage : Panel
     {
         if (image.Image is not Bitmap bitmap || imageRows == 0) return;
         using var snapshot = bitmap.Clone(new Rectangle(0, 0, bitmap.Width, fax ? imageRows : bitmap.Height), bitmap.PixelFormat);
-        using var dialog = new SaveFileDialog { Filter = "PNG-Bild|*.png", FileName = $"{(fax ? "fax" : "sstv")}-{DateTime.Now:yyyyMMdd-HHmmss}.png" };
+        using var dialog = new SaveFileDialog { Filter = L.T("PNG-Bild|*.png"), FileName = $"{(fax ? "fax" : "sstv")}-{DateTime.Now:yyyyMMdd-HHmmss}.png" };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try { snapshot.Save(dialog.FileName, ImageFormat.Png); }
-        catch (Exception ex) { status.Text = "Bild konnte nicht gespeichert werden. " + ex.Message; }
+        catch (Exception ex) { status.Text = L.T("Bild konnte nicht gespeichert werden.") + " " + ex.Message; }
     }
 
     private void ReplaceImage(Bitmap? replacement)
@@ -257,7 +307,8 @@ internal sealed class DigitalPage : Panel
         bool idle = capture is null;
         devices.Enabled = refresh.Enabled = idle;
         listen.Enabled = idle ? devices.SelectedItem is not null : !capture!.Stop.IsCancellationRequested;
-        listen.Text = idle ? "Empfang starten" : "Empfang stoppen";
+        reset.Enabled = !idle && listen.Enabled;
+        listen.Text = idle ? L.T("Empfang starten") : L.T("Empfang stoppen");
     }
 
     public void ApplyTheme()
@@ -270,6 +321,7 @@ internal sealed class DigitalPage : Panel
         text.ForeColor = theme.Text;
         devices.BackColor = theme.Surface2;
         devices.ForeColor = theme.Text;
+        Theme.ApplyScrollbars(devices, theme.IsDark);
         Theme.ApplyScrollbars(text, theme.IsDark);
     }
 
@@ -277,17 +329,24 @@ internal sealed class DigitalPage : Panel
     {
         if (disposing)
         {
-            if (rig is not null) rig.StatusChanged -= spectrum.SetRadio;
+            if (rig is not null) rig.StatusChanged -= OnRadioStatus;
             timer.Dispose();
             if (capture is { } running)
             {
-                running.Stop.Cancel();
-                _ = running.Work.ContinueWith(task =>
-                {
-                    _ = task.Exception;
-                    running.Stop.Dispose();
-                }, TaskScheduler.Default);
                 capture = null;
+                running.Stop.Cancel();
+                try { running.Work.Wait(500); }
+                catch (AggregateException) { }
+
+                if (running.Work.IsCompleted) running.Stop.Dispose();
+                else
+                {
+                    _ = running.Work.ContinueWith(task =>
+                    {
+                        _ = task.Exception;
+                        running.Stop.Dispose();
+                    }, TaskScheduler.Default);
+                }
             }
             ReplaceImage(null);
         }
@@ -299,6 +358,10 @@ internal sealed class DigitalPage : Panel
         public readonly CancellationTokenSource Stop = new();
         public readonly ConcurrentQueue<Action> Results = new();
         public Task Work = Task.CompletedTask;
+        private int generation;
+
+        public int Generation => Volatile.Read(ref generation);
+        public void Reset() => Interlocked.Increment(ref generation);
     }
 }
 

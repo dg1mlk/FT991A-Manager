@@ -105,20 +105,20 @@ namespace Ft991aBackup
 
         // oben
         private readonly Panel top = new Panel { Dock = DockStyle.Top, Height = 44 };
-        public readonly ModernButton BtnLive = new ModernButton("▶  Live starten", ButtonKind.Primary);
-        private readonly Label lblState = new Label { AutoSize = true, Text = "Live-Betrieb pausiert – der COM-Port ist frei." };
+        public readonly ModernButton BtnLive = new ModernButton(L.T("▶  Live starten"), ButtonKind.Primary);
+        private readonly Label lblState = new Label { AutoSize = true, Text = L.T("Live-Betrieb pausiert – der COM-Port ist frei.") };
         private readonly TextBox txtSearch = new TextBox { Width = 200, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 10f) };
-        private readonly Label lblSearch = new Label { AutoSize = true, Text = "Funktion suchen" };
+        private readonly Label lblSearch = new Label { AutoSize = true, Text = L.T("Funktion suchen") };
 
         // links: Speicher
         private readonly Panel left = new Panel { Dock = DockStyle.Left, Width = 330, Padding = new Padding(10) };
-        private readonly Label lblMem = new Label { Text = "Speicher", Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI Semibold", 11f) };
+        private readonly Label lblMem = new Label { Text = L.T("Speicher"), Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI Semibold", 11f) };
         private readonly FlowLayoutPanel bandBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, WrapContents = false };
         private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 28, BorderStyle = BorderStyle.None, IntegralHeight = false };
         private readonly FlowLayoutPanel memButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 42, WrapContents = false, Padding = new Padding(0, 8, 0, 0) };
-        private readonly ModernButton btnUp = new ModernButton("▲  Kanal");
-        private readonly ModernButton btnDown = new ModernButton("▼  Kanal");
-        private readonly Label lblMemHint = new Label { Dock = DockStyle.Bottom, Height = 34, Text = "Klick = Kanal am Gerät aufrufen", TextAlign = ContentAlignment.MiddleLeft };
+        private readonly ModernButton btnUp = new ModernButton(L.T("▲  Kanal"));
+        private readonly ModernButton btnDown = new ModernButton(L.T("▼  Kanal"));
+        private readonly Label lblMemHint = new Label { Dock = DockStyle.Bottom, Height = 34, Text = L.T("Klick = Kanal am Gerät aufrufen"), TextAlign = ContentAlignment.MiddleLeft };
         private readonly Panel leftCard = new Panel { Dock = DockStyle.Left, Width = 362, Padding = new Padding(1) };
         private readonly Panel gap = new Panel { Dock = DockStyle.Left, Width = 12 };
 
@@ -155,7 +155,7 @@ namespace Ft991aBackup
             // links
             foreach (var b in new[] { "Alle", "KW", "2 m", "70 cm" })
             {
-                var btn = new ModernButton(b, ButtonKind.Tab) { Height = 30, Checked = b == "Alle", Margin = new Padding(0, 0, 2, 0) };
+                var btn = new ModernButton(L.T(b), ButtonKind.Tab) { Height = 30, Checked = b == "Alle", Margin = new Padding(0, 0, 2, 0) };
                 string band = b;
                 btn.Click += (s, e) =>
                 {
@@ -171,10 +171,10 @@ namespace Ft991aBackup
                 int i = list.IndexFromPoint(e.Location);
                 if (i < 0) return;
                 var m = (MemItem)list.Items[i];
-                Send("MC" + m.Channel.ToString("000") + ";", "Kanal " + m.Label + " aufrufen" + (string.IsNullOrEmpty(m.Name) ? "" : " (" + m.Name + ")"));
+                Send("MC" + m.Channel.ToString("000") + ";", L.F("Kanal {0} aufrufen", m.Label) + (string.IsNullOrEmpty(m.Name) ? "" : " (" + m.Name + ")"));
             };
-            btnUp.Click += (s, e) => Send("CH0;", "Kanal ▲");
-            btnDown.Click += (s, e) => Send("CH1;", "Kanal ▼");
+            btnUp.Click += (s, e) => Send("CH0;", L.T("Kanal ▲"));
+            btnDown.Click += (s, e) => Send("CH1;", L.T("Kanal ▼"));
             memButtons.Controls.Add(btnUp);
             memButtons.Controls.Add(btnDown);
             left.Controls.Add(list);
@@ -192,7 +192,7 @@ namespace Ft991aBackup
             {
                 var card = new Panel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(10, 6, 10, 8), Margin = new Padding(0, 0, 10, 10) };
                 var inner = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
-                var head = new Label { Text = g, AutoSize = true, Font = new Font("Segoe UI Semibold", 9f), Margin = new Padding(0, 2, 0, 6) };
+                var head = new Label { Text = L.T(g), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f), Margin = new Padding(0, 2, 0, 6) };
                 heads.Add(head);
                 inner.Controls.Add(head);
                 foreach (var f in LiveFuncs.All.Where(x => x.Group == g)) inner.Controls.Add(MakeRow(f));
@@ -230,7 +230,7 @@ namespace Ft991aBackup
             var r = new Row { Func = f };
             r.Panel = new Panel { Height = 32, Width = 260, Margin = new Padding(0) };
             r.Name = new Label { Text = f.Label, AutoSize = false, Location = new Point(0, 0), Size = new Size(f.Kind == LiveKind.Level ? 88 : 120, 32), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Font = new Font("Segoe UI Semibold", 9f) };
-            tip.SetToolTip(r.Name, f.Hint + (f.ReadCmd != null ? "   (CAT " + f.ReadCmd + ")" : ""));
+            tip.SetToolTip(r.Name, f.Hint + (f.ReadCmd != null ? L.T("   (CAT ") + f.ReadCmd + ")" : ""));
             r.Panel.Controls.Add(r.Name);
             if (f.Kind == LiveKind.Choice)
             {
@@ -256,7 +256,7 @@ namespace Ft991aBackup
             }
             else
             {
-                r.Value = new Label { AutoSize = false, Width = 140, Height = 32, TextAlign = ContentAlignment.MiddleRight, Text = "🔒 gesperrt", Anchor = AnchorStyles.Top | AnchorStyles.Right };
+                r.Value = new Label { AutoSize = false, Width = 140, Height = 32, TextAlign = ContentAlignment.MiddleRight, Text = L.T("🔒 gesperrt"), Anchor = AnchorStyles.Top | AnchorStyles.Right };
                 r.Panel.Controls.Add(r.Value);
                 r.Panel.Resize += (s, e) => r.Value.Left = r.Panel.Width - r.Value.Width;
             }
@@ -267,7 +267,7 @@ namespace Ft991aBackup
                     if (e.Button != MouseButtons.Right) return;
                     rowMenu.Items.Clear();
                     bool isFav = Favorites.Contains(f.Key);
-                    rowMenu.Items.Add(isFav ? "☆  Aus den Favoriten entfernen" : "★  Als Favorit oben anzeigen", null, (s2, e2) => ToggleFavorite(f.Key));
+                    rowMenu.Items.Add(isFav ? L.T("☆  Aus den Favoriten entfernen") : L.T("★  Als Favorit oben anzeigen"), null, (s2, e2) => ToggleFavorite(f.Key));
                     foreach (ToolStripItem i in rowMenu.Items) i.ForeColor = Theme.Current.Text;
                     rowMenu.BackColor = Theme.Current.Surface;
                     rowMenu.Show((Control)s, e.Location);
@@ -305,7 +305,7 @@ namespace Ft991aBackup
         {
             if (Controller == null || !liveOn)
             {
-                Notify("Live-Betrieb ist pausiert – zuerst „Live starten“.");
+                Notify(L.T("Live-Betrieb ist pausiert – zuerst „Live starten“."));
                 ShowValue(f.Key, values.ContainsKey(f.Key) ? values[f.Key] : null);
                 return;
             }
@@ -314,7 +314,7 @@ namespace Ft991aBackup
 
         private void Send(string cmd, string text)
         {
-            if (Controller == null || !liveOn) { Notify("Live-Betrieb ist pausiert – zuerst „Live starten“."); return; }
+            if (Controller == null || !liveOn) { Notify(L.T("Live-Betrieb ist pausiert – zuerst „Live starten“.")); return; }
             Controller.Enqueue(cmd, text);
         }
 
@@ -370,7 +370,7 @@ namespace Ft991aBackup
                 tl.Value = new Label { Text = f.Display(values.ContainsKey(key) ? values[key] : null), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Bahnschrift SemiBold", 13f) };
                 tl.Panel.Controls.Add(tl.Value);
                 tl.Panel.Controls.Add(tl.Caption);
-                tip.SetToolTip(tl.Value, f.Kind == LiveKind.Level ? "Mausrad: Wert ändern   ·   Rechtsklick: Favorit entfernen" : "Klick: umschalten   ·   Rechtsklick: Favorit entfernen");
+                tip.SetToolTip(tl.Value, f.Kind == LiveKind.Level ? L.T("Mausrad: Wert ändern   ·   Rechtsklick: Favorit entfernen") : L.T("Klick: umschalten   ·   Rechtsklick: Favorit entfernen"));
                 EventHandler click = (s, e) => { if (f.Kind == LiveKind.Choice) ChoiceClicked(f, tl.Panel); };
                 MouseEventHandler up = (s, e) => { if (e.Button == MouseButtons.Right) ToggleFavorite(f.Key); };
                 MouseEventHandler wheel = (s, e) =>
@@ -389,7 +389,7 @@ namespace Ft991aBackup
                 tiles.Add(tl);
                 favBar.Controls.Add(tl.Panel);
             }
-            var hint = new Label { AutoSize = true, Margin = new Padding(4, 22, 0, 0), Text = "★ Rechtsklick = Favorit" };
+            var hint = new Label { AutoSize = true, Margin = new Padding(4, 22, 0, 0), Text = L.T("★ Rechtsklick = Favorit") };
             hint.ForeColor = Theme.Current.Muted;
             favBar.Controls.Add(hint);
             ApplyTheme();
@@ -409,7 +409,7 @@ namespace Ft991aBackup
             list.Items.Clear();
             foreach (var m in memories.Where(m => bandFilter == "Alle" || m.Band == bandFilter)) list.Items.Add(m);
             list.EndUpdate();
-            lblMemHint.Text = memories.Count == 0 ? "Noch keine Kanäle – „Aus Gerät lesen“ oder eine Sicherung öffnen." : "Klick = Kanal am Gerät aufrufen   ·   " + list.Items.Count + " Kanäle";
+            lblMemHint.Text = memories.Count == 0 ? L.T("Noch keine Kanäle – „Aus Gerät lesen“ oder eine Sicherung öffnen.") : L.T("Klick = Kanal am Gerät aufrufen") + "   ·   " + L.F("{0} Kanäle", list.Items.Count);
         }
 
         private void DrawMemItem(object sender, DrawItemEventArgs e)
@@ -447,10 +447,10 @@ namespace Ft991aBackup
         public void SetLive(bool on, string text)
         {
             liveOn = on;
-            BtnLive.Text = on ? "⏸  Live pausieren" : "▶  Live starten";
+            BtnLive.Text = on ? L.T("⏸  Live pausieren") : L.T("▶  Live starten");
             BtnLive.Kind = on ? ButtonKind.Normal : ButtonKind.Primary;
             BtnLive.Invalidate();
-            lblState.Text = text ?? (on ? "● Live – Werte werden laufend vom Gerät gelesen" : "Live-Betrieb pausiert – der COM-Port ist frei.");
+            lblState.Text = text ?? (on ? L.T("● Live – Werte werden laufend vom Gerät gelesen") : L.T("Live-Betrieb pausiert – der COM-Port ist frei."));
             lblState.ForeColor = on ? Theme.Current.Success : Theme.Current.Muted;
             if (!on)
             {

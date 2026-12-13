@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -27,7 +27,7 @@ internal sealed class DigitalSpectrum : Control
         DoubleBuffered = true;
         Dock = DockStyle.Top;
         Height = 162;
-        AccessibleName = "Audio-Spektrum und Wasserfall";
+        AccessibleName = L.T("Audio-Spektrum und Wasserfall");
         BackColor = Color.FromArgb(10, 18, 28);
         ForeColor = Color.FromArgb(90, 211, 250);
         Reset();

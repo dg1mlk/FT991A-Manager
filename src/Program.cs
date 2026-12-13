@@ -7,9 +7,12 @@ namespace Ft991aBackup
 {
     internal static class Program
     {
+        private const string UnknownText = "gibt es nicht"; // Selbsttest: ohne Übersetzung bleibt der deutsche Text
+
         [STAThread]
         private static int Main(string[] args)
         {
+            L.Init();
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest();
             if (args.Length > 3 && args[0] == "--readtest")
             {
@@ -141,6 +144,18 @@ namespace Ft991aBackup
                 ok &= st.Valid && st.Channel == "002" && st.FrequencyHz == 439100000;
                 Console.WriteLine("Live-Funktionen geprüft: " + LiveFuncs.All.Count(x => x.Kind != LiveKind.Fixed) + ", Kanalwahl " + st.Channel + " " + st.FrequencyHz);
             }
+
+            // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
+            string lang = L.Code;
+            bool langOk = L.All.Count > 200;
+            L.Set("en"); langOk &= L.T("Speichern") == "Save" && L.F("{0} Kanäle", 3) == "3 channels" && L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten.").Contains("\n");
+            L.Set("fr"); langOk &= L.T("Speichern") == "Enregistrer";
+            L.Set("es"); langOk &= L.T("Speichern") == "Guardar";
+            L.Set("it"); langOk &= L.T("Speichern") == "Salva" && L.T(UnknownText) == UnknownText;
+            L.Set("de"); langOk &= L.T("Speichern") == "Speichern";
+            L.Set(lang);
+            Console.WriteLine("Sprachen: " + L.All.Count + " Texte, " + (langOk ? "OK" : "FEHLER"));
+            ok &= langOk;
 
             // DX-Cluster (Parser, Bandplan, Gerätesteuerung, Anmeldung) und digitale Decoder (synthetische Signale)
             ok &= DxSelfTest.Run(Console.Out);

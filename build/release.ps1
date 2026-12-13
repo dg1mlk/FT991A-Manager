@@ -22,6 +22,10 @@ if (-not (Test-Path $dotnet)) { throw '.NET 10 SDK nicht gefunden – winget ins
 New-Item -ItemType Directory -Force dist | Out-Null
 foreach ($d in 'bin\app', 'bin\test') { if (Test-Path $d) { Remove-Item $d -Recurse -Force } }
 
+# 0. Übersetzungen vollständig?
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-lang.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Übersetzungen unvollständig (src\Lang\strings.txt).' }
+
 # 1. Selbsttest (Konsolen-Variante, damit die Ausgabe lesbar ist)
 & $dotnet build FT991A-Manager.csproj -c Release -p:OutputType=Exe -o bin\test --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Build (Test) fehlgeschlagen.' }

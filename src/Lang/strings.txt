@@ -1,0 +1,354 @@
+# Übersetzungen der Oberfläche: Deutsch ¦ English ¦ Français ¦ Español ¦ Italiano
+# Schlüssel = deutscher Text genau wie im Quelltext (inkl. Leerzeichen am Anfang/Ende, \n, \", \\). {0}, {1} … = Platzhalter.
+# Fehlt eine Zeile oder Spalte, erscheint der deutsche Text.
+#
+# ---------- Hauptfenster
+FT-991A Backup & Editor¦FT-991A Backup & Editor¦FT-991A Sauvegarde & Éditeur¦FT-991A Copia y Editor¦FT-991A Backup & Editor
+⚙  Verbindung¦⚙  Connection¦⚙  Connexion¦⚙  Conexión¦⚙  Connessione
+ⓘ  Info¦ⓘ  About¦ⓘ  Infos¦ⓘ  Info¦ⓘ  Info
+⬆  Update¦⬆  Update¦⬆  Mise à jour¦⬆  Actualizar¦⬆  Aggiorna
+⬆  Update ¦⬆  Update ¦⬆  Mise à jour ¦⬆  Actualizar ¦⬆  Aggiorna
+Öffnen …¦Open …¦Ouvrir …¦Abrir …¦Apri …
+Speichern¦Save¦Enregistrer¦Guardar¦Salva
+Speichern unter …¦Save as …¦Enreg. sous …¦Guardar como …¦Salva con nome …
+⬇  Aus Gerät lesen¦⬇  Read from radio¦⬇  Lire la radio¦⬇  Leer de la radio¦⬇  Leggi dalla radio
+⬆  Ins Gerät schreiben¦⬆  Write to radio¦⬆  Écrire dans la radio¦⬆  Escribir en radio¦⬆  Scrivi nella radio
+CSV-Export …¦CSV export …¦Export CSV …¦Exportar CSV …¦Esporta CSV …
+✕  Abbrechen¦✕  Cancel¦✕  Annuler¦✕  Cancelar¦✕  Annulla
+Abbrechen¦Cancel¦Annuler¦Cancelar¦Annulla
+Verbindung prüfen¦Test connection¦Tester la connexion¦Probar conexión¦Verifica connessione
+○  nicht geprüft¦○  not tested¦○  non testé¦○  sin probar¦○  non verificato
+Stoppbits¦Stop bits¦Bits d'arrêt¦Bits de parada¦Bit di stop
+Live-Betrieb¦Live operation¦Trafic en direct¦Operación en vivo¦Uso in diretta
+Speicherkanäle¦Memory channels¦Canaux mémoire¦Canales de memoria¦Canali di memoria
+Speicherkanäle  ¦Memory channels  ¦Canaux mémoire  ¦Canales de memoria  ¦Canali di memoria
+Menü-Einstellungen¦Menu settings¦Réglages du menu¦Ajustes del menú¦Impostazioni menu
+Menü-Einstellungen  ¦Menu settings  ¦Réglages du menu  ¦Ajustes del menú  ¦Impostazioni menu
+Nur belegte Kanäle¦Used channels only¦Canaux occupés seulement¦Solo canales ocupados¦Solo canali occupati
+Nur geänderte¦Changed only¦Modifiés seulement¦Solo modificados¦Solo modificati
+PROTOKOLL¦LOG¦JOURNAL¦REGISTRO¦REGISTRO
+Suchen¦Search¦Rechercher¦Buscar¦Cerca
+Sprache¦Language¦Langue¦Idioma¦Lingua
+Die Sprache wird nach einem Neustart des Programms übernommen. Jetzt neu starten?¦The language will change after restarting the program. Restart now?¦La langue sera appliquée après le redémarrage du programme. Redémarrer maintenant ?¦El idioma se aplicará tras reiniciar el programa. ¿Reiniciar ahora?¦La lingua verrà applicata dopo il riavvio del programma. Riavviare ora?
+Willkommen! Daten mit „Aus Gerät lesen“ holen oder eine Sicherung öffnen.¦Welcome! Use “Read from radio” or open a backup file.¦Bienvenue ! Utilisez « Lire la radio » ou ouvrez une sauvegarde.¦¡Bienvenido! Use «Leer de la radio» o abra una copia de seguridad.¦Benvenuto! Usa «Leggi dalla radio» oppure apri un backup.
+Neue Version {0} verfügbar – Knopf „Update“ oben rechts.¦New version {0} available – “Update” button at the top right.¦Nouvelle version {0} disponible – bouton « Mise à jour » en haut à droite.¦Nueva versión {0} disponible – botón «Actualizar» arriba a la derecha.¦Nuova versione {0} disponibile – pulsante «Aggiorna» in alto a destra.
+Bitte warten, bis der laufende Vorgang beendet ist (oder Abbrechen).¦Please wait until the current operation has finished (or cancel it).¦Veuillez attendre la fin de l'opération en cours (ou annuler).¦Espere a que termine la operación en curso (o cancele).¦Attendere il termine dell'operazione in corso (o annullare).
+Keine Daten geladen – „Aus Gerät lesen“ oder „Öffnen“¦No data loaded – “Read from radio” or “Open”¦Aucune donnée – « Lire la radio » ou « Ouvrir »¦Sin datos – «Leer de la radio» o «Abrir»¦Nessun dato – «Leggi dalla radio» o «Apri»
+aus dem Gerät gelesen (noch nicht gespeichert)¦read from radio (not saved yet)¦lu depuis la radio (pas encore enregistré)¦leído de la radio (aún sin guardar)¦letto dalla radio (non ancora salvato)
+neu¦new¦nouveau¦nuevo¦nuovo
+{0} belegte Kanäle¦{0} used channels¦{0} canaux occupés¦{0} canales ocupados¦{0} canali occupati
+{0} Menüpunkte¦{0} menu items¦{0} éléments de menu¦{0} opciones de menú¦{0} voci di menu
+● Geändert: {0} Kanäle, {1} Menüpunkte¦● Changed: {0} channels, {1} menu items¦● Modifié : {0} canaux, {1} éléments de menu¦● Modificado: {0} canales, {1} opciones de menú¦● Modificati: {0} canali, {1} voci di menu
+Es gibt ungespeicherte Änderungen. Jetzt speichern?¦There are unsaved changes. Save now?¦Il y a des modifications non enregistrées. Enregistrer maintenant ?¦Hay cambios sin guardar. ¿Guardar ahora?¦Ci sono modifiche non salvate. Salvare ora?
+Ungespeicherte Änderungen¦Unsaved changes¦Modifications non enregistrées¦Cambios sin guardar¦Modifiche non salvate
+FT-991A-Sicherung (*.json)|*.json¦FT-991A backup (*.json)|*.json¦Sauvegarde FT-991A (*.json)|*.json¦Copia FT-991A (*.json)|*.json¦Backup FT-991A (*.json)|*.json
+CSV für Excel (*.csv)|*.csv¦CSV for Excel (*.csv)|*.csv¦CSV pour Excel (*.csv)|*.csv¦CSV para Excel (*.csv)|*.csv¦CSV per Excel (*.csv)|*.csv
+Geöffnet: {0} ({1} Menüpunkte, {2} Kanäle)¦Opened: {0} ({1} menu items, {2} channels)¦Ouvert : {0} ({1} éléments de menu, {2} canaux)¦Abierto: {0} ({1} opciones de menú, {2} canales)¦Aperto: {0} ({1} voci di menu, {2} canali)
+Datei kann nicht geöffnet werden¦Cannot open file¦Impossible d'ouvrir le fichier¦No se puede abrir el archivo¦Impossibile aprire il file
+Fehler beim Speichern¦Error while saving¦Erreur lors de l'enregistrement¦Error al guardar¦Errore durante il salvataggio
+Gespeichert: ¦Saved: ¦Enregistré : ¦Guardado: ¦Salvato:
+Kanalliste exportiert: ¦Channel list exported: ¦Liste des canaux exportée : ¦Lista de canales exportada: ¦Elenco canali esportato:
+Speichern nicht möglich¦Cannot save¦Enregistrement impossible¦No se puede guardar¦Impossibile salvare
+Schreiben nicht möglich¦Cannot write¦Écriture impossible¦No se puede escribir¦Impossibile scrivere
+Bitte zuerst die rot markierten Einträge korrigieren:\n\n¦Please correct the entries marked in red first:\n\n¦Veuillez d'abord corriger les entrées marquées en rouge :\n\n¦Corrija primero las entradas marcadas en rojo:\n\n¦Correggere prima le voci segnate in rosso:\n\n
+Aus Gerät lesen¦Read from radio¦Lire la radio¦Leer de la radio¦Leggi dalla radio
+Ins Gerät schreiben¦Write to radio¦Écrire dans la radio¦Escribir en la radio¦Scrivi nella radio
+Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten.¦What should be read from the FT-991A?\nDuration: about 1–2 minutes.¦Que faut-il lire dans le FT-991A ?\nDurée : environ 1 à 2 minutes.¦¿Qué se debe leer del FT-991A?\nDuración: unos 1–2 minutos.¦Cosa leggere dall'FT-991A?\nDurata: circa 1–2 minuti.
+Was soll in den FT-991A geschrieben werden?\n\nVorher wird der aktuelle Gerätezustand automatisch gesichert (Dokumente\\FT991A-Backup\\Automatisch). Geschrieben werden nur Werte, die sich im Gerät unterscheiden.¦What should be written to the FT-991A?\n\nThe current radio state is backed up automatically first (Documents\\FT991A-Backup\\Automatisch). Only values that differ in the radio are written.¦Que faut-il écrire dans le FT-991A ?\n\nL'état actuel de la radio est d'abord sauvegardé automatiquement (Documents\\FT991A-Backup\\Automatisch). Seules les valeurs différentes sont écrites.¦¿Qué se debe escribir en el FT-991A?\n\nAntes se guarda automáticamente el estado actual de la radio (Documentos\\FT991A-Backup\\Automatisch). Solo se escriben los valores que difieren.¦Cosa scrivere nell'FT-991A?\n\nPrima viene salvato automaticamente lo stato attuale della radio (Documenti\\FT991A-Backup\\Automatisch). Vengono scritti solo i valori diversi.
+Lesen¦Read¦Lire¦Leer¦Leggi
+Schreiben¦Write¦Écrire¦Escribir¦Scrivi
+Verbindungsprüfung¦Connection test¦Test de connexion¦Prueba de conexión¦Verifica connessione
+{0} abgeschlossen.¦{0} finished.¦{0} terminé.¦{0} finalizado.¦{0} completato.
+Es sind keine Daten geladen.¦No data loaded.¦Aucune donnée chargée.¦No hay datos cargados.¦Nessun dato caricato.
+Daten aus dem Gerät übernommen. Mit „Speichern“ als Datei sichern.¦Data read from the radio. Use “Save” to store it as a file.¦Données lues depuis la radio. « Enregistrer » pour les sauvegarder dans un fichier.¦Datos leídos de la radio. Use «Guardar» para guardarlos en un archivo.¦Dati letti dalla radio. Usa «Salva» per salvarli in un file.
+Hinweis: {0} geleerte Kanäle können über CAT nicht gelöscht werden – bitte am Gerät löschen.¦Note: {0} cleared channels cannot be deleted via CAT – please delete them on the radio.¦Remarque : {0} canaux vidés ne peuvent pas être effacés via CAT – effacez-les sur la radio.¦Nota: {0} canales vaciados no se pueden borrar por CAT – bórrelos en la radio.¦Nota: {0} canali svuotati non si possono cancellare via CAT – cancellarli sulla radio.
+Das verbundene Gerät meldet ID {0} (FT-991A = 0670). Trotzdem schreiben?¦The connected radio reports ID {0} (FT-991A = 0670). Write anyway?¦La radio connectée indique l'ID {0} (FT-991A = 0670). Écrire quand même ?¦La radio conectada indica ID {0} (FT-991A = 0670). ¿Escribir de todos modos?¦La radio collegata riporta ID {0} (FT-991A = 0670). Scrivere comunque?
+Anderes Gerät¦Different radio¦Autre appareil¦Otro equipo¦Altro apparato
+Abgebrochen.¦Cancelled.¦Annulé.¦Cancelado.¦Annullato.
+Abbruch angefordert …¦Cancel requested …¦Annulation demandée …¦Cancelación solicitada …¦Annullamento richiesto …
+Sichere aktuellen Gerätezustand vorab …¦Backing up current radio state first …¦Sauvegarde préalable de l'état de la radio …¦Guardando antes el estado actual de la radio …¦Salvataggio preventivo dello stato della radio …
+Vorab-Sicherung gespeichert: ¦Pre-write backup saved: ¦Sauvegarde préalable enregistrée : ¦Copia previa guardada: ¦Backup preventivo salvato:
+Menüs: {0} geschrieben, {1} unverändert, {2} übersprungen, {3} Fehler¦Menus: {0} written, {1} unchanged, {2} skipped, {3} errors¦Menus : {0} écrits, {1} inchangés, {2} ignorés, {3} erreurs¦Menús: {0} escritos, {1} sin cambios, {2} omitidos, {3} errores¦Menu: {0} scritti, {1} invariati, {2} saltati, {3} errori
+Kanäle: {0} geschrieben, {1} unverändert, {2} Fehler¦Channels: {0} written, {1} unchanged, {2} errors¦Canaux : {0} écrits, {1} inchangés, {2} erreurs¦Canales: {0} escritos, {1} sin cambios, {2} errores¦Canali: {0} scritti, {1} invariati, {2} errori
+Tipp: Funkgerät einmal aus- und einschalten, damit alles sicher übernommen ist.¦Tip: switch the radio off and on once so that everything is applied reliably.¦Conseil : éteignez puis rallumez la radio pour que tout soit bien pris en compte.¦Consejo: apague y encienda la radio una vez para que todo se aplique correctamente.¦Suggerimento: spegnere e riaccendere la radio perché tutto venga applicato.
+Keine Antwort mit ¦No response at ¦Pas de réponse à ¦Sin respuesta a ¦Nessuna risposta a
+ Baud – probiere andere Baudraten …¦ baud – trying other baud rates …¦ bauds – essai d'autres vitesses …¦ baudios – probando otras velocidades …¦ baud – provo altre velocità …
+Das Funkgerät antwortet auf {0} mit keiner Baudrate. Ist es eingeschaltet und per USB verbunden?¦The radio does not respond on {0} at any baud rate. Is it switched on and connected via USB?¦La radio ne répond sur {0} à aucune vitesse. Est-elle allumée et reliée en USB ?¦La radio no responde en {0} a ninguna velocidad. ¿Está encendida y conectada por USB?¦La radio non risponde su {0} a nessuna velocità. È accesa e collegata via USB?
+Lade Update {0} herunter …¦Downloading update {0} …¦Téléchargement de la mise à jour {0} …¦Descargando actualización {0} …¦Download aggiornamento {0} …
+Setup gestartet – das Programm wird beendet und danach neu gestartet.¦Setup started – the program will close and restart afterwards.¦Installation lancée – le programme va se fermer puis redémarrer.¦Instalación iniciada – el programa se cerrará y se reiniciará después.¦Installazione avviata – il programma si chiude e poi si riavvia.
+Update fehlgeschlagen: ¦Update failed: ¦Échec de la mise à jour : ¦Error en la actualización: ¦Aggiornamento non riuscito:
+Live-Betrieb: kein COM-Port gefunden – ist der FT-991A per USB angeschlossen und eingeschaltet?¦Live operation: no COM port found – is the FT-991A connected via USB and switched on?¦Trafic en direct : aucun port COM trouvé – le FT-991A est-il relié en USB et allumé ?¦Operación en vivo: no se encontró puerto COM – ¿está el FT-991A conectado por USB y encendido?¦Uso in diretta: nessuna porta COM trovata – l'FT-991A è collegato via USB e acceso?
+FT-991A live  ·  ¦FT-991A live  ·  ¦FT-991A en direct  ·  ¦FT-991A en vivo  ·  ¦FT-991A in diretta  ·
+Live-Betrieb: ¦Live operation: ¦Trafic en direct : ¦Operación en vivo: ¦Uso in diretta:
+Simulation live¦Simulation live¦Simulation en direct¦Simulación en vivo¦Simulazione in diretta
+ (Simulation)¦ (simulation)¦ (simulation)¦ (simulación)¦ (simulazione)
+Live-Betrieb pausiert – der COM-Port ist frei (z. B. für WSJT-X).¦Live operation paused – the COM port is free (e.g. for WSJT-X).¦Trafic en direct en pause – le port COM est libre (p. ex. pour WSJT-X).¦Operación en vivo en pausa – el puerto COM está libre (p. ej. para WSJT-X).¦Uso in diretta in pausa – la porta COM è libera (ad es. per WSJT-X).
+Verbindung zum FT-991A¦Connection to the FT-991A¦Connexion au FT-991A¦Conexión con el FT-991A¦Connessione all'FT-991A
+Der „Enhanced COM Port“ und die Baudrate werden automatisch erkannt. Hier nur eingreifen, wenn das nicht klappt.¦The “Enhanced COM Port” and the baud rate are detected automatically. Only change these if that fails.¦Le « Enhanced COM Port » et la vitesse sont détectés automatiquement. N'intervenez ici qu'en cas d'échec.¦El «Enhanced COM Port» y la velocidad se detectan automáticamente. Cambie esto solo si falla.¦La «Enhanced COM Port» e la velocità vengono rilevate automaticamente. Intervenire solo se non funziona.
+Schließen¦Close¦Fermer¦Cerrar¦Chiudi
+Kein COM-Port gefunden. Ist der FT-991A per USB angeschlossen und eingeschaltet? (Oder „Simulation“ einschalten.)¦No COM port found. Is the FT-991A connected via USB and switched on? (Or enable “Simulation”.)¦Aucun port COM trouvé. Le FT-991A est-il relié en USB et allumé ? (Ou activez « Simulation ».)¦No se encontró puerto COM. ¿Está el FT-991A conectado por USB y encendido? (O active «Simulation».)¦Nessuna porta COM trovata. L'FT-991A è collegato via USB e acceso? (Oppure attivare «Simulation».)
+{0} ist der „Standard COM Port“ (PTT/Tastung) – CAT läuft über den „Enhanced COM Port“.\nTrotzdem verwenden?¦{0} is the “Standard COM Port” (PTT/keying) – CAT runs via the “Enhanced COM Port”.\nUse it anyway?¦{0} est le « Standard COM Port » (PTT/manipulation) – le CAT passe par le « Enhanced COM Port ».\nL'utiliser quand même ?¦{0} es el «Standard COM Port» (PTT/manipulación) – el CAT usa el «Enhanced COM Port».\n¿Usarlo de todos modos?¦{0} è la «Standard COM Port» (PTT/manipolazione) – il CAT usa la «Enhanced COM Port».\nUsarla comunque?
+Falscher Port?¦Wrong port?¦Mauvais port ?¦¿Puerto incorrecto?¦Porta sbagliata?
+ über ¦ via ¦ via ¦ por ¦ via
+ Baud¦ baud¦ bauds¦ baudios¦ baud
+ Bd¦ Bd¦ Bd¦ Bd¦ Bd
+Baudrate automatisch erkannt: {0} (entspricht Menü 031 CAT RATE).¦Baud rate detected automatically: {0} (corresponds to menu 031 CAT RATE).¦Vitesse détectée automatiquement : {0} (correspond au menu 031 CAT RATE).¦Velocidad detectada automáticamente: {0} (corresponde al menú 031 CAT RATE).¦Velocità rilevata automaticamente: {0} (corrisponde al menu 031 CAT RATE).
+FT-991A verbunden¦FT-991A connected¦FT-991A connecté¦FT-991A conectado¦FT-991A collegato
+Gerät-ID ¦Radio ID ¦ID appareil ¦ID del equipo ¦ID apparato
+FEHLER: ¦ERROR: ¦ERREUR : ¦ERROR: ¦ERRORE:
+FEHLER: {0} ist belegt – läuft noch ein anderes CAT-Programm (WSJT-X, Log, ADMS)?¦ERROR: {0} is in use – is another CAT program running (WSJT-X, logger, ADMS)?¦ERREUR : {0} est occupé – un autre programme CAT tourne-t-il (WSJT-X, carnet, ADMS) ?¦ERROR: {0} está ocupado – ¿hay otro programa CAT abierto (WSJT-X, log, ADMS)?¦ERRORE: {0} è occupata – è aperto un altro programma CAT (WSJT-X, log, ADMS)?
+ belegt¦ in use¦ occupé¦ ocupado¦ occupata
+keine Verbindung¦no connection¦pas de connexion¦sin conexión¦nessuna connessione
+kein COM-Port gefunden¦no COM port found¦aucun port COM trouvé¦no se encontró puerto COM¦nessuna porta COM trovata
+FT-991A CAT-Port automatisch erkannt: ¦FT-991A CAT port detected automatically: ¦Port CAT du FT-991A détecté automatiquement : ¦Puerto CAT del FT-991A detectado automáticamente: ¦Porta CAT dell'FT-991A rilevata automaticamente:
+Design „FT-991A“ – Display-Farbe ¦“FT-991A” design – display colour ¦Thème « FT-991A » – couleur d'affichage ¦Diseño «FT-991A» – color de pantalla ¦Tema «FT-991A» – colore display
+ (wie Menü 006 DISPLAY COLOR am Gerät).¦ (like menu 006 DISPLAY COLOR on the radio).¦ (comme le menu 006 DISPLAY COLOR de la radio).¦ (como el menú 006 DISPLAY COLOR de la radio).¦ (come il menu 006 DISPLAY COLOR della radio).
+#
+# ---------- Speicherkanäle / Menü
+KANAL¦CHANNEL¦CANAL¦CANAL¦CANALE
+FREQUENZ (MHz)¦FREQUENCY (MHz)¦FRÉQUENCE (MHz)¦FRECUENCIA (MHz)¦FREQUENZA (MHz)
+z. B. 145,500 oder 7.074¦e.g. 145.500 or 7,074¦p. ex. 145,500 ou 7.074¦p. ej. 145,500 o 7.074¦ad es. 145,500 o 7.074
+NAME (MAX. 12)¦NAME (MAX. 12)¦NOM (MAX. 12)¦NOMBRE (MÁX. 12)¦NOME (MAX 12)
+RELAIS-ABLAGE¦REPEATER SHIFT¦DÉCALAGE RELAIS¦DESPLAZAMIENTO REPETIDOR¦SHIFT PONTE
+TON-MODUS¦TONE MODE¦MODE TONALITÉ¦MODO TONO¦MODO TONO
+Kanal kopieren¦Copy channel¦Copier le canal¦Copiar canal¦Copia canale
+In markierte Kanäle einfügen¦Paste into selected channels¦Coller dans les canaux sélectionnés¦Pegar en los canales marcados¦Incolla nei canali selezionati
+Markierte Kanäle leeren¦Clear selected channels¦Vider les canaux sélectionnés¦Vaciar canales marcados¦Svuota canali selezionati
+Änderungen verwerfen¦Discard changes¦Annuler les modifications¦Descartar cambios¦Annulla modifiche
+NR.¦NO.¦N°¦N.º¦N.
+MENÜPUNKT¦MENU ITEM¦ÉLÉMENT DE MENU¦OPCIÓN DE MENÚ¦VOCE DI MENU
+WERT¦VALUE¦VALEUR¦VALOR¦VALORE
+BEDEUTUNG¦MEANING¦SIGNIFICATION¦SIGNIFICADO¦SIGNIFICATO
+URSPRÜNGLICH¦ORIGINAL¦D'ORIGINE¦ORIGINAL¦ORIGINALE
+WERTEBEREICH LAUT HANDBUCH¦RANGE ACCORDING TO MANUAL¦PLAGE SELON LE MANUEL¦RANGO SEGÚN EL MANUAL¦INTERVALLO SECONDO IL MANUALE
+Gelb = geändert   ·   Rot = ungültig   ·   Rechtsklick für Kopieren/Einfügen/Leeren   ·   CTCSS-Ton/DCS-Code nur am Gerät¦Yellow = changed   ·   Red = invalid   ·   Right-click to copy/paste/clear   ·   CTCSS tone/DCS code only on the radio¦Jaune = modifié   ·   Rouge = invalide   ·   Clic droit pour copier/coller/vider   ·   Tonalité CTCSS/code DCS uniquement sur la radio¦Amarillo = modificado   ·   Rojo = no válido   ·   Clic derecho para copiar/pegar/vaciar   ·   Tono CTCSS/código DCS solo en la radio¦Giallo = modificato   ·   Rosso = non valido   ·   Clic destro per copia/incolla/svuota   ·   Tono CTCSS/codice DCS solo sulla radio
+Werte im CAT-Format (Befehl EX)   ·   Länge bleibt gleich   ·   031–033 werden nie geschrieben¦Values in CAT format (EX command)   ·   length stays the same   ·   031–033 are never written¦Valeurs au format CAT (commande EX)   ·   la longueur ne change pas   ·   031–033 ne sont jamais écrits¦Valores en formato CAT (comando EX)   ·   la longitud no cambia   ·   031–033 nunca se escriben¦Valori in formato CAT (comando EX)   ·   la lunghezza resta uguale   ·   031–033 non vengono mai scritti
+  (nur lesen)¦  (read only)¦  (lecture seule)¦  (solo lectura)¦  (solo lettura)
+Frequenz nicht lesbar (Beispiel: 145,500)¦Frequency not readable (example: 145.500)¦Fréquence illisible (exemple : 145,500)¦Frecuencia no legible (ejemplo: 145,500)¦Frequenza non leggibile (esempio: 145,500)
+Clarifier: ganze Zahl in Hz¦Clarifier: whole number in Hz¦Clarifier : nombre entier en Hz¦Clarifier: número entero en Hz¦Clarifier: numero intero in Hz
+Der Wert muss {0} Zeichen lang sein (wie ursprünglich).¦The value must be {0} characters long (as originally).¦La valeur doit comporter {0} caractères (comme à l'origine).¦El valor debe tener {0} caracteres (como el original).¦Il valore deve essere lungo {0} caratteri (come l'originale).
+Nur Ziffern erlaubt.¦Digits only.¦Chiffres uniquement.¦Solo se permiten dígitos.¦Solo cifre.
+Das Zeichen ; ist nicht erlaubt.¦The character ; is not allowed.¦Le caractère ; n'est pas autorisé.¦El carácter ; no está permitido.¦Il carattere ; non è consentito.
+Menü ¦Menu ¦Menu ¦Menú ¦Menu
+Kanal ¦Channel ¦Canal ¦Canal ¦Canale
+Kanal ist leer – nichts kopiert.¦Channel is empty – nothing copied.¦Le canal est vide – rien n'a été copié.¦El canal está vacío – no se copió nada.¦Il canale è vuoto – nulla copiato.
+Kanal {0} kopiert.¦Channel {0} copied.¦Canal {0} copié.¦Canal {0} copiado.¦Canale {0} copiato.
+Zuerst einen belegten Kanal kopieren.¦Copy a used channel first.¦Copiez d'abord un canal occupé.¦Copie primero un canal ocupado.¦Copiare prima un canale occupato.
+Simplex¦Simplex¦Simplex¦Símplex¦Simplex
++ (plus)¦+ (plus)¦+ (plus)¦+ (más)¦+ (più)
+− (minus)¦− (minus)¦− (moins)¦− (menos)¦− (meno)
+Aus¦Off¦Arrêt¦Apagado¦Off
+CTCSS Enc (Ton)¦CTCSS Enc (tone)¦CTCSS Enc (tonalité)¦CTCSS Enc (tono)¦CTCSS Enc (tono)
+Kanalnummer ungültig¦Invalid channel number¦Numéro de canal invalide¦Número de canal no válido¦Numero di canale non valido
+Frequenz außerhalb 0,03–470 MHz¦Frequency outside 0.03–470 MHz¦Fréquence hors 0,03–470 MHz¦Frecuencia fuera de 0,03–470 MHz¦Frequenza fuori da 0,03–470 MHz
+Clarifier max. ±9999 Hz¦Clarifier max. ±9999 Hz¦Clarifier max. ±9999 Hz¦Clarifier máx. ±9999 Hz¦Clarifier max ±9999 Hz
+Name max. 12 Zeichen¦Name max. 12 characters¦Nom : 12 caractères max.¦Nombre: máx. 12 caracteres¦Nome: max 12 caratteri
+Name: nur einfache Zeichen (A–Z, 0–9, Satzzeichen, kein ;)¦Name: plain characters only (A–Z, 0–9, punctuation, no ;)¦Nom : caractères simples uniquement (A–Z, 0–9, ponctuation, pas de ;)¦Nombre: solo caracteres simples (A–Z, 0–9, puntuación, sin ;)¦Nome: solo caratteri semplici (A–Z, 0–9, punteggiatura, niente ;)
+Mode ungültig¦Invalid mode¦Mode invalide¦Modo no válido¦Modo non valido
+Ton-Modus ungültig¦Invalid tone mode¦Mode tonalité invalide¦Modo de tono no válido¦Modo tono non valido
+Ablage ungültig¦Invalid shift¦Décalage invalide¦Desplazamiento no válido¦Shift non valido
+Kanal;Frequenz (MHz);Mode;Name;Ablage¦Channel;Frequency (MHz);Mode;Name;Shift¦Canal;Fréquence (MHz);Mode;Nom;Décalage¦Canal;Frecuencia (MHz);Modo;Nombre;Desplazamiento¦Canale;Frequenza (MHz);Modo;Nome;Shift
+ Ablage ¦ shift ¦ décalage ¦ desplazamiento ¦ shift
+Die Datei ist keine FT-991A-Sicherung dieses Programms.¦The file is not an FT-991A backup from this program.¦Ce fichier n'est pas une sauvegarde FT-991A de ce programme.¦El archivo no es una copia FT-991A de este programa.¦Il file non è un backup FT-991A di questo programma.
+#
+# ---------- CAT-Protokoll (Radio.cs)
+Keine Antwort vom Funkgerät. COM-Port (\"Enhanced COM Port\"), Baudrate (Menü 031 CAT RATE) und USB-Kabel prüfen.¦No response from the radio. Check the COM port (\"Enhanced COM Port\"), baud rate (menu 031 CAT RATE) and USB cable.¦Pas de réponse de la radio. Vérifiez le port COM (\"Enhanced COM Port\"), la vitesse (menu 031 CAT RATE) et le câble USB.¦La radio no responde. Compruebe el puerto COM (\"Enhanced COM Port\"), la velocidad (menú 031 CAT RATE) y el cable USB.¦Nessuna risposta dalla radio. Controllare la porta COM (\"Enhanced COM Port\"), la velocità (menu 031 CAT RATE) e il cavo USB.
+Verbunden, Geräte-ID ¦Connected, radio ID ¦Connecté, ID appareil ¦Conectado, ID del equipo ¦Collegato, ID apparato
+ (FT-991A)¦ (FT-991A)¦ (FT-991A)¦ (FT-991A)¦ (FT-991A)
+ – ACHTUNG: kein FT-991A (erwartet 0670)¦ – WARNING: not an FT-991A (expected 0670)¦ – ATTENTION : pas un FT-991A (attendu 0670)¦ – ATENCIÓN: no es un FT-991A (se esperaba 0670)¦ – ATTENZIONE: non è un FT-991A (atteso 0670)
+Lese Menü-Einstellungen ...¦Reading menu settings ...¦Lecture des réglages du menu ...¦Leyendo ajustes del menú ...¦Lettura impostazioni menu ...
+  Lese Menü ¦  Reading menu ¦  Lecture menu ¦  Leyendo menú ¦  Lettura menu
+ … keine Antwort¦ … no response¦ … pas de réponse¦ … sin respuesta¦ … nessuna risposta
+ Menüpunkte gelesen.¦ menu items read.¦ éléments de menu lus.¦ opciones de menú leídas.¦ voci di menu lette.
+Lese Speicherkanäle ...¦Reading memory channels ...¦Lecture des canaux mémoire ...¦Leyendo canales de memoria ...¦Lettura canali di memoria ...
+  Lese Kanal ¦  Reading channel ¦  Lecture canal ¦  Leyendo canal ¦  Lettura canale
+ … leer¦ … empty¦ … vide¦ … vacío¦ … vuoto
+ … Antwort nicht erkannt: ¦ … response not recognised: ¦ … réponse non reconnue : ¦ … respuesta no reconocida: ¦ … risposta non riconosciuta:
+ belegte Speicherkanäle gelesen.¦ used memory channels read.¦ canaux mémoire occupés lus.¦ canales de memoria ocupados leídos.¦ canali di memoria occupati letti.
+Schreibe {0} Menüpunkte ...¦Writing {0} menu items ...¦Écriture de {0} éléments de menu ...¦Escribiendo {0} opciones de menú ...¦Scrittura di {0} voci di menu ...
+  Menü ¦  Menu ¦  Menu ¦  Menú ¦  Menu
+ … übersprungen (CAT-Schnittstelle)¦ … skipped (CAT interface)¦ … ignoré (interface CAT)¦ … omitido (interfaz CAT)¦ … saltato (interfaccia CAT)
+ … ungültiger Eintrag¦ … invalid entry¦ … entrée invalide¦ … entrada no válida¦ … voce non valida
+ (unverändert)¦ (unchanged)¦ (inchangé)¦ (sin cambios)¦ (invariato)
+: schreibe ¦: writing ¦ : écriture ¦: escribiendo ¦: scrittura
+ ✓ geschrieben¦ ✓ written¦ ✓ écrit¦ ✓ escrito¦ ✓ scritto
+ FEHLER, Gerät meldet ¦ ERROR, radio reports ¦ ERREUR, la radio indique ¦ ERROR, la radio indica ¦ ERRORE, la radio riporta
+nichts¦nothing¦rien¦nada¦niente
+Schreibe {0} Speicherkanäle ...¦Writing {0} memory channels ...¦Écriture de {0} canaux mémoire ...¦Escribiendo {0} canales de memoria ...¦Scrittura di {0} canali di memoria ...
+  Kanal ¦  Channel ¦  Canal ¦  Canal ¦  Canale
+: ungültiger Eintrag in der Datei¦: invalid entry in the file¦ : entrée invalide dans le fichier¦: entrada no válida en el archivo¦: voce non valida nel file
+  Schreibe Kanal ¦  Writing channel ¦  Écriture canal ¦  Escribiendo canal ¦  Scrittura canale
+Vom Benutzer abgebrochen.¦Cancelled by the user.¦Annulé par l'utilisateur.¦Cancelado por el usuario.¦Annullato dall'utente.
+#
+# ---------- Live-Betrieb
+▶  Live starten¦▶  Start live¦▶  Démarrer le direct¦▶  Iniciar en vivo¦▶  Avvia diretta
+⏸  Live pausieren¦⏸  Pause live¦⏸  Mettre en pause¦⏸  Pausar en vivo¦⏸  Pausa diretta
+Live-Betrieb pausiert – der COM-Port ist frei.¦Live operation paused – the COM port is free.¦Trafic en direct en pause – le port COM est libre.¦Operación en vivo en pausa – el puerto COM está libre.¦Uso in diretta in pausa – la porta COM è libera.
+● Live – Werte werden laufend vom Gerät gelesen¦● Live – values are read continuously from the radio¦● Direct – les valeurs sont lues en continu depuis la radio¦● En vivo – los valores se leen continuamente de la radio¦● Diretta – i valori vengono letti di continuo dalla radio
+Funktion suchen¦Search function¦Rechercher une fonction¦Buscar función¦Cerca funzione
+Speicher¦Memories¦Mémoires¦Memorias¦Memorie
+▲  Kanal¦▲  Channel¦▲  Canal¦▲  Canal¦▲  Canale
+▼  Kanal¦▼  Channel¦▼  Canal¦▼  Canal¦▼  Canale
+Kanal ▲¦Channel ▲¦Canal ▲¦Canal ▲¦Canale ▲
+Kanal ▼¦Channel ▼¦Canal ▼¦Canal ▼¦Canale ▼
+Kanal {0} aufrufen¦Recall channel {0}¦Rappeler le canal {0}¦Recuperar canal {0}¦Richiama canale {0}
+Klick = Kanal am Gerät aufrufen¦Click = recall channel on the radio¦Clic = rappeler le canal sur la radio¦Clic = recuperar canal en la radio¦Clic = richiama canale sulla radio
+{0} Kanäle¦{0} channels¦{0} canaux¦{0} canales¦{0} canali
+Noch keine Kanäle – „Aus Gerät lesen“ oder eine Sicherung öffnen.¦No channels yet – “Read from radio” or open a backup.¦Pas encore de canaux – « Lire la radio » ou ouvrez une sauvegarde.¦Aún no hay canales – «Leer de la radio» o abra una copia.¦Ancora nessun canale – «Leggi dalla radio» o apri un backup.
+Alle¦All¦Tous¦Todos¦Tutti
+KW¦HF¦HF¦HF¦HF
+   (CAT ¦   (CAT ¦   (CAT ¦   (CAT ¦   (CAT
+🔒 gesperrt¦🔒 locked¦🔒 verrouillé¦🔒 bloqueado¦🔒 bloccato
+☆  Aus den Favoriten entfernen¦☆  Remove from favourites¦☆  Retirer des favoris¦☆  Quitar de favoritos¦☆  Rimuovi dai preferiti
+★  Als Favorit oben anzeigen¦★  Show at the top as favourite¦★  Afficher en haut comme favori¦★  Mostrar arriba como favorito¦★  Mostra in alto come preferito
+★ Rechtsklick = Favorit¦★ right-click¦★ clic droit¦★ clic derecho¦★ clic destro
+Mausrad: Wert ändern   ·   Rechtsklick: Favorit entfernen¦Mouse wheel: change value   ·   Right-click: remove favourite¦Molette : modifier la valeur   ·   Clic droit : retirer le favori¦Rueda del ratón: cambiar valor   ·   Clic derecho: quitar favorito¦Rotellina: cambia valore   ·   Clic destro: rimuovi preferito
+Klick: umschalten   ·   Rechtsklick: Favorit entfernen¦Click: toggle   ·   Right-click: remove favourite¦Clic : basculer   ·   Clic droit : retirer le favori¦Clic: alternar   ·   Clic derecho: quitar favorito¦Clic: commuta   ·   Clic destro: rimuovi preferito
+Live-Betrieb ist pausiert – zuerst „Live starten“.¦Live operation is paused – click “Start live” first.¦Le direct est en pause – cliquez d'abord sur « Démarrer le direct ».¦La operación en vivo está en pausa – pulse primero «Iniciar en vivo».¦L'uso in diretta è in pausa – premere prima «Avvia diretta».
+Live-Betrieb gestartet – Werte werden laufend vom Gerät gelesen.¦Live operation started – values are read continuously from the radio.¦Direct démarré – les valeurs sont lues en continu depuis la radio.¦Operación en vivo iniciada – los valores se leen continuamente de la radio.¦Diretta avviata – i valori vengono letti di continuo dalla radio.
+Live-Betrieb: COM-Port ist belegt – läuft ein anderes CAT-Programm (WSJT-X, Log)?¦Live operation: COM port in use – is another CAT program running (WSJT-X, logger)?¦Direct : port COM occupé – un autre programme CAT tourne-t-il (WSJT-X, carnet) ?¦En vivo: puerto COM ocupado – ¿hay otro programa CAT abierto (WSJT-X, log)?¦Diretta: porta COM occupata – è aperto un altro programma CAT (WSJT-X, log)?
+Live-Betrieb beendet: ¦Live operation ended: ¦Direct terminé : ¦Operación en vivo finalizada: ¦Diretta terminata:
+keine Antwort¦no response¦pas de réponse¦sin respuesta¦nessuna risposta
+Port belegt¦port in use¦port occupé¦puerto ocupado¦porta occupata
+getrennt¦disconnected¦déconnecté¦desconectado¦scollegato
+Senden¦Transmit¦Émission¦Transmisión¦Trasmissione
+Empfang und Filter¦Receive and filters¦Réception et filtres¦Recepción y filtros¦Ricezione e filtri
+FM, Relais und Anzeige¦FM, repeater and display¦FM, relais et affichage¦FM, repetidor y pantalla¦FM, ponti e display
+Sendeleistung¦Transmit power¦Puissance d'émission¦Potencia de transmisión¦Potenza di trasmissione
+Mikrofonverstärkung¦Microphone gain¦Gain micro¦Ganancia del micrófono¦Guadagno microfono
+Sprachprozessor¦Speech processor¦Processeur de parole¦Procesador de voz¦Processore vocale
+Mikrofon-Equalizer¦Microphone equalizer¦Égaliseur micro¦Ecualizador de micrófono¦Equalizzatore microfono
+Sprachsteuerung¦Voice-operated TX¦Commande vocale (VOX)¦Transmisión por voz¦Comando vocale (VOX)
+Mithören¦Monitor¦Écoute de contrôle¦Monitor¦Monitor
+MONI-Pegel¦MONI level¦Niveau MONI¦Nivel MONI¦Livello MONI
+Mithörlautstärke¦Monitor volume¦Volume d'écoute¦Volumen del monitor¦Volume monitor
+Regelzeit¦AGC time¦Constante AGC¦Tiempo de AGC¦Tempo AGC
+Rauschminderung¦Noise reduction¦Réduction de bruit¦Reducción de ruido¦Riduzione rumore
+DNR-Stufe¦DNR level¦Niveau DNR¦Nivel DNR¦Livello DNR
+Auto-Notch¦Auto notch¦Notch automatique¦Notch automático¦Notch automatico
+Störaustaster¦Noise blanker¦Suppresseur de parasites¦Supresor de ruido impulsivo¦Noise blanker
+NB-Stufe¦NB level¦Niveau NB¦Nivel NB¦Livello NB
+manueller Notch¦manual notch¦notch manuel¦notch manual¦notch manuale
+Contour¦Contour¦Contour¦Contorno¦Contour
+Audio-Peak-Filter (CW)¦Audio peak filter (CW)¦Filtre audio à pic (CW)¦Filtro de pico de audio (CW)¦Filtro audio di picco (CW)
+schmales Filter¦narrow filter¦filtre étroit¦filtro estrecho¦filtro stretto
+Vorverstärker¦Preamplifier¦Préamplificateur¦Preamplificador¦Preamplificatore
+Abschwächer¦Attenuator¦Atténuateur¦Atenuador¦Attenuatore
+Rauschsperre¦Squelch¦Squelch¦Silenciador (squelch)¦Squelch
+Ton-Modus¦Tone mode¦Mode tonalité¦Modo de tono¦Modo tono
+Tonfrequenz¦Tone frequency¦Fréq. tonalité¦Frecuencia de tono¦Frequenza tono
+Ablage¦Shift¦Décalage¦Desplazamiento¦Shift
+nur FM¦FM only¦FM seulement¦solo FM¦solo FM
+Anzeige¦Meter¦Affichage¦Medidor¦Strumento
+Antennentuner¦Antenna tuner¦Coupleur d'antenne¦Acoplador de antena¦Accordatore d'antenna
+Senden – im Programm gesperrt¦Transmit – locked in this program¦Émission – verrouillée dans ce programme¦Transmisión – bloqueada en este programa¦Trasmissione – bloccata nel programma
+Elbug¦Electronic keyer¦Manipulateur électronique¦Manipulador electrónico¦Keyer elettronico
+Break-in¦Break-in¦Break-in¦Break-in¦Break-in
+Tempo¦Speed¦Vitesse¦Velocidad¦Velocità
+Tonhöhe¦Pitch¦Tonalité¦Tono¦Tono
+#
+# ---------- DX-Cluster
+▶  Verbinden¦▶  Connect¦▶  Connecter¦▶  Conectar¦▶  Connetti
+■  Trennen¦■  Disconnect¦■  Déconnecter¦■  Desconectar¦■  Disconnetti
+Rufzeichen¦Callsign¦Indicatif¦Indicativo¦Nominativo
+Rufzeichen suchen¦Find callsign¦Chercher un indicatif¦Buscar indicativo¦Cerca nominativo
+Betriebsart¦Mode¦Mode¦Modo¦Modo
+nur letzte 30 min¦last 30 min only¦30 dernières min seulement¦solo últimos 30 min¦solo ultimi 30 min
+Alle Bänder¦All bands¦Toutes bandes¦Todas las bandas¦Tutte le bande
+Alle Modi¦All modes¦Tous modes¦Todos los modos¦Tutti i modi
+Frequenz¦Frequency¦Fréquence¦Frecuencia¦Frequenza
+Kommentar¦Comment¦Commentaire¦Comentario¦Commento
+Cluster-Konsole¦Cluster console¦Console du cluster¦Consola del clúster¦Console cluster
+  Klick auf eine Meldung = Frequenz und Betriebsart am FT-991A einstellen¦  Click a spot = set frequency and mode on the FT-991A¦  Clic sur un spot = régler fréquence et mode du FT-991A¦  Clic en un spot = ajustar frecuencia y modo en el FT-991A¦  Clic su uno spot = imposta frequenza e modo sull'FT-991A
+*** nicht verbunden¦*** not connected¦*** non connecté¦*** no conectado¦*** non connesso
+Nicht verbunden¦Not connected¦Non connecté¦No conectado¦Non connesso
+Getrennt¦Disconnected¦Déconnecté¦Desconectado¦Disconnesso
+Verbinde mit ¦Connecting to ¦Connexion à ¦Conectando con ¦Connessione a
+Verbunden mit ¦Connected to ¦Connecté à ¦Conectado a ¦Connesso a
+Verbindung getrennt¦Connection lost¦Connexion perdue¦Conexión perdida¦Connessione persa
+Keine Verbindung¦No connection¦Pas de connexion¦Sin conexión¦Nessuna connessione
+{0} – neuer Versuch in {1} s¦{0} – retrying in {1} s¦{0} – nouvel essai dans {1} s¦{0} – nuevo intento en {1} s¦{0} – nuovo tentativo tra {1} s
+Der Cluster hat die Verbindung beendet.¦The cluster closed the connection.¦Le cluster a fermé la connexion.¦El clúster cerró la conexión.¦Il cluster ha chiuso la connessione.
+Bitte die Cluster-Adresse als „host:port“ eingeben, z. B. dxc.ve7cc.net:23.¦Please enter the cluster address as “host:port”, e.g. dxc.ve7cc.net:23.¦Saisissez l'adresse du cluster sous la forme « hôte:port », p. ex. dxc.ve7cc.net:23.¦Introduzca la dirección del clúster como «host:puerto», p. ej. dxc.ve7cc.net:23.¦Inserire l'indirizzo del cluster come «host:porta», ad es. dxc.ve7cc.net:23.
+Bitte dein Rufzeichen eingeben – damit meldet sich das Programm beim Cluster an.¦Please enter your callsign – the program uses it to log in to the cluster.¦Saisissez votre indicatif – le programme l'utilise pour se connecter au cluster.¦Introduzca su indicativo – el programa lo usa para entrar en el clúster.¦Inserire il proprio nominativo – il programma lo usa per accedere al cluster.
+{0}-Frequenz {1} kHz¦{0} frequency {1} kHz¦fréquence {0} {1} kHz¦frecuencia {0} {1} kHz¦frequenza {0} {1} kHz
+Signal bei 1500 Hz¦signal at 1500 Hz¦signal à 1500 Hz¦señal a 1500 Hz¦segnale a 1500 Hz
+Signal bei 1000 Hz¦signal at 1000 Hz¦signal à 1000 Hz¦señal a 1000 Hz¦segnale a 1000 Hz
+Gerät nicht verbunden – bitte im Reiter Live-Betrieb „Live starten“.¦Radio not connected – please click “Start live” in the Live operation tab.¦Radio non connectée – cliquez sur « Démarrer le direct » dans l'onglet Trafic en direct.¦Radio no conectada – pulse «Iniciar en vivo» en la pestaña Operación en vivo.¦Radio non collegata – premere «Avvia diretta» nella scheda Uso in diretta.
+Frequenz außerhalb des Bereichs des FT-991A: ¦Frequency outside the FT-991A range: ¦Fréquence hors de la plage du FT-991A : ¦Frecuencia fuera del rango del FT-991A: ¦Frequenza fuori dalla gamma dell'FT-991A:
+Speicher → VFO-A (für {0})¦Memory → VFO-A (for {0})¦Mémoire → VFO-A (pour {0})¦Memoria → VFO-A (para {0})¦Memoria → VFO-A (per {0})
+#
+# ---------- Updates / Info
+Update verfügbar¦Update available¦Mise à jour disponible¦Actualización disponible¦Aggiornamento disponibile
+Version {0} ist verfügbar (installiert: {1})¦Version {0} is available (installed: {1})¦La version {0} est disponible (installée : {1})¦La versión {0} está disponible (instalada: {1})¦È disponibile la versione {0} (installata: {1})
+(keine Versionshinweise)¦(no release notes)¦(pas de notes de version)¦(sin notas de la versión)¦(nessuna nota di rilascio)
+⬇  Jetzt aktualisieren¦⬇  Update now¦⬇  Mettre à jour¦⬇  Actualizar ahora¦⬇  Aggiorna ora
+Später¦Later¦Plus tard¦Más tarde¦Più tardi
+Diese Version überspringen¦Skip this version¦Ignorer cette version¦Omitir esta versión¦Salta questa versione
+Auf GitHub ansehen¦View on GitHub¦Voir sur GitHub¦Ver en GitHub¦Vedi su GitHub
+Über ¦About ¦À propos de ¦Acerca de ¦Informazioni su
+Version ¦Version ¦Version ¦Versión ¦Versione
+Sichern, Bearbeiten und Live-Bedienung des Yaesu FT-991A über die CAT-Schnittstelle.¦Back up, edit and operate the Yaesu FT-991A live via the CAT interface.¦Sauvegarde, édition et commande en direct du Yaesu FT-991A via l'interface CAT.¦Copia de seguridad, edición y manejo en vivo del Yaesu FT-991A por la interfaz CAT.¦Backup, modifica e comando in diretta dello Yaesu FT-991A tramite l'interfaccia CAT.
+Copyright © 2026 DG1MLK – veröffentlicht unter der Apache License 2.0.¦Copyright © 2026 DG1MLK – released under the Apache License 2.0.¦Copyright © 2026 DG1MLK – publié sous licence Apache 2.0.¦Copyright © 2026 DG1MLK – publicado bajo la licencia Apache 2.0.¦Copyright © 2026 DG1MLK – rilasciato con licenza Apache 2.0.
+Die Software wird ohne Gewährleistung bereitgestellt (siehe LICENSE).¦The software is provided without warranty (see LICENSE).¦Le logiciel est fourni sans garantie (voir LICENSE).¦El software se ofrece sin garantía (ver LICENSE).¦Il software è fornito senza garanzia (vedi LICENSE).
+Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd. Dies ist kein offizielles Yaesu-Produkt.¦Yaesu and FT-991A are trademarks of Yaesu Musen Co., Ltd. This is not an official Yaesu product.¦Yaesu et FT-991A sont des marques de Yaesu Musen Co., Ltd. Ceci n'est pas un produit officiel Yaesu.¦Yaesu y FT-991A son marcas de Yaesu Musen Co., Ltd. Este no es un producto oficial de Yaesu.¦Yaesu e FT-991A sono marchi di Yaesu Musen Co., Ltd. Questo non è un prodotto ufficiale Yaesu.
+Lizenz anzeigen¦Show licence¦Afficher la licence¦Ver licencia¦Mostra licenza
+Beim Start automatisch nach Updates suchen (höchstens einmal am Tag)¦Check for updates automatically at startup (at most once a day)¦Rechercher les mises à jour au démarrage (une fois par jour au plus)¦Buscar actualizaciones al iniciar (como máximo una vez al día)¦Cerca aggiornamenti all'avvio (al massimo una volta al giorno)
+Jetzt nach Updates suchen¦Check for updates now¦Rechercher les mises à jour¦Buscar actualizaciones ahora¦Cerca aggiornamenti ora
+Nach Updates suchen¦Check for updates¦Rechercher les mises à jour¦Buscar actualizaciones¦Cerca aggiornamenti
+Es ist noch keine Version auf GitHub veröffentlicht.¦No version has been published on GitHub yet.¦Aucune version n'est encore publiée sur GitHub.¦Aún no hay ninguna versión publicada en GitHub.¦Nessuna versione è ancora pubblicata su GitHub.
+Du verwendest die aktuelle Version {0}.¦You are using the current version {0}.¦Vous utilisez la version actuelle {0}.¦Está usando la versión actual {0}.¦Stai usando la versione attuale {0}.
+Update-Prüfung nicht möglich:\n¦Update check not possible:\n¦Vérification des mises à jour impossible :\n¦No se pudo buscar actualizaciones:\n¦Verifica aggiornamenti non possibile:\n
+Das Release enthält keine Prüfsummen-Datei (SHA256SUMS.txt) – Update aus Sicherheitsgründen abgebrochen.¦The release contains no checksum file (SHA256SUMS.txt) – update cancelled for security reasons.¦La version ne contient pas de fichier de sommes de contrôle (SHA256SUMS.txt) – mise à jour annulée par sécurité.¦La versión no incluye archivo de sumas de verificación (SHA256SUMS.txt) – actualización cancelada por seguridad.¦La release non contiene il file dei checksum (SHA256SUMS.txt) – aggiornamento annullato per sicurezza.
+Die Prüfsumme des heruntergeladenen Setups stimmt nicht – Update abgebrochen.¦The checksum of the downloaded setup does not match – update cancelled.¦La somme de contrôle de l'installateur téléchargé ne correspond pas – mise à jour annulée.¦La suma de verificación del instalador descargado no coincide – actualización cancelada.¦Il checksum del setup scaricato non corrisponde – aggiornamento annullato.
+#
+# ---------- Digital (Empfang über USB-Audio, Decoder aus dem Shortwave Decoder)
+Audioeingang¦Audio input¦Entrée audio¦Entrada de audio¦Ingresso audio
+Aktualisieren¦Refresh¦Actualiser¦Actualizar¦Aggiorna
+Empfang starten¦Start receiving¦Démarrer la réception¦Iniciar recepción¦Avvia ricezione
+Empfang stoppen¦Stop receiving¦Arrêter la réception¦Detener recepción¦Ferma ricezione
+Erkennung neu starten¦Restart detection¦Relancer la détection¦Reiniciar detección¦Riavvia rilevamento
+Bild speichern …¦Save image …¦Enregistrer l'image …¦Guardar imagen …¦Salva immagine …
+Text¦Text¦Texte¦Texto¦Testo
+Bild¦Image¦Image¦Imagen¦Immagine
+Automatische Betriebsart¦Automatic mode¦Mode automatique¦Modo automático¦Modo automatico
+Wetterfax¦Weather fax¦Fax météo¦Fax meteorológico¦Fax meteo
+Suche läuft¦searching¦recherche en cours¦buscando¦ricerca in corso
+Empfang wird gestoppt …¦Stopping reception …¦Arrêt de la réception …¦Deteniendo recepción …¦Arresto ricezione …
+Empfang gestoppt.¦Reception stopped.¦Réception arrêtée.¦Recepción detenida.¦Ricezione fermata.
+Windows meldet keine Audioeingänge.¦Windows reports no audio inputs.¦Windows ne signale aucune entrée audio.¦Windows no indica ninguna entrada de audio.¦Windows non segnala ingressi audio.
+Audioeingang auswählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“.¦Select the audio input. In Windows the FT-991A is usually called “USB Audio CODEC”.¦Choisissez l'entrée audio. Dans Windows, le FT-991A s'appelle en général « USB Audio CODEC ».¦Elija la entrada de audio. En Windows el FT-991A suele llamarse «USB Audio CODEC».¦Scegliere l'ingresso audio. In Windows l'FT-991A si chiama di solito «USB Audio CODEC».
+Audioeingang ausgewählt. Empfang starten, um das Signal zu analysieren.¦Audio input selected. Start receiving to analyse the signal.¦Entrée audio choisie. Démarrez la réception pour analyser le signal.¦Entrada de audio elegida. Inicie la recepción para analizar la señal.¦Ingresso audio scelto. Avviare la ricezione per analizzare il segnale.
+Audioeingang wird geöffnet …¦Opening audio input …¦Ouverture de l'entrée audio …¦Abriendo entrada de audio …¦Apertura ingresso audio …
+Audioempfang aktiv  ·  {0}  ·  {1:0.#} kHz¦Audio reception active  ·  {0}  ·  {1:0.#} kHz¦Réception audio active  ·  {0}  ·  {1:0.#} kHz¦Recepción de audio activa  ·  {0}  ·  {1:0.#} kHz¦Ricezione audio attiva  ·  {0}  ·  {1:0.#} kHz
+PNG-Bild|*.png¦PNG image|*.png¦Image PNG|*.png¦Imagen PNG|*.png¦Immagine PNG|*.png
+Bild konnte nicht gespeichert werden.¦Could not save the image.¦Impossible d'enregistrer l'image.¦No se pudo guardar la imagen.¦Impossibile salvare l'immagine.
+Audioeingang konnte nicht geöffnet werden¦Could not open the audio input¦Impossible d'ouvrir l'entrée audio¦No se pudo abrir la entrada de audio¦Impossibile aprire l'ingresso audio
+Audioaufnahme konnte nicht gestartet werden¦Could not start audio recording¦Impossible de démarrer l'enregistrement audio¦No se pudo iniciar la grabación de audio¦Impossibile avviare la registrazione audio
+Audiopuffer konnte nicht vorbereitet werden¦Could not prepare the audio buffer¦Impossible de préparer le tampon audio¦No se pudo preparar el búfer de audio¦Impossibile preparare il buffer audio
+Audiopuffer konnte nicht eingereiht werden¦Could not queue the audio buffer¦Impossible de mettre le tampon audio en file¦No se pudo encolar el búfer de audio¦Impossibile accodare il buffer audio
+Audioeingang wurde unterbrochen¦Audio input was interrupted¦L'entrée audio a été interrompue¦La entrada de audio se interrumpió¦L'ingresso audio è stato interrotto
+{0} (Windows-Audiofehler {1}).¦{0} (Windows audio error {1}).¦{0} (erreur audio Windows {1}).¦{0} (error de audio de Windows {1}).¦{0} (errore audio di Windows {1}).
+Audio-Spektrum und Wasserfall¦Audio spectrum and waterfall¦Spectre audio et chute d'eau¦Espectro de audio y cascada¦Spettro audio e waterfall
+SSTV-VIS erkannt: {0}¦SSTV VIS detected: {0}¦VIS SSTV détecté : {0}¦VIS SSTV detectado: {0}¦VIS SSTV rilevato: {0}
+CW aktiv · {0:0} Hz · {1} WPM · automatische Nachführung¦CW active · {0:0} Hz · {1} WPM · automatic tracking¦CW actif · {0:0} Hz · {1} WPM · suivi automatique¦CW activo · {0:0} Hz · {1} WPM · seguimiento automático¦CW attivo · {0:0} Hz · {1} WPM · inseguimento automatico
+Analysiere Audiosignal · stärkste Komponente {0:0} Hz · {1} Pegelwechsel¦Analysing audio · strongest component {0:0} Hz · {1} level changes¦Analyse du signal audio · composante la plus forte {0:0} Hz · {1} changements de niveau¦Analizando audio · componente más fuerte {0:0} Hz · {1} cambios de nivel¦Analisi segnale audio · componente più forte {0:0} Hz · {1} variazioni di livello
+Analysiere Audiosignal · warte auf verwertbares Signal¦Analysing audio · waiting for a usable signal¦Analyse du signal audio · en attente d'un signal exploitable¦Analizando audio · esperando una señal utilizable¦Analisi segnale audio · in attesa di un segnale utilizzabile
+CW ausgewählt · Filter {0:0} Hz / 50 Hz · Tempo {1} WPM¦CW selected · filter {0:0} Hz / 50 Hz · speed {1} WPM¦CW choisi · filtre {0:0} Hz / 50 Hz · vitesse {1} WPM¦CW elegido · filtro {0:0} Hz / 50 Hz · velocidad {1} WPM¦CW scelto · filtro {0:0} Hz / 50 Hz · velocità {1} WPM
+RTTY erkannt · Mark {0:0} Hz · Space {1:0} Hz · Shift {2:0} Hz · {3:0.##} Baud¦RTTY detected · mark {0:0} Hz · space {1:0} Hz · shift {2:0} Hz · {3:0.##} baud¦RTTY détecté · mark {0:0} Hz · space {1:0} Hz · shift {2:0} Hz · {3:0.##} bauds¦RTTY detectado · mark {0:0} Hz · space {1:0} Hz · shift {2:0} Hz · {3:0.##} baudios¦RTTY rilevato · mark {0:0} Hz · space {1:0} Hz · shift {2:0} Hz · {3:0.##} baud
+Mark/Space umgekehrt¦mark/space reversed¦mark/space inversés¦mark/space invertidos¦mark/space invertiti
+WSPR-Kandidat · kontinuierliches Schmalbandsignal bei {0:0} Hz¦WSPR candidate · continuous narrowband signal at {0:0} Hz¦Candidat WSPR · signal continu à bande étroite à {0:0} Hz¦Candidato WSPR · señal continua de banda estrecha a {0:0} Hz¦Candidato WSPR · segnale continuo a banda stretta a {0:0} Hz
+CW erkannt · Ton {0:0} Hz · Tempo {1} WPM¦CW detected · tone {0:0} Hz · speed {1} WPM¦CW détecté · tonalité {0:0} Hz · vitesse {1} WPM¦CW detectado · tono {0:0} Hz · velocidad {1} WPM¦CW rilevato · tono {0:0} Hz · velocità {1} WPM
+FAX-Kandidat · FM-Bereich um {0:0} Hz¦Fax candidate · FM range around {0:0} Hz¦Candidat fax · plage FM autour de {0:0} Hz¦Candidato fax · rango FM en torno a {0:0} Hz¦Candidato fax · gamma FM intorno a {0:0} Hz
+FAX-Phasing nicht erkannt · Einstieg ohne Zeilensynchronisation¦Fax phasing not detected · starting without line sync¦Phasage fax non détecté · démarrage sans synchronisation de ligne¦Fase de fax no detectada · inicio sin sincronización de línea¦Phasing fax non rilevato · avvio senza sincronizzazione di riga
+FAX-Startsignal erkannt · warte auf Phasing/Bildinhalt¦Fax start signal detected · waiting for phasing/image¦Signal de début fax détecté · en attente du phasage/de l'image¦Señal de inicio de fax detectada · esperando fase/imagen¦Segnale di inizio fax rilevato · in attesa di phasing/immagine
+FAX-Stoppsignal erkannt¦Fax stop signal detected¦Signal de fin fax détecté¦Señal de fin de fax detectada¦Segnale di fine fax rilevato
+FAX-Phasing erkannt · Zeilenposition synchronisiert¦Fax phasing detected · line position synchronised¦Phasage fax détecté · position de ligne synchronisée¦Fase de fax detectada · posición de línea sincronizada¦Phasing fax rilevato · posizione di riga sincronizzata
+FAX-Bildempfang · IOC {0} · {1} Pixel · {2} LPM¦Fax image reception · IOC {0} · {1} pixels · {2} LPM¦Réception image fax · IOC {0} · {1} pixels · {2} LPM¦Recepción de imagen fax · IOC {0} · {1} píxeles · {2} LPM¦Ricezione immagine fax · IOC {0} · {1} pixel · {2} LPM
+{0} erkannt – Bildempfang läuft¦{0} detected – receiving image¦{0} détecté – réception de l'image¦{0} detectado – recibiendo imagen¦{0} rilevato – ricezione immagine in corso
+{0}: Bild vollständig – warte auf nächstes VIS¦{0}: image complete – waiting for next VIS¦{0} : image complète – en attente du prochain VIS¦{0}: imagen completa – esperando el siguiente VIS¦{0}: immagine completa – in attesa del prossimo VIS
+WSPR-Aufzeichnung · Zyklus {0:HH:mm} UTC¦WSPR recording · cycle {0:HH:mm} UTC¦Enregistrement WSPR · cycle {0:HH:mm} UTC¦Grabación WSPR · ciclo {0:HH:mm} UTC¦Registrazione WSPR · ciclo {0:HH:mm} UTC
+WSPR-Zyklus wird ausgewertet …¦Evaluating WSPR cycle …¦Analyse du cycle WSPR …¦Evaluando ciclo WSPR …¦Analisi ciclo WSPR …
+WSPR: kein decodierbares Signal (Sync {0:0} %)¦WSPR: no decodable signal (sync {0:0} %)¦WSPR : aucun signal décodable (sync {0:0} %)¦WSPR: ninguna señal decodificable (sync {0:0} %)¦WSPR: nessun segnale decodificabile (sync {0:0} %)
+WSPR {0:HH:mm} UTC · {1} Decode(s) · {2} Kandidaten geprüft¦WSPR {0:HH:mm} UTC · {1} decode(s) · {2} candidates checked¦WSPR {0:HH:mm} UTC · {1} décodage(s) · {2} candidats vérifiés¦WSPR {0:HH:mm} UTC · {1} decodificación(es) · {2} candidatos comprobados¦WSPR {0:HH:mm} UTC · {1} decodifica/e · {2} candidati verificati
+WSPR-Signal(e) erkannt, FEC nicht eindeutig · {0} Kandidaten · bester Sync {1:0} %¦WSPR signal(s) detected, FEC ambiguous · {0} candidates · best sync {1:0} %¦Signal(aux) WSPR détecté(s), FEC ambigu · {0} candidats · meilleure sync {1:0} %¦Señal(es) WSPR detectada(s), FEC ambiguo · {0} candidatos · mejor sync {1:0} %¦Segnale/i WSPR rilevato/i, FEC ambiguo · {0} candidati · miglior sync {1:0} %

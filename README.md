@@ -10,6 +10,8 @@ Windows-Programm (C#, .NET 10) für den Yaesu FT-991A. Es kann Menü-Einstellung
 
 **Selbst bauen** (.NET 10 SDK): `build.cmd` (nur Programm) oder `powershell -File build\release.ps1` (Selbsttest, Setup mit Inno Setup 6, ZIP, Prüfsummen → `dist\`). Ein Git-Tag `v0.0.02` erzeugt über GitHub Actions automatisch ein Release.
 
+**Sprachen:** Deutsch, English, Français, Español, Italiano – Knopf 🌐 oben rechts (nach Neustart wirksam). Die Übersetzungen stehen in `src/Lang/strings.txt` (Spalten durch `¦` getrennt); `build\check-lang.ps1` meldet fehlende Texte.
+
 **Lizenz:** Apache-2.0 (siehe `LICENSE`, `NOTICE`). Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd.; dies ist kein offizielles Yaesu-Produkt.
 
 ## Live-Betrieb (erster Reiter)
