@@ -38,6 +38,13 @@ internal static class DigitalSelfTest
             km.EndsWith("°", StringComparison.Ordinal) && none.Length == 0 && WsprSpot.Parse(DateTimeOffset.UnixEpoch, 0, 0, 0, "K1ABC") is null;
         log.WriteLine($"Digital WSPR-Liste: {wsprList} (JO31 → FN42: {km})");
         psk &= wsprList;
+        // NCDXF-Bake: Rufzeichen dekodieren und hörbare Leistungsstufen zählen (leise: alle 4, verrauscht: weniger)
+        var quiet = BeaconAnalyzer.Analyze(BeaconAnalyzer.Synthesize("4U1UN", 0.01), 48000);
+        var noisy = BeaconAnalyzer.Analyze(BeaconAnalyzer.Synthesize("4U1UN", 0.3, seed: 7), 48000);
+        var empty = BeaconAnalyzer.Analyze(BeaconAnalyzer.Synthesize("", 0.3, seed: 3).Select(s => (short)(s * 0)).ToArray(), 48000);
+        bool beacon = quiet.Decoded == "4U1UN" && quiet.Dashes == 4 && noisy.Dashes is >= 1 and <= 3 && Math.Abs(quiet.ToneHz - 700) <= 10 && !empty.Heard;
+        log.WriteLine($"Digital Bake: {beacon} (leise: {quiet.Decoded} {quiet.Dashes} Striche {quiet.SnrDb:0} dB; verrauscht: {noisy.Decoded} {noisy.Dashes} Striche {noisy.SnrDb:0} dB)");
+        psk &= beacon;
         psk &= TestFt8(log);
         psk &= TestWsprEncoder(log);
         psk &= TestRttyEncoder(log);

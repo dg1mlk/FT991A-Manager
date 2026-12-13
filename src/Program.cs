@@ -14,6 +14,7 @@ namespace Ft991aBackup
         {
             L.Init();
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest();
+            if (args.Length > 1 && args[0] == "--wspr-zyklus") { Digital.WsprDecoder.DecodeSavedCycle(args[1], Console.Out); return 0; } // Entwickler: gespeicherten WSPR-Zyklus prüfen
             if (args.Length > 3 && args[0] == "--readtest")
             {
                 // Entwickler-Test: nur lesen (ID, EX, MT) und als Datei speichern

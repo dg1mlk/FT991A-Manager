@@ -24,6 +24,13 @@ internal static class CwEncoder
         ['Ä'] = ".-.-", ['Ö'] = "---.", ['Ü'] = "..--"
     };
 
+    /// <summary>Zeichen zu einem Punkt-Strich-Muster (z. B. ".-" → A), null wenn unbekannt. Für die Bakenauswertung.</summary>
+    internal static char? CharOf(string code)
+    {
+        foreach (var kv in Codes) if (kv.Value == code) return kv.Key;
+        return null;
+    }
+
     /// <summary>Zeichen ohne Morsezeichen (leer, wenn alles geht). Betriebszeichen in spitzen Klammern sind erlaubt, z. B. &lt;SK&gt;.</summary>
     internal static string Unsupported(string text)
     {

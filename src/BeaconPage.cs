@@ -107,8 +107,10 @@ namespace Ft991aBackup
         private readonly Timer tick = new Timer { Interval = 250 };
         private long lastSecond = -1;
 
-        // Spalten: Folge, Rufzeichen, Land, Standort, Locator, Entfernung, Richtung, Empfang (geschätzt), Sendung auf dem gewählten Band
-        private static readonly int[] ColX = { 14, 52, 152, 300, 520, 610, 710, 790, 870 };
+        // Spalten: Folge, Rufzeichen, Land, Standort, Locator, Entfernung, Richtung, Betriebsart, Empfang (geschätzt), Gehört (CW-Auswertung), Sendung auf dem gewählten Band
+        private static readonly int[] ColX = { 14, 52, 140, 262, 420, 500, 590, 660, 740, 810, 1000 };
+        private readonly Digital.BeaconListener listener = new Digital.BeaconListener();
+        private readonly System.Collections.Generic.Dictionary<string, Digital.BeaconHearing> heard = new System.Collections.Generic.Dictionary<string, Digital.BeaconHearing>();
 
         public BeaconPage(RigControl rigControl)
         {
@@ -146,7 +148,7 @@ namespace Ft991aBackup
             Controls.Add(bandBar);
 
             hint.Text = "  " + L.T("Jede Bake: Rufzeichen und Strich mit 100 W, dann Striche mit 10 W, 1 W und 0,1 W – je 10 Sekunden, alle 3 Minuten")
-                + "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   " + L.T("Daten: NCDXF/IARU (www.ncdxf.org)");
+                 + "   ·   " + L.T("Gehört: Auswertung des USB-Audios, Kästchen = hörbare Striche 100 W … 0,1 W")+ "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   " + L.T("Daten: NCDXF/IARU (www.ncdxf.org)");
 
             header.Paint += PaintHeader;
             nowPanel.Paint += PaintNow;
@@ -175,7 +177,9 @@ namespace Ft991aBackup
                 if (sec == lastSecond) return;
                 lastSecond = sec;
                 nowPanel.Invalidate(); list.Invalidate();
+                UpdateListener();
             };
+            listener.Heard += (slot, res) => { try { BeginInvoke((Action)(() => OnHeard(slot, res))); } catch (InvalidOperationException) { } };
             SelectBand(0, false);
         }
 
@@ -225,7 +229,7 @@ namespace Ft991aBackup
                     using (var br = new SolidBrush(sel ? Theme.Mix(t.Surface, t.Accent, 0.16f) : t.Surface)) e.Graphics.FillRectangle(br, r);
                     using (var pen = new Pen(sel ? t.Accent : t.Border)) e.Graphics.DrawRectangle(pen, r.X, r.Y, r.Width - 1, r.Height - 1);
                     var flags = TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
-                    string head = BeaconSchedule.BandNames[i] + "  ·  " + (BeaconSchedule.FrequenciesHz[i] / 1e3).ToString("#,##0", CultureInfo.GetCultureInfo("de-DE")) + " kHz" + (tuned ? "  ·  " + L.T("eingestellt") : "");
+                    string head = BeaconSchedule.BandNames[i] + "  ·  " + (BeaconSchedule.FrequenciesHz[i] / 1e3).ToString("#,##0", CultureInfo.GetCultureInfo("de-DE")) + " kHz" + (tuned ? "  ·  " + (listener.Running ? L.T("hört mit") : L.T("eingestellt")) : "");
                     TextRenderer.DrawText(e.Graphics, head, small, new Rectangle(r.X + 10, r.Y + 6, r.Width - 20, 16), tuned ? t.Success : t.Muted, flags);
                     TextRenderer.DrawText(e.Graphics, b.Call, call, new Rectangle(r.X + 10, r.Y + 22, r.Width - 20, 28), sel ? t.Accent : t.Text, flags);
                     TextRenderer.DrawText(e.Graphics, L.T(b.Country) + ", " + L.T(b.Place), place, new Rectangle(r.X + 10, r.Y + 50, r.Width - 20, 18), t.Muted, flags);
@@ -238,7 +242,7 @@ namespace Ft991aBackup
         private int[] Columns(int width)
         {
             var x = (int[])ColX.Clone();
-            x[8] = Math.Max(x[8], width - 190);
+            x[10] = Math.Max(x[9] + 150, width - 190);
             return x;
         }
 
@@ -247,7 +251,7 @@ namespace Ft991aBackup
             var t = Theme.Current;
             e.Graphics.Clear(Theme.Mix(t.Surface, t.Surface2, 0.6f));
             var x = Columns(header.Width);
-            string[] titles = { "#", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Empfang"), L.F("Sendung auf {0}", BeaconSchedule.BandNames[band]) };
+            string[] titles = { "#", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Betriebsart"), L.T("Empfang"), L.T("Gehört"), L.F("Sendung auf {0}", BeaconSchedule.BandNames[band]) };
             using (var f = new Font("Segoe UI Semibold", 9f))
                 for (int i = 0; i < titles.Length; i++)
                     TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
@@ -282,15 +286,17 @@ namespace Ft991aBackup
                 cell(6, Math.Round(deg) + "°", t.Text, null);
             }
             else { cell(5, "–", t.Muted, null); cell(6, "–", t.Muted, null); }
-            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[7], r.Y, 40, r.Height), QualityOf(b, band, now), t.Muted);
+            cell(7, "CW", t.Muted, null);
+            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[8], r.Y, 40, r.Height), QualityOf(b, band, now), t.Muted);
+            DrawHeard(e.Graphics, new Rectangle(r.X + x[9], r.Y, x[10] - x[9] - 8, r.Height), b);
             if (onAir)
             {
                 e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var br = new SolidBrush(t.Success)) e.Graphics.FillEllipse(br, r.X + x[8], r.Y + r.Height / 2 - 4, 8, 8);
-                var rr = new Rectangle(r.X + x[8] + 14, r.Y, r.Width - x[8] - 14, r.Height);
+                using (var br = new SolidBrush(t.Success)) e.Graphics.FillEllipse(br, r.X + x[10], r.Y + r.Height / 2 - 4, 8, 8);
+                var rr = new Rectangle(r.X + x[10] + 14, r.Y, r.Width - x[10] - 14, r.Height);
                 TextRenderer.DrawText(e.Graphics, L.F("sendet jetzt (noch {0} s)", BeaconSchedule.SecondsLeft(now)), list.Font, rr, t.Success, flags);
             }
-            else cell(8, L.F("in {0}:{1:00} min", wait / 60, wait % 60), t.Muted, null);
+            else cell(10, L.F("in {0}:{1:00} min", wait / 60, wait % 60), t.Muted, null);
         }
 
         /// <summary>Geschätzte Empfangsqualität 0–4 der Bake auf dem gewählten Band (100 W), -1 ohne eigenen Locator.</summary>
@@ -299,6 +305,49 @@ namespace Ft991aBackup
             double la, lo, bl, bo;
             if (!ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo) || !ShortwaveInfo.LocatorToLatLon(b.Locator, out bl, out bo)) return -1;
             return Propagation.Score(BeaconSchedule.FrequenciesHz[band] / 1e6, la, lo, bl, bo, utc);
+        }
+
+        // ------------------------------------------------------------ Mithören (CW-Auswertung)
+
+        /// <summary>Auswertung läuft, solange der Reiter sichtbar ist und der FT-991A auf einer Bakenfrequenz steht.</summary>
+        private void UpdateListener()
+        {
+            if (fixedTime != null) return;
+            bool want = Visible && TunedBand() >= 0;
+            if (want && !listener.Running) listener.Start();
+            else if (!want && listener.Running) listener.Stop();
+        }
+
+        private int TunedBand()
+        {
+            long rf = rig.CurrentFrequencyHz;
+            for (int i = 0; i < 5; i++) if (rf > 0 && Math.Abs(rf - BeaconSchedule.FrequenciesHz[i]) < 1000) return i;
+            return -1;
+        }
+
+        private void OnHeard(DateTime slot, Digital.BeaconHearing res)
+        {
+            int b = TunedBand();
+            if (b < 0) return;
+            var bc = BeaconSchedule.OnAir(b, slot.AddSeconds(1));
+            heard[bc.Call + "|" + b] = res;
+            list.Invalidate();
+        }
+
+        /// <summary>Vier Kästchen für 100 W, 10 W, 1 W, 0,1 W und das dekodierte Rufzeichen (grün, wenn es passt).</summary>
+        private void DrawHeard(Graphics g, Rectangle r, Beacon b)
+        {
+            var t = Theme.Current;
+            Digital.BeaconHearing h;
+            if (!heard.TryGetValue(b.Call + "|" + band, out h)) return;
+            int x = r.X, y = r.Y + r.Height / 2 - 5;
+            for (int i = 0; i < 4; i++)
+                using (var br = new SolidBrush(i < h.Dashes ? (i == 0 ? t.Success : i == 1 ? Color.FromArgb(150, 200, 70) : i == 2 ? Color.FromArgb(239, 170, 40) : Color.FromArgb(226, 90, 70)) : Color.FromArgb(60, t.Muted)))
+                    g.FillRectangle(br, x + i * 9, y, 7, 10);
+            bool match = h.Decoded.Replace(" ", "").IndexOf(b.Call, StringComparison.OrdinalIgnoreCase) >= 0;
+            string txt = h.Heard ? (h.Decoded.Length > 0 ? h.Decoded : "?") + "  " + h.SlotUtc.ToString("HH:mm", CultureInfo.InvariantCulture) : L.T("nichts gehört") + "  " + h.SlotUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
+            TextRenderer.DrawText(g, txt, list.Font, new Rectangle(x + 42, r.Y, r.Width - 42, r.Height), match ? t.Success : t.Muted,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
         }
 
         private static Label MutedLabel(string text)

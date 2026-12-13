@@ -253,7 +253,6 @@ Tonhöhe¦Pitch¦Tonalité¦Tono¦Tono
 ■  Trennen¦■  Disconnect¦■  Déconnecter¦■  Desconectar¦■  Disconnetti
 Rufzeichen¦Callsign¦Indicatif¦Indicativo¦Nominativo
 Rufzeichen suchen¦Find callsign¦Chercher un indicatif¦Buscar indicativo¦Cerca nominativo
-Betriebsart¦Mode¦Mode¦Modo¦Modo
 nur letzte 30 min¦last 30 min only¦30 dernières min seulement¦solo últimos 30 min¦solo ultimi 30 min
 Alle Bänder¦All bands¦Toutes bandes¦Todas las bandas¦Tutte le bande
 Alle Modi¦All modes¦Tous modes¦Todos los modos¦Tutti i modi
@@ -347,7 +346,6 @@ FAX-Phasing erkannt · Zeilenposition synchronisiert¦Fax phasing detected · li
 FAX-Bildempfang · IOC {0} · {1} Pixel · {2} LPM¦Fax image reception · IOC {0} · {1} pixels · {2} LPM¦Réception image fax · IOC {0} · {1} pixels · {2} LPM¦Recepción de imagen fax · IOC {0} · {1} píxeles · {2} LPM¦Ricezione immagine fax · IOC {0} · {1} pixel · {2} LPM
 {0} erkannt – Bildempfang läuft¦{0} detected – receiving image¦{0} détecté – réception de l'image¦{0} detectado – recibiendo imagen¦{0} rilevato – ricezione immagine in corso
 {0}: Bild vollständig – warte auf nächstes VIS¦{0}: image complete – waiting for next VIS¦{0} : image complète – en attente du prochain VIS¦{0}: imagen completa – esperando el siguiente VIS¦{0}: immagine completa – in attesa del prossimo VIS
-WSPR-Aufzeichnung · Zyklus {0:HH:mm} UTC¦WSPR recording · cycle {0:HH:mm} UTC¦Enregistrement WSPR · cycle {0:HH:mm} UTC¦Grabación WSPR · ciclo {0:HH:mm} UTC¦Registrazione WSPR · ciclo {0:HH:mm} UTC
 WSPR-Zyklus wird ausgewertet …¦Evaluating WSPR cycle …¦Analyse du cycle WSPR …¦Evaluando ciclo WSPR …¦Analisi ciclo WSPR …
 WSPR: kein decodierbares Signal (Sync {0:0} %)¦WSPR: no decodable signal (sync {0:0} %)¦WSPR : aucun signal décodable (sync {0:0} %)¦WSPR: ninguna señal decodificable (sync {0:0} %)¦WSPR: nessun segnale decodificabile (sync {0:0} %)
 WSPR {0:HH:mm} UTC · {1} Decode(s) · {2} Kandidaten geprüft¦WSPR {0:HH:mm} UTC · {1} decode(s) · {2} candidates checked¦WSPR {0:HH:mm} UTC · {1} décodage(s) · {2} candidats vérifiés¦WSPR {0:HH:mm} UTC · {1} decodificación(es) · {2} candidatos comprobados¦WSPR {0:HH:mm} UTC · {1} decodifica/e · {2} candidati verificati
@@ -631,3 +629,10 @@ schwach¦weak¦faible¦débil¦debole
 kaum möglich¦hardly possible¦presque impossible¦casi imposible¦quasi impossibile
 unbekannt¦unknown¦inconnue¦desconocida¦sconosciuta
 Empfang (geschätzt): {0}¦Reception (estimated): {0}¦Réception (estimée) : {0}¦Recepción (estimada): {0}¦Ricezione (stimata): {0}
+WSPR-Aufzeichnung · Zyklus {0:HH:mm} UTC · Auswertung um {1:HH:mm} UTC¦WSPR recording · cycle {0:HH:mm} UTC · decoding at {1:HH:mm} UTC¦Enregistrement WSPR · cycle {0:HH:mm} UTC · décodage à {1:HH:mm} UTC¦Grabación WSPR · ciclo {0:HH:mm} UTC · decodificación a las {1:HH:mm} UTC¦Registrazione WSPR · ciclo {0:HH:mm} UTC · decodifica alle {1:HH:mm} UTC
+WSPR: Zyklus {0:HH:mm} UTC hat schon begonnen – erste Auswertung um {1:HH:mm} UTC¦WSPR: cycle {0:HH:mm} UTC already started – first decode at {1:HH:mm} UTC¦WSPR : cycle {0:HH:mm} UTC déjà commencé – premier décodage à {1:HH:mm} UTC¦WSPR: el ciclo {0:HH:mm} UTC ya ha empezado – primera decodificación a las {1:HH:mm} UTC¦WSPR: ciclo {0:HH:mm} UTC già iniziato – prima decodifica alle {1:HH:mm} UTC
+Gehört¦Heard¦Entendu¦Oído¦Ascoltato
+hört mit¦listening¦à l'écoute¦escuchando¦in ascolto
+Betriebsart¦Mode¦Mode¦Modo¦Modo
+nichts gehört¦nothing heard¦rien entendu¦nada oído¦niente ascoltato
+Gehört: Auswertung des USB-Audios, Kästchen = hörbare Striche 100 W … 0,1 W¦Heard: analysis of the USB audio, boxes = audible dashes 100 W … 0.1 W¦Entendu : analyse de l’audio USB, cases = traits audibles 100 W … 0,1 W¦Oído: análisis del audio USB, casillas = rayas audibles 100 W … 0,1 W¦Ascoltato: analisi dell’audio USB, caselle = linee udibili 100 W … 0,1 W

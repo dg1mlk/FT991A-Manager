@@ -53,6 +53,7 @@ internal sealed class WsprDecoder
     private readonly bool[] _filled = new bool[CycleSamples];
     private long _cycle = long.MinValue;
     private int _filledCount;
+    private bool _announce;
     private int _minimumIndex = CycleSamples;
     private int _maximumIndex;
     private double _oscillator, _resamplePhase, _sumI, _sumQ;
@@ -228,6 +229,34 @@ internal sealed class WsprDecoder
         }
     }
 
+    /// <summary>Letzten Zyklus (Basisband) speichern, damit ein Fehlschlag nachträglich mit --wspr-zyklus geprüft werden kann.</summary>
+    private void SaveCycle(double[] real, double[] imag, long cycle)
+    {
+        try
+        {
+            var dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FT991A-Backup");
+            System.IO.Directory.CreateDirectory(dir);
+            using var w = new System.IO.BinaryWriter(System.IO.File.Create(System.IO.Path.Combine(dir, "wspr-letzter-zyklus.bin")));
+            w.Write(cycle); w.Write(_settings.CenterFrequency); w.Write(_settings.SearchWidth); w.Write(real.Length);
+            for (var i = 0; i < real.Length; i++) { w.Write(real[i]); w.Write(imag[i]); }
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Entwickler-Hilfe: gespeicherten Zyklus erneut auswerten und Ergebnis ausgeben.</summary>
+    internal static void DecodeSavedCycle(string path, System.IO.TextWriter log)
+    {
+        using var r = new System.IO.BinaryReader(System.IO.File.OpenRead(path));
+        long cycle = r.ReadInt64(); int center = r.ReadInt32(), width = r.ReadInt32(), n = r.ReadInt32();
+        var real = new double[n]; var imag = new double[n];
+        for (var i = 0; i < n; i++) { real[i] = r.ReadDouble(); imag[i] = r.ReadDouble(); }
+        var d = new WsprDecoder(12000, new WsprSettings(center, width, 20, 2000)) { DecodeSynchronously = true };
+        d.StatusChanged += s => log.WriteLine("Status: " + s);
+        d.TextDecoded += t => log.Write(t);
+        log.WriteLine($"Zyklus {DateTimeOffset.FromUnixTimeSeconds(cycle * 120):yyyy-MM-dd HH:mm} UTC, Mitte {center} Hz, Breite {width} Hz");
+        d.DecodeCycle(real, imag, cycle);
+    }
+
     /// <summary>Wertet einen angefangenen Zyklus sofort aus (Ende einer Datei-Wiedergabe).</summary>
     internal void Flush()
     {
@@ -266,11 +295,20 @@ internal sealed class WsprDecoder
             _minimumIndex = CycleSamples;
             _maximumIndex = 0;
             _cycle = cycle;
-            StatusChanged?.Invoke(L.F("WSPR-Aufzeichnung · Zyklus {0:HH:mm} UTC", DateTimeOffset.FromUnixTimeSeconds(cycle * 120)));
+            _announce = true;
         }
 
         var position = (int)Math.Round((unixSeconds - cycle * 120) * BasebandRate);
         if (position < 0 || position >= CycleSamples) return;
+        if (_announce)
+        {
+            // Zyklus beginnt bei voller gerader Minute; ausgewertet wird nur, wenn die Aufnahme in den ersten 2 s begann
+            _announce = false;
+            var start = DateTimeOffset.FromUnixTimeSeconds(_cycle * 120);
+            StatusChanged?.Invoke(position > BasebandRate * 2
+                ? L.F("WSPR: Zyklus {0:HH:mm} UTC hat schon begonnen – erste Auswertung um {1:HH:mm} UTC", start, start.AddMinutes(4))
+                : L.F("WSPR-Aufzeichnung · Zyklus {0:HH:mm} UTC · Auswertung um {1:HH:mm} UTC", start, start.AddMinutes(2)));
+        }
         _real[position] = real;
         _imag[position] = imag;
         if (!_filled[position]) { _filled[position] = true; _filledCount++; }
@@ -281,6 +319,7 @@ internal sealed class WsprDecoder
     private void DecodeCycle(double[] real, double[] imag, long cycle)
     {
         StatusChanged?.Invoke(L.T("WSPR-Zyklus wird ausgewertet …"));
+        if (!DecodeSynchronously) SaveCycle(real, imag, cycle);
         var nominalStart = BasebandRate;
         var tolerance = Math.Clamp(_settings.StartToleranceMs, 0, 2000) * BasebandRate / 1000;
         var step = Math.Max(6, BasebandRate / 40);

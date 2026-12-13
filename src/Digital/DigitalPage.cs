@@ -84,7 +84,7 @@ internal sealed class DigitalPage : Panel
         new ToolTip().SetToolTip(clockFix, L.T("Stellt die Programmzeit nach einem Zeitserver (PTB bzw. pool.ntp.org). Die Windows-Uhr bleibt unverändert."));
         clockFix.Click += async (_, _) => await FixClock();
         clockHide.Tick += (_, _) => { clockHide.Stop(); clockBar.Visible = false; };
-        ShowResult(false);
+        UpdateResultTabs();
 
         var reception = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
         reception.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
@@ -120,6 +120,7 @@ internal sealed class DigitalPage : Panel
         Controls.Add(viewport);
         UpdateModeLabel();
         spectrum.EnableTuning(selection.CanSelectAudio);
+        UpdateResultTabs();
         spectrum.FrequencySelected += SelectAudioFrequency;
         refresh.Click += (_, _) => RefreshDevices();
         devices.HandleCreated += (_, _) => Theme.ApplyScrollbars(devices, Theme.Current.IsDark);
@@ -291,6 +292,7 @@ internal sealed class DigitalPage : Panel
         if (selection == next) return;
         selection = next;
         spectrum.EnableTuning(selection.CanSelectAudio);
+        UpdateResultTabs();
         ResetRecognition(clearSpectrum);
         if (capture is null || capture.Stop.IsCancellationRequested) ShowSelectedAudio();
         UpdateButtons();
@@ -423,10 +425,27 @@ internal sealed class DigitalPage : Panel
         ShowResult(true);
     }
 
+    /// <summary>Nur die Ergebnis-Reiter zeigen, die zur Betriebsart passen: Text (CW, RTTY, PSK31, FT8, FT4), Bild (Fax, SSTV), WSPR-Liste (WSPR); Automatik zeigt alle.</summary>
+    private void UpdateResultTabs()
+    {
+        string m = selection.Mode;
+        bool auto = m == "AUTO";
+        bool txt = auto || m is "CW" or "RTTY" or "PSK31" or "FT8" or "FT4";
+        bool img = auto || m is "FAX" or "SSTV";
+        bool wspr = auto || m == "WSPR";
+        resultText.Visible = txt; resultImage.Visible = img; resultWspr.Visible = wspr;
+        if (wspr && !auto) ShowView(2);
+        else if (img && !auto) ShowView(1);
+        else if (!auto) ShowView(0);
+        else if (!resultText.Checked && !resultImage.Checked && !resultWspr.Checked) ShowView(0);
+    }
+
     private void ShowResult(bool showImage)
     {
         // WSPR-Liste bleibt sichtbar, solange WSPR läuft und kein Bild ansteht
         if (!showImage && resultWspr.Checked && wsprSpots.Count > 0) return;
+        if (!showImage && !resultText.Visible) return; // Betriebsart ohne Textausgabe (z. B. WSPR)
+        if (showImage && !resultImage.Visible) return;
         ShowView(showImage ? 1 : 0);
     }
 
