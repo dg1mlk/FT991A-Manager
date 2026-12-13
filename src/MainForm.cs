@@ -161,7 +161,17 @@ namespace Ft991aBackup
                     var notes = Updater.ChangelogSection(AppInfo.Version);
                     if (notes != null) using (var d = new WhatsNewDialog(notes)) d.ShowDialog(this);
                 }
-                if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, r => { pendingUpdate = r; btnUpdate.Text = L.T("⬆  Update ") + r.Display; btnUpdate.Visible = true; Log(L.F("Neue Version {0} verfügbar – Knopf „Update“ oben rechts.", r.Display)); });
+                if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, OnUpdateFound);
+                // Bei laufendem Programm regelmäßig nachsehen (alle 3 Stunden, prüft jede Viertelstunde, ob es Zeit ist)
+                if (!NoAutoConnect)
+                {
+                    updateTimer.Tick += (s2, e2) =>
+                    {
+                        if (announceWhenIdle != null && !busy && ContainsFocus) { var r = announceWhenIdle; announceWhenIdle = null; ShowUpdate(r); return; }
+                        if (Updater.DueWhileRunning) Updater.CheckAsync(this, false, OnUpdateFound);
+                    };
+                    updateTimer.Start();
+                }
                 if (p != null && p.IsEnhanced && !chkSim.Checked && !NoAutoConnect) RunRadio("Verbindungsprüfung", r => { }, StartLive, true);
             };
         }
@@ -1225,8 +1235,26 @@ namespace Ft991aBackup
 
         // ================================================================ Update
 
+        private readonly System.Windows.Forms.Timer updateTimer = new System.Windows.Forms.Timer { Interval = 15 * 60 * 1000 };
+        private ReleaseInfo announceWhenIdle;
+        private string announcedTag = "";
+
+        /// <summary>Neue Version gefunden (beim Start oder bei laufendem Programm): Knopf zeigen und einmal je Version das Update-Fenster öffnen.
+        /// Läuft gerade ein Gerätevorgang oder ist das Fenster nicht im Vordergrund, erscheint das Fenster später.</summary>
+        private void OnUpdateFound(ReleaseInfo r)
+        {
+            pendingUpdate = r;
+            btnUpdate.Text = L.T("⬆  Update ") + r.Display; btnUpdate.Visible = true;
+            if (r.Tag == announcedTag) return;
+            announcedTag = r.Tag;
+            Log(L.F("Neue Version {0} verfügbar – Knopf „Update“ oben rechts.", r.Display));
+            if (busy || !ContainsFocus || OwnedForms.Length > 0) { announceWhenIdle = r; updateTimer.Interval = 60 * 1000; return; }
+            ShowUpdate(r);
+        }
+
         private void ShowUpdate(ReleaseInfo r)
         {
+            updateTimer.Interval = 15 * 60 * 1000;
             pendingUpdate = r;
             btnUpdate.Text = L.T("⬆  Update ") + r.Display; btnUpdate.Visible = true;
             DialogResult res;

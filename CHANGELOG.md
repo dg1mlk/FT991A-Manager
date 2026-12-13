@@ -4,6 +4,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 
 ## [Unveröffentlicht]
 
+## [0.0.04] – 2026-12-13
+
+### Neu
+- Update-Hinweis auch bei laufendem Programm: Es sieht alle 3 Stunden nach einer neuen Version und öffnet dann einmal das Update-Fenster mit den Änderungen (während eines Gerätevorgangs erst danach). Abschaltbar unter „Info“.
+
+### Behoben
+- Kopfbereich: S-Meter, Balken, NF-Spektrum und Frequenzanzeige sind gleich hoch und auf einer Linie ausgerichtet.
+- KW-Hörplan: Die Liste flimmert nicht mehr, während das Gerät verbunden ist (sie wird nur noch bei einem Frequenzwechsel neu gezeichnet).
+
 ## [0.0.03] – 2026-12-13
 
 ### Neu

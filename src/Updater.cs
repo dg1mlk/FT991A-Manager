@@ -80,6 +80,9 @@ namespace Ft991aBackup
 
         public static bool DueForAutoCheck { get { return AutoCheck && (DateTime.UtcNow - lastCheck).TotalHours >= 20; } }
 
+        /// <summary>Bei laufendem Programm: alle 3 Stunden erneut prüfen (Manifest ist nur wenige hundert Byte).</summary>
+        public static bool DueWhileRunning { get { return AutoCheck && (DateTime.UtcNow - lastCheck).TotalHours >= 3; } }
+
         // ---------------------------------------------------------------- Abfrage
 
         private static readonly System.Net.Http.HttpClient Http = CreateClient();
@@ -371,7 +374,7 @@ namespace Ft991aBackup
                 string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LICENSE.txt");
                 Shell.Open(File.Exists(f) ? f : AppInfo.WebUrl);
             };
-            var auto = new CheckBox { Text = L.T("Beim Start automatisch nach Updates suchen (höchstens einmal am Tag)"), AutoSize = true, Location = new Point(24, 280), Checked = Updater.AutoCheck, FlatStyle = FlatStyle.Flat };
+            var auto = new CheckBox { Text = L.T("Automatisch nach Updates suchen (beim Start und alle 3 Stunden)"), AutoSize = true, Location = new Point(24, 280), Checked = Updater.AutoCheck, FlatStyle = FlatStyle.Flat };
             auto.CheckedChanged += (s, e) => { Updater.AutoCheck = auto.Checked; Updater.SaveState(); };
             var check = new ModernButton(L.T("Jetzt nach Updates suchen"), ButtonKind.Primary) { Location = new Point(24, 312) };
             check.Click += (s, e) => { CheckNow = true; Close(); };

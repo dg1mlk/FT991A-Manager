@@ -66,7 +66,7 @@ namespace Ft991aBackup
         public SMeterControl()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = new Size(200, 76);
+            Size = new Size(200, RadioDisplay.HeaderBoxHeight);
             Cursor = Cursors.Hand;
             tip.SetToolTip(this, L.T("Doppelklick: Anzeige wechseln"));
             anim.Tick += (s, e) => Step();
@@ -328,7 +328,7 @@ namespace Ft991aBackup
         public MeterBarsControl()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = new Size(170, 76);
+            Size = new Size(170, RadioDisplay.HeaderBoxHeight);
         }
 
         public void SetValues(bool live, int po, int swr, int alc)

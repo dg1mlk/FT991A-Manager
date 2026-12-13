@@ -273,6 +273,8 @@ namespace Ft991aBackup
     /// <summary>Anzeige im Stil des FT-991A-Displays: Betriebsart, Kanal, Frequenz, Mode.</summary>
     public class RadioDisplay : Control
     {
+        /// <summary>Gemeinsame Höhe aller Anzeigen im Kopfbereich (Display, S-Meter, Balken, Wasserfall).</summary>
+        public const int HeaderBoxHeight = 68;
         private RadioStatus status;
         private string modeText = "";
         private readonly Font big = new Font("Bahnschrift SemiBold", 22f);
@@ -282,7 +284,7 @@ namespace Ft991aBackup
         public RadioDisplay()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = new Size(360, 52);
+            Size = new Size(360, HeaderBoxHeight);
         }
 
         public void SetStatus(RadioStatus s, string mode)
@@ -310,13 +312,14 @@ namespace Ft991aBackup
 
             // links: Betriebsart (VFO/MEM/MT) und Kanal
             string st = on ? status.StateText : "– –";
-            var tagRect = new RectangleF(10, 9, 44, 15);
+            int dy = (Height - 52) / 2; // Inhalt ist für 52 px ausgelegt und wird mittig gesetzt
+            var tagRect = new RectangleF(10, 9 + dy, 44, 15);
             using (var path = Theme.RoundRect(tagRect, 3))
             using (var b = new SolidBrush(acc)) g.FillPath(b, path);
             TextRenderer.DrawText(g, st, tag, Rectangle.Round(tagRect), on ? Color.Black : panel,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             string ch = on && status.State != '0' ? "CH " + Ft991a.ChannelLabel(int.Parse(status.Channel)) : on ? "VFO-A" : "";
-            TextRenderer.DrawText(g, ch, small, new Point(10, 27), acc, TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, ch, small, new Point(10, 27 + dy), acc, TextFormatFlags.NoPadding);
 
             // Mitte: Frequenz im Gerätestil 145.600.00
             string f = on ? FormatFreq(status.FrequencyHz) : "---.---.--";
@@ -326,16 +329,16 @@ namespace Ft991aBackup
 
             // rechts: Mode
             bool meter = on && status.SMeter >= 0;
-            TextRenderer.DrawText(g, on ? modeText : "", tag, new Rectangle(Width - 58, meter ? 6 : 0, 52, meter ? 18 : Height), acc,
+            TextRenderer.DrawText(g, on ? modeText : "", tag, new Rectangle(Width - 58, meter ? 6 + dy : 0, 52, meter ? 18 : Height), acc,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             if (meter)
             {
                 // S-Meter (SM0, 0–255) als kleiner Balken, darunter die Sendeleistung
-                var bar = new RectangleF(Width - 54, 27, 44, 5);
+                var bar = new RectangleF(Width - 54, 27 + dy, 44, 5);
                 using (var b = new SolidBrush(Theme.Mix(panel, acc, 0.25f))) g.FillRectangle(b, bar);
                 using (var b = new SolidBrush(acc)) g.FillRectangle(b, bar.X, bar.Y, bar.Width * Math.Min(1f, status.SMeter / 255f), bar.Height);
                 if (status.PowerW > 0)
-                    TextRenderer.DrawText(g, status.PowerW + " W", small, new Rectangle(Width - 58, 33, 52, 14), Color.FromArgb(150, 158, 168),
+                    TextRenderer.DrawText(g, status.PowerW + " W", small, new Rectangle(Width - 58, 33 + dy, 52, 14), Color.FromArgb(150, 158, 168),
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
             }
         }

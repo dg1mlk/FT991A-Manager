@@ -14,7 +14,7 @@ namespace Ft991aBackup
     /// Nur Aufnahme, nie Wiedergabe. Klick schaltet ein/aus.</summary>
     public class LiveWaterfall : Control
     {
-        private const int FftSize = 4096, Hop = 2048, SpecH = 30, LabelH = 14;
+        private const int FftSize = 4096, Hop = 2048, SpecH = 26, LabelH = 14;
         // ruhige Darstellung: etwa 7 Wasserfallzeilen pro Sekunde, jede gemittelt über mehrere FFTs; Spektrumlinie zusätzlich geglättet
         private const double LinesPerSecond = 7, TraceSmoothing = 0.3;
         private const double MaxHz = 3000;
@@ -37,7 +37,7 @@ namespace Ft991aBackup
         public LiveWaterfall()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = new Size(220, 76);
+            Size = new Size(220, RadioDisplay.HeaderBoxHeight);
             Cursor = Cursors.Hand;
             message = L.T("Audio aus");
             tip.SetToolTip(this, L.T("Klick: NF-Wasserfall ein/aus"));
