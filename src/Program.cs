@@ -240,6 +240,13 @@ namespace Ft991aBackup
                 kwOk &= builtIn.Count(b => b.HasLanguage("D")) > 40 && builtIn.Count(b => b.HasLanguage("E")) > 500 && builtIn.All(b => b.Khz >= 2300)
                     && ShortwaveSchedule.LanguageChoices.All(l => builtIn.Any(b => b.HasLanguage(l[0])));
                 Console.WriteLine("KW-Hörplan: " + builtIn.Count + " Sendungen im Programm, " + (kwOk ? "OK" : "FEHLER"));
+                // DRM ausgeblendet (funklust DIGITAL, China Radio Int.DIGITAL), analoge Sender bleiben (Radio Romania Int. 6180, Radio DARC 9670)
+                var raw = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn(), true);
+                bool drmOk = !builtIn.Any(b => b.Station.EndsWith("DIGITAL")) && raw.Any(b => b.Station == "funklust DIGITAL" && b.Khz == 15785)
+                    && !builtIn.Any(b => b.Station.StartsWith("funklust DIGITAL")) && ShortwaveSchedule.IsDrm("China Radio Int.DIGITAL")
+                    && builtIn.Any(b => b.Station.StartsWith("Radio Romania Int") && b.Khz == 6180) && builtIn.Any(b => b.Station == "Radio DARC" && b.Khz == 9670);
+                Console.WriteLine("KW-Hörplan DRM: " + (raw.Count - builtIn.Count) + " DRM-Sendungen ausgeblendet, " + (drmOk ? "OK" : "FEHLER"));
+                ok &= drmOk;
                 ok &= kwOk;
             }
             {

@@ -13,6 +13,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Baken-Reiter zeichnet ruhiger: Karten doppelt gepuffert, Liste nur noch beim Bakenwechsel ganz neu; ohne USB-Audio keine Gerätesuche mehr jede Sekunde.
 - Empfängerleiste springt nicht mehr: jede Wertanzeige hat die feste Breite ihres längsten Werts (z. B. Stumm: 32 % → 0 %).
 - BW zeigt die Filterbreite in Hz, sobald Betriebsart und NAR bekannt sind (statt „Stufe 11“); in AM/FM „fest“.
+- Oszilloskop: Mausrad ändert die Zeitbasis jetzt immer, wenn der Mauszeiger über dem Scope steht (auch wenn ein anderes Feld den Fokus hat).
+- KW-Hörplan: DRM-Sendungen werden ausgeblendet (das FT-991A kann DRM nicht hören); analoge Sendungen derselben Sender bleiben.
 
 ## [0.0.9] – 2026-12-13
 

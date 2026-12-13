@@ -185,7 +185,9 @@ namespace Ft991aBackup
         public const string AllLanguagesMark = "alle Sprachen";
 
         /// <summary>Kurzwellen-Einträge aller Sprachen aus einer EiBi-CSV (Spalten durch „;“ getrennt); ohne reine Zeitzeichen/CW/RTTY („-TS“, „-CW“ …).</summary>
-        public static List<Broadcast> Parse(IEnumerable<string> lines)
+        /// <remarks>DRM-Sendungen (Programmname endet auf „DIGITAL“) werden nicht angezeigt – das FT-991A kann DRM nicht dekodieren.
+        /// Mit <paramref name="withDrm"/> = true bleiben sie erhalten (zum Speichern der unveränderten Rohdaten).</remarks>
+        public static List<Broadcast> Parse(IEnumerable<string> lines, bool withDrm = false)
         {
             var list = new List<Broadcast>();
             foreach (var raw in lines)
@@ -204,6 +206,7 @@ namespace Ft991aBackup
                 if (s > 1440 || e > 1440) continue;
                 int p; int.TryParse(c[8].Trim(), out p);
                 if (p == 8 || p >= 90) continue; // inaktiv bzw. Versorgungsfunk
+                if (!withDrm && IsDrm(c[4])) continue;
                 list.Add(new Broadcast
                 {
                     Khz = khz, StartMin = s, EndMin = e,
@@ -213,6 +216,13 @@ namespace Ft991aBackup
                 });
             }
             return list.OrderBy(b => b.StartMin).ThenBy(b => b.Khz).ToList();
+        }
+
+        /// <summary>DRM-Ausstrahlung? EiBi kennzeichnet sie mit „DIGITAL“ am Ende des Programmnamens, teils ohne Leerzeichen („China Radio Int.DIGITAL“).</summary>
+        public static bool IsDrm(string station)
+        {
+            string s = Clean(station, 200);
+            return s.EndsWith("DIGITAL", StringComparison.Ordinal);
         }
 
         private static string Clean(string s, int max)
@@ -280,7 +290,7 @@ namespace Ft991aBackup
                 var text = Encoding.Latin1.GetString(bytes); // EiBi-Dateien sind ISO-8859-1
                 var all = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
                 if (all.Length == 0 || !all[0].StartsWith("kHz", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(L.T("Unerwartetes Dateiformat"));
-                var german = all.Where(l => Parse(new[] { l }).Count > 0).ToList();
+                var german = all.Where(l => Parse(new[] { l }, true).Count > 0).ToList(); // Rohdaten samt DRM speichern, ausgeblendet wird beim Lesen
                 if (german.Count == 0) throw new InvalidDataException(L.T("Keine Sendungen gefunden"));
                 german.Insert(0, "# EiBi " + season + ", geladen " + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " – Quelle: www.eibispace.de – " + AllLanguagesMark);
                 Directory.CreateDirectory(Path.GetDirectoryName(CacheFile));
