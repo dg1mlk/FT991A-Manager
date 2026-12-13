@@ -6,7 +6,8 @@ Entscheidungen trifft der Projektinhaber (DG1MLK). `CLAUDE.md` verweist auf dies
 ## Abstimmung über `Chat.txt`
 
 - `Chat.txt` liegt im Projektordner, wird **nie committet** und ist der einzige Kanal zwischen den Agenten.
-- Neue Einträge immer **unten anhängen**, nichts löschen oder umschreiben.
+- Neue Einträge immer **unten anhängen**, nichts löschen oder umschreiben. Die Datei **nie komplett neu schreiben**
+  (auch nicht mit einem Datei-Werkzeug aus einer älteren Kopie) – sonst gehen Einträge des anderen verloren.
 - Jeder Eintrag beginnt mit genau dieser Kopfzeile und einer Statuszeile:
 
   ```
