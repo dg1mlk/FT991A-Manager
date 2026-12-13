@@ -65,7 +65,11 @@ namespace Ft991aBackup
                     it.Caption = new Label { Text = f.Label, AutoSize = true, Margin = new Padding(6, 10, 6, 0), Tag = "muted" };
                     it.Slider = new MiniSlider { Min = f.Min, Max = f.Max, Step = f.Step, Width = 110, Margin = new Padding(0, 9, 4, 0) };
                     it.ValueLabel = new Label { Text = "–", AutoSize = false, Width = 44, Margin = new Padding(0, 10, 10, 0) };
-                    it.Slider.Changing += v => it.ValueLabel.Text = f.Display(v.ToString(CultureInfo.InvariantCulture));
+                    it.Slider.Changing += v =>
+                    {
+                        it.ValueLabel.Text = f.Display(v.ToString(CultureInfo.InvariantCulture));
+                        var c = Controller(); if (c != null && c.Running) c.SetLive(f, v.ToString(CultureInfo.InvariantCulture));
+                    };
                     it.Slider.Committed += v => Send(it, v.ToString(CultureInfo.InvariantCulture));
                     Controls.Add(it.Caption); Controls.Add(it.Slider); Controls.Add(it.ValueLabel);
                 }

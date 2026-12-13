@@ -168,6 +168,10 @@ namespace Ft991aBackup
         private readonly Action<string> log;
         private readonly ConcurrentQueue<string> commands = new ConcurrentQueue<string>();
         private readonly Dictionary<string, DateTime> holdUntil = new Dictionary<string, DateTime>();
+        /// <summary>Neueste Reglerwerte beim Ziehen (je Funktion nur der letzte) – gehen vor der Warteschlange raus.</summary>
+        private readonly Dictionary<string, string> liveLatest = new Dictionary<string, string>();
+        /// <summary>Weckt die Leseschleife, sobald etwas zu senden ist (statt bis zu 120 ms zu warten).</summary>
+        private readonly AutoResetEvent wake = new AutoResetEvent(false);
         private Thread thread;
         private volatile bool stop;
         private int next;
@@ -202,8 +206,21 @@ namespace Ft991aBackup
             thread = null;
         }
 
+        /// <summary>
+        /// Wert beim Ziehen eines Reglers sofort ans Gerät (ohne Protokoll und Rücklesen). Zwischenwerte werden zusammengefasst:
+        /// gesendet wird jeweils der neueste. Beim Loslassen folgt Set() mit Protokolleintrag.
+        /// </summary>
+        public void SetLive(LiveFunc f, string value)
+        {
+            if (!Running) return;
+            lock (holdUntil) holdUntil[f.Key] = DateTime.Now.AddMilliseconds(1500);
+            lock (liveLatest) liveLatest[f.Key] = f.SetCommand(value);
+            wake.Set();
+        }
+
         public void Set(LiveFunc f, string value)
         {
+            lock (liveLatest) liveLatest.Remove(f.Key);
             lock (holdUntil) holdUntil[f.Key] = DateTime.Now.AddMilliseconds(1500);
             Enqueue(f.SetCommand(value), f.Label + " → " + f.Display(value));
             var h = ValueChanged; if (h != null) h(f.Key, value);
@@ -220,6 +237,7 @@ namespace Ft991aBackup
         {
             if (!Running) return; // nichts für eine spätere Sitzung aufheben
             commands.Enqueue(command + "\u0001" + text);
+            wake.Set();
         }
 
         /// <summary>Ergebnis einer Abstimmung nach dem Rücklesen: (gesendet, Abweichungen, ok). Aus dem CAT-Thread.</summary>
@@ -227,6 +245,7 @@ namespace Ft991aBackup
 
         private void ClearQueue()
         {
+            lock (liveLatest) liveLatest.Clear();
             string dummy;
             while (commands.TryDequeue(out dummy)) { }
         }
@@ -263,6 +282,24 @@ namespace Ft991aBackup
             return a != null && a.Length >= cmd.Length + 3 && int.TryParse(a.Substring(cmd.Length, 3), out v) ? v : -1;
         }
 
+        /// <summary>Reglerwerte beim Ziehen und Befehle aus der Warteschlange senden.</summary>
+        private void Drain(Ft991a radio)
+        {
+            List<string> live = null;
+            lock (liveLatest) { if (liveLatest.Count > 0) { live = liveLatest.Values.ToList(); liveLatest.Clear(); } }
+            if (live != null) foreach (var cmd in live) radio.SendCommand(cmd);
+            string item;
+            while (commands.TryDequeue(out item))
+            {
+                var parts = item.Split('\u0001');
+                var sent = parts[0].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var cmd in sent) radio.SendCommand(cmd + ";");
+                if (parts[1].StartsWith(Quiet, StringComparison.Ordinal)) continue;
+                log("→ " + parts[1] + "   (" + parts[0] + ")");
+                Verify(radio, sent);
+            }
+        }
+
         private void Loop()
         {
             Ft991a radio = null;
@@ -276,19 +313,11 @@ namespace Ft991aBackup
                 int lastPower = -1;
                 while (!stop)
                 {
-                    string item;
-                    while (commands.TryDequeue(out item))
-                    {
-                        var parts = item.Split('\u0001');
-                        var sent = parts[0].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-                        foreach (var cmd in sent) radio.SendCommand(cmd + ";");
-                        if (parts[1].StartsWith(Quiet, StringComparison.Ordinal)) continue;
-                        log("→ " + parts[1] + "   (" + parts[0] + ")");
-                        Verify(radio, sent);
-                    }
+                    Drain(radio);
 
                     var st = radio.ReadIf();
                     if (!st.Valid) { Raise(false, "keine Antwort"); Thread.Sleep(500); continue; }
+                    Drain(radio); // Regler beim Ziehen nicht auf die Statusabfrage warten lassen
                     string sm = radio.QueryFast("SM0;", "SM0");
                     int smv;
                     if (sm != null && sm.Length >= 7 && int.TryParse(sm.Substring(3, 3), out smv)) st.SMeter = smv;
@@ -302,6 +331,7 @@ namespace Ft991aBackup
                     var readable = LiveFuncs.All.Where(f => f.Kind != LiveKind.Fixed).ToList();
                     for (int i = 0; i < 3 && !stop && commands.IsEmpty; i++)
                     {
+                        Drain(radio);
                         var f = readable[next++ % readable.Count];
                         bool hold;
                         lock (holdUntil) { DateTime until; hold = holdUntil.TryGetValue(f.Key, out until) && until > DateTime.Now; }
@@ -313,7 +343,7 @@ namespace Ft991aBackup
                         if (f == pcFunc) { int p; if (int.TryParse(v, out p)) lastPower = p; }
                         var vh = ValueChanged; if (vh != null) vh(f.Key, v);
                     }
-                    Thread.Sleep(120);
+                    wake.WaitOne(120); // früher weiter, sobald etwas zu senden ist
                 }
             }
             catch (UnauthorizedAccessException)

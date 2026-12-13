@@ -243,7 +243,11 @@ namespace Ft991aBackup
             {
                 r.Slider = new MiniSlider { Min = f.Min, Max = f.Max, Step = f.Step, Width = 100, Anchor = AnchorStyles.Top | AnchorStyles.Right };
                 r.Value = new Label { AutoSize = false, Width = 52, Height = 32, TextAlign = ContentAlignment.MiddleRight, Text = "…", Font = new Font("Segoe UI Semibold", 9f) };
-                r.Slider.Changing += v => r.Value.Text = f.Display(v.ToString(CultureInfo.InvariantCulture));
+                r.Slider.Changing += v =>
+                {
+                    r.Value.Text = f.Display(v.ToString(CultureInfo.InvariantCulture));
+                    if (Controller != null && liveOn) Controller.SetLive(f, v.ToString(CultureInfo.InvariantCulture)); // beim Ziehen sofort hören
+                };
                 r.Slider.Committed += v => SetValue(f, v.ToString(CultureInfo.InvariantCulture));
                 r.Panel.Controls.Add(r.Slider);
                 r.Panel.Controls.Add(r.Value);

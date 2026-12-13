@@ -93,7 +93,7 @@ Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
 - **CW:** KEYER, BK-IN, SPEED, PITCH.
 
 Bedienung:
-- Schalter per Klick, Pegel per Schieberegler oder Mausrad.
+- Schalter per Klick, Pegel per Schieberegler oder Mausrad. Der Wert ändert sich am Gerät schon beim Ziehen.
 - Das Feld **„Funktion suchen“** filtert die Liste.
 - **Rechtsklick** auf eine Funktion legt sie als große **Favoriten-Kachel** oben ab; ein weiterer Rechtsklick nimmt sie wieder heraus.
 

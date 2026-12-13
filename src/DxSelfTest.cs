@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -46,7 +47,8 @@ namespace Ft991aBackup
 
             // --- Gerätesteuerung über den LiveController (Simulation, Speicherbetrieb -> MA, FA, MD)
             var sim = new SimulatedRadio();
-            var live = new LiveController(() => sim, s => { });
+            var liveLog = new List<string>();
+            var live = new LiveController(() => sim, s => { lock (liveLog) liveLog.Add(s); });
             var rig = new RigControl(() => live);
             var gotStatus = new ManualResetEventSlim();
             live.StatusChanged += st => { rig.OnStatus(st); gotStatus.Set(); };
@@ -96,6 +98,21 @@ namespace Ft991aBackup
                 }
                 Check(!gotVerify.Wait(400), "kein Rücklesen beim schnellen Abstimmen");
                 Check(!rig.SetFrequencyQuick(60000000), "Frequenz außerhalb des Empfangsbereichs abgelehnt");
+
+                // Regler beim Ziehen: Werte gehen sofort raus, Zwischenwerte zusammengefasst, ohne Protokoll; Loslassen protokolliert einmal
+                var af = LiveFuncs.ByKey("AF");
+                int logBefore; lock (liveLog) logBefore = liveLog.Count;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                foreach (var v in new[] { 50, 60, 70, 80 }) live.SetLive(af, v.ToString());
+                Func<bool> afArrived = () => { lock (sim.WrittenCommands) return sim.WrittenCommands.LastOrDefault(x => x.StartsWith("AG0")) == "AG0080;"; };
+                while (sw.ElapsedMilliseconds < 2000 && !afArrived()) Thread.Sleep(10);
+                Check(afArrived() && sw.ElapsedMilliseconds < 700, "Regler wirkt beim Ziehen sofort (" + sw.ElapsedMilliseconds + " ms)");
+                lock (sim.WrittenCommands) Check(sim.WrittenCommands.Count(x => x.StartsWith("AG0")) <= 3, "Zwischenwerte zusammengefasst");
+                lock (liveLog) Check(!liveLog.Skip(logBefore).Any(x => x.Contains("AF GAIN")), "kein Protokolleintrag beim Ziehen");
+                live.Set(af, "90");
+                until = DateTime.Now.AddSeconds(2);
+                while (DateTime.Now < until && !liveLog.ToArray().Skip(logBefore).Any(x => x.Contains("AF GAIN"))) Thread.Sleep(20);
+                lock (liveLog) Check(liveLog.Skip(logBefore).Count(x => x.Contains("AF GAIN")) == 1, "Loslassen: ein Protokolleintrag");
             }
             finally { live.Stop(); }
             Check(!rig.Tune(14074000, "USB"), "ohne Live-Betrieb wird nicht gesendet");

@@ -137,7 +137,11 @@ namespace Ft991aBackup
             narrower.Click += (s, e) => StepWidth(-1);
             wider.Click += (s, e) => StepWidth(+1);
             standard.Click += (s, e) => Send("WIDTH", "00");
-            shift.Changing += v => shiftText.Text = ShiftText(v);
+            shift.Changing += v =>
+            {
+                shiftText.Text = ShiftText(v);
+                var c = LiveFuncStrip.Controller(); if (c != null && c.Running) c.SetLive(LiveFuncs.ByKey("SHIFT"), v.ToString(CultureInfo.InvariantCulture));
+            };
             shift.Committed += v => Send("SHIFT", v.ToString(CultureInfo.InvariantCulture));
             shiftZero.Click += (s, e) => Send("SHIFT", "0");
 
