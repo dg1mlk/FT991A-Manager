@@ -222,6 +222,7 @@ Sprachsteuerung¦Voice-operated TX¦Commande vocale (VOX)¦Transmisión por voz�
 Mithören¦Monitor¦Écoute de contrôle¦Monitor¦Monitor
 MONI-Pegel¦MONI level¦Niveau MONI¦Nivel MONI¦Livello MONI
 Mithörlautstärke¦Monitor volume¦Volume d'écoute¦Volumen del monitor¦Volume monitor
+Lautstärke¦Volume¦Volume¦Volumen¦Volume
 Regelzeit¦AGC time¦Constante AGC¦Tiempo de AGC¦Tempo AGC
 Rauschminderung¦Noise reduction¦Réduction de bruit¦Reducción de ruido¦Riduzione rumore
 DNR-Stufe¦DNR level¦Niveau DNR¦Nivel DNR¦Livello DNR

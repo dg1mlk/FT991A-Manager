@@ -104,6 +104,8 @@ namespace Ft991aBackup
             Toggle(GSend, "MONI", "MONI", "Mithören", "ML0", "000", "001"),
             Level(GSend, "MONIL", "MONI-Pegel", "Mithörlautstärke", "ML1", 0, 100, 3, null, 50),
 
+            // AF GAIN = Lautstärke (Knopf AF am Gerät), CAT AG0 000–255; angezeigt in Prozent
+            Level(GRx, "AF", "AF GAIN", "Lautstärke", "AG0", 0, 255, 3, v => (int)Math.Round(v * 100.0 / 255) + " %", 80),
             Choice(GRx, "AGC", "AGC", "Regelzeit", "GT0",
                 new[] { new[] { "4", "AUTO" }, new[] { "1", "FAST" }, new[] { "2", "MID" }, new[] { "3", "SLOW" }, new[] { "0", "OFF" } }, "4"),
             Toggle(GRx, "DNR", "DNR", "Rauschminderung", "NR0"),

@@ -131,7 +131,7 @@ namespace Ft991aBackup
         private readonly ToolTip tip = new ToolTip();
 
         public LiveController Controller;
-        public List<string> Favorites = new List<string> { "METER", "PWR", "MICG", "SQL" };
+        public List<string> Favorites = new List<string> { "AF", "METER", "PWR", "MICG", "SQL" };
         public event Action FavoritesChanged;
         public event Action<string> Info;
 
