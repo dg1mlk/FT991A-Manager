@@ -28,6 +28,8 @@ namespace Ft991aBackup
         private readonly Label hint = new Label { Dock = DockStyle.Bottom, Height = 26, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly Panel card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1) };
         private readonly Timer minuteTimer = new Timer { Interval = 30000 };
+        /// <summary>Empfangseinstellungen direkt beim Hören: Abschwächer, Vorverstärker, Rauschminderung.</summary>
+        private readonly LiveFuncStrip radioStrip = new LiveFuncStrip("ATT", "AMP", "DNR", "DNRL");
         private string tunedKey = "";
         private long shownFrequency = -1;
 
@@ -62,6 +64,7 @@ namespace Ft991aBackup
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0) };
             body.Controls.Add(card);
             Controls.Add(body);
+            Controls.Add(radioStrip);
             Controls.Add(top);
 
             hint.Text = "  " + L.T("Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen") + "   ·   " + L.T("Zeiten in UTC und Ortszeit") + "   ·   " + L.T("Daten: EiBi (www.eibispace.de)");
@@ -112,6 +115,7 @@ namespace Ft991aBackup
             {
                 int n = await ShortwaveSchedule.DownloadAsync();
                 if (IsDisposed) return;
+                downloading = false; // vor Reload, sonst bleibt „Sendeplan wird geladen …“ stehen
                 Reload();
             }
             catch (Exception ex)
@@ -277,6 +281,7 @@ namespace Ft991aBackup
             if (state.ForeColor != t.Danger) state.ForeColor = t.Muted;
             foreach (Control c in Controls) ColorMuted(c, t);
             Theme.ApplyScrollbars(list, t.IsDark);
+            radioStrip.ApplyTheme();
             header.Invalidate(); list.Invalidate();
         }
 
@@ -292,6 +297,7 @@ namespace Ft991aBackup
             AutoUpdate = false;
             all = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
             source = "EiBi B26";
+            radioStrip.Demo();
             ApplyFilter();
             var first = list.Items.Cast<Broadcast>().FirstOrDefault(b => b.OnAir(DateTime.UtcNow)) ?? list.Items.Cast<Broadcast>().FirstOrDefault();
             if (first != null) tunedKey = first.Key;

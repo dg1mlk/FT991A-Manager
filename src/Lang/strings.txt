@@ -404,3 +404,4 @@ Stand¦as of¦état au¦estado¦aggiornato al
 Unerwartetes Dateiformat¦Unexpected file format¦Format de fichier inattendu¦Formato de archivo inesperado¦Formato file inatteso
 Keine deutschsprachigen Sendungen gefunden¦No German-language broadcasts found¦Aucune émission en allemand trouvée¦No se encontraron emisiones en alemán¦Nessuna trasmissione in tedesco trovata
 rund um die Uhr¦around the clock¦24 h sur 24¦las 24 horas¦24 ore su 24
+Empfänger¦Receiver¦Récepteur¦Receptor¦Ricevitore

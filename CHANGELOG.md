@@ -7,9 +7,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [0.0.04] – 2026-12-13
 
 ### Neu
+- KW-Hörplan: Empfangseinstellungen direkt im Reiter – ATT, IPO/AMP, DNR und DNR-Stufe (gleicher Stand wie im Live-Betrieb).
 - Update-Hinweis auch bei laufendem Programm: Es sieht alle 3 Stunden nach einer neuen Version und öffnet dann einmal das Update-Fenster mit den Änderungen (während eines Gerätevorgangs erst danach). Abschaltbar unter „Info“.
 
 ### Behoben
+- KW-Hörplan: Nach „Aktualisieren“ blieb „Sendeplan wird geladen …“ stehen, obwohl der Plan geladen war.
 - Kopfbereich: S-Meter, Balken, NF-Spektrum und Frequenzanzeige sind gleich hoch und auf einer Linie ausgerichtet.
 - KW-Hörplan: Die Liste flimmert nicht mehr, während das Gerät verbunden ist (sie wird nur noch bei einem Frequenzwechsel neu gezeichnet).
 

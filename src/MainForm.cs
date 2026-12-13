@@ -132,6 +132,7 @@ namespace Ft991aBackup
             Theme.Current = Theme.ByName(themeName, displayColor);
 
             rig = new RigControl(() => live);
+            LiveFuncStrip.Controller = () => live;
             rig.Info += s => Log(s);
             dxPage = new DxClusterPage(rig);
             digitalPage = new Digital.DigitalPage(rig);
@@ -1303,10 +1304,11 @@ namespace Ft991aBackup
                 return t;
             }, Log);
             live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
-            live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => livePage.ShowValue(k, v))); };
+            live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => { livePage.ShowValue(k, v); LiveFuncStrip.Publish(k, v); })); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
                 livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : L.T("Live-Betrieb: ") + L.T(text)));
+                LiveFuncStrip.SetConnected(ok);
                 if (!ok && text != "pausiert") SetConn(false, L.T(text));
                 if (!ok) { meter.SetValues(false, -1, -1, -1); meterBars.SetValues(false, -1, -1, -1); }
                 if (simulate && ok) SetConn(true, L.T("Simulation live"));
@@ -1321,6 +1323,7 @@ namespace Ft991aBackup
             if (live == null) return;
             live.Stop();
             livePage.SetLive(false, null);
+            LiveFuncStrip.SetConnected(false);
             display.SetStatus(null, "");
             meter.SetValues(false, -1, -1, -1);
             meterBars.SetValues(false, -1, -1, -1);
