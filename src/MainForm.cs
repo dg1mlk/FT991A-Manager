@@ -125,7 +125,7 @@ namespace Ft991aBackup
         private bool dirty, loading, busy;
         private Ft991a current;
         private SimulatedRadio sim;
-        /// <summary>Simuliertes Icom-Gerät (CI-V), bleibt wie sim über mehrere Live-Sitzungen erhalten.</summary>
+        /// <summary>Simuliertes Icom-/Kenwood-Gerät, bleibt wie sim über mehrere Live-Sitzungen erhalten.</summary>
         private ICatTransport civSim;
 
         /// <summary>Übertragungsweg der Simulation für das aktive Gerät (FT-991A: wie bisher SimulatedRadio).</summary>
@@ -1244,7 +1244,7 @@ namespace Ft991aBackup
         private IRigBackup RigBackupFor(Ft991a radio)
         {
             var b = RigProfiles.Current.CreateBackup(radio.Transport, Log, () => radio.CancelRequested);
-            if (b == null) throw new InvalidOperationException(L.T("Kein CI-V-Gerät verbunden."));
+            if (b == null) throw new InvalidOperationException(L.F("Keine Sicherung möglich – {0} ist nicht verbunden.", RigProfiles.Current.Name));
             return b;
         }
 

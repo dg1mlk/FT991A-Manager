@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Ft991aBackup
@@ -132,7 +133,7 @@ namespace Ft991aBackup
             {
                 int item = Bcd.FromBcd(p, 2, 2);
                 if (restoreDepth == 0) return "mem";
-                return restoreDenied != null && restoreDenied.Contains(item) ? "tx" : null;    // USB SEND/Keying, CI-V … nie
+                return restoreDenied != null && restoreDenied.Contains(item) ? "mem" : null;   // USB SEND/Keying, CI-V … nie (auch nicht mit Rufzeichen)
             }
 
             // (3) Freigabeliste – nur was der Live-Betrieb braucht
@@ -159,11 +160,76 @@ namespace Ft991aBackup
             }
         }
 
+        // ------------------------------------------------------------ Kenwood (TS-590S)
+
+        /// <summary>
+        /// Sendesperre für Kenwood-Befehle (ein oder mehrere Befehle mit ';'): true, wenn alle zum Gerät dürfen.
+        /// Verworfen werden (1) alles, was Senden auslöst: TX (auch „TX;“ allein = Senden!), KY (CW-Text), PB1–5
+        /// (Sprach-/CW-Speicher senden), AC mit Tuner-Start, VX1 (VOX bzw. Break-in); (2) Speicher-/Menü-Schreibbefehle:
+        /// MW und EX setzen nur während einer Wiederherstellung, QI/QD/SV/SS/SU/AS/SR (Speichern, Löschen, Reset) nie;
+        /// (3) alles, was nicht ausdrücklich freigegeben ist.
+        /// </summary>
+        public static bool AllowKenwood(string commands)
+        {
+            if (string.IsNullOrEmpty(commands)) return false;
+            foreach (var part in commands.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string why = KenwoodBlockReason(part);
+                if (why == null || (why == "tx" && TxEnabled)) continue; // Senden mit Rufzeichen freigegeben
+                BlockedCount++;
+                var h = Blocked;
+                if (h != null)
+                {
+                    if (why == "tx") h(L.F("Sendebefehl {0} gesperrt – das Programm schaltet das Gerät nicht auf Senden.", part + ";"));
+                    else if (why == "mem") h(L.F("Schreibbefehl {0} gesperrt – das Programm schreibt keine Speicher oder Menüs.", part + ";"));
+                    else h(L.F("Befehl {0} gesperrt (nicht freigegeben).", part + ";"));
+                }
+                return false;
+            }
+            return true;
+        }
+
+        private static readonly Regex KenwoodAllowed = new Regex(
+            @"^(ID|FV|AI0?|IF|FA(\d{11})?|FB|FR[012]?|FT|MD[1-79]?|DA[01]?|SM0?|RM[123]?|AG0(\d{3})?|RG(\d{3})?|SQ0(\d{3})?|PC(\d{3})?" +
+            @"|GC[0-3]?|GT(\d{2})?|NB[0-2]?|NL(\d{3})?|NR[0-2]?|RL(\d{2})?|BC[0-2]?|NT([0-2][01])?|BP(\d{3})?|RA(0[01])?|PA[01]?|FL[12]?" +
+            @"|FW(\d{4})?|SH(\d{2})?|SL(\d{2})?|IS( \d{4})?|MC([0-9 ]\d{2})?|MR[01][0-9 ]\d{2}|PS|RX|PB0?|VX0?|KY|AC|EX\d{3}0000)$",
+            RegexOptions.CultureInvariant);
+
+        /// <summary>null = erlaubt; "tx" = Sendebefehl; "mem" = Schreibbefehl; "unbekannt" = nicht freigegeben. Befehl ohne ';'.</summary>
+        public static string KenwoodBlockReason(string c)
+        {
+            if (string.IsNullOrEmpty(c) || c.Length < 2) return "unbekannt";
+            string cmd = c.Substring(0, 2).ToUpperInvariant();
+            c = cmd + c.Substring(2);
+
+            // (1) Senden
+            if (cmd == "TX") return "tx";                                         // TX; TX0; TX1; TX2; – jede Form schaltet auf Senden
+            if (cmd == "KY") return c == "KY" ? null : "tx";                      // CW-Text senden (KY; = Puffer lesen)
+            if (cmd == "PB") return c == "PB" || c == "PB0" ? null : "tx";        // Sprach-/CW-Speicher senden; PB0 = Stopp
+            if (cmd == "AC") return c == "AC" ? null : c.Length >= 5 && c[4] == '1' ? "tx" : "unbekannt"; // AC111 = Tuner-Abstimmung (sendet)
+            if (cmd == "VX") return c == "VX" || c == "VX0" ? null : "tx";        // VOX bzw. Break-in (CW) ein
+
+            // (2) Speicher und Menüs schreiben
+            if (cmd == "MW") return restoreDepth > 0 && c.Length == 49 ? null : "mem"; // Speicherkanal schreiben: nur beim Wiederherstellen
+            if (cmd == "QI" || cmd == "QD" || cmd == "SV" || cmd == "SS" || cmd == "SU" || cmd == "AS" || cmd == "SR") return "mem";
+            if (cmd == "EX" && c.Length > 9)                                      // Menü setzen: EXnnn0000<Wert>
+            {
+                int item;
+                if (!int.TryParse(c.Substring(2, 3), NumberStyles.None, CultureInfo.InvariantCulture, out item) || c.Substring(5, 4) != "0000") return "unbekannt";
+                if (restoreDepth == 0) return "mem";
+                return restoreDenied != null && restoreDenied.Contains(item) ? "mem" : null; // COM/USB-Geschwindigkeit, DATA VOX … nie (auch nicht mit Rufzeichen)
+            }
+
+            // (3) Freigabeliste – nur was Live-Betrieb und Sicherung brauchen
+            return KenwoodAllowed.IsMatch(c) ? null : "unbekannt";
+        }
+
         private static int restoreDepth;
         private static ISet<int> restoreDenied;
 
         /// <summary>
-        /// Während der Wiederherstellung (Sicherung zurückspielen) Speicherinhalte (1A 00) und Menüeinstellungen (1A 05) zulassen –
+        /// Während der Wiederherstellung (Sicherung zurückspielen) Speicherinhalte (CI-V 1A 00, Kenwood MW) und Menüeinstellungen
+        /// (CI-V 1A 05, Kenwood EX) zulassen –
         /// außer den Menünummern in denied (Verbindung und Sendetastung). Sendebefehle bleiben immer gesperrt.
         /// </summary>
         public static IDisposable BeginCivRestore(ISet<int> denied)

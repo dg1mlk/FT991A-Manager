@@ -412,6 +412,8 @@ namespace Ft991aBackup
             ok &= Digital.DigitalSelfTest.Run(Console.Out);
             // Icom CI-V (IC-7300/IC-705): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation; FT-991A bleibt Standard
             ok &= CivSelfTest.Run(Console.Out);
+            // Kenwood TS-590S: Betriebsarten, Messwerte, Sendesperre, Simulation, Sicherung
+            ok &= KenwoodSelfTest.Run(Console.Out);
 
             Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FEHLGESCHLAGEN");
             return ok ? 0 : 1;
