@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -77,6 +78,24 @@ namespace Ft991aBackup
                     Check(gotVerify.Wait(3000) && verified == true, "Rücklesen bestätigt " + step.Item2 + " (" + verifiedWant + ")");
                     Check(sim.SimFrequencyHz == step.Item1 && sim.SimMode == step.Item3, "Gerät exakt auf " + step.Item1 + " Hz " + step.Item2 + " (ist " + sim.SimFrequencyHz + ")");
                 }
+
+                // Schnelles Abstimmen (Mausrad, −/+): Schritte werden zusammengefasst, nur FA, ohne Rücklesen
+                until = DateTime.Now.AddSeconds(3);
+                while (DateTime.Now < until && !(rig.LastStatus != null && rig.LastStatus.State == '0' && rig.LastStatus.FrequencyHz == 14257000)) Thread.Sleep(50);
+                gotVerify.Reset(); verified = null;
+                int sentBefore; lock (sim.WrittenCommands) sentBefore = sim.WrittenCommands.Count;
+                Check(rig.SetFrequencyQuick(14257100) && rig.SetFrequencyQuick(14257200) && rig.StepFrequency(100), "schnelles Abstimmen angenommen");
+                Check(rig.DisplayFrequencyHz == 14257300, "Anzeige zeigt sofort das Ziel");
+                until = DateTime.Now.AddSeconds(3);
+                while (DateTime.Now < until && sim.SimFrequencyHz != 14257300) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(20); }
+                Check(sim.SimFrequencyHz == 14257300 && sim.SimMode == '2', "Gerät auf 14,2573 MHz, Betriebsart unverändert");
+                lock (sim.WrittenCommands)
+                {
+                    var newCmds = sim.WrittenCommands.Skip(sentBefore).ToList();
+                    Check(newCmds.Count(x => x.StartsWith("FA")) == 1 && !newCmds.Exists(x => x.StartsWith("MD") || x.StartsWith("MA")), "nur ein FA gesendet (" + string.Join(" ", newCmds) + ")");
+                }
+                Check(!gotVerify.Wait(400), "kein Rücklesen beim schnellen Abstimmen");
+                Check(!rig.SetFrequencyQuick(60000000), "Frequenz außerhalb des Empfangsbereichs abgelehnt");
             }
             finally { live.Stop(); }
             Check(!rig.Tune(14074000, "USB"), "ohne Live-Betrieb wird nicht gesendet");

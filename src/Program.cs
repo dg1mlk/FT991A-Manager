@@ -276,6 +276,20 @@ namespace Ft991aBackup
                 ok &= dOk;
             }
             {
+                // Frequenzeingabe (Kopfanzeige, Live-Reiter): Einheiten, deutsches Komma, Geräteformat, Bereich, Bänder
+                Func<string, long> pf = RigControl.ParseFrequency;
+                bool tOk = pf("7074") == 7074000 && pf("7,074") == 7074000 && pf("7.074") == 7074000 && pf("145.500") == 145500000
+                    && pf("145.600.00") == 145600000 && pf("14.230,5") == 14230500 && pf("14230,5") == 14230500 && pf("7") == 7000000
+                    && pf("7074 kHz") == 7074000 && pf("7,074 MHz") == 7074000 && pf("7074000") == 7074000 && pf("3.573.12") == 3573120
+                    && pf("") == 0 && pf("abc") == 0 && pf("1,2,3") == 0 && pf("7.0.7") == 0
+                    && RigControl.InRxRange(7074000) && RigControl.InRxRange(145500000) && !RigControl.InRxRange(100000000) && !RigControl.InRxRange(60000000)
+                    && HamBand.Of(14074000).Name == "20 m" && HamBand.Of(145500000).Name == "2 m" && HamBand.Of(9500000) == null
+                    && HamBand.All.All(b => b.Contains(b.DefaultHz) && RigControl.ModeCode(b.DefaultMode, b.DefaultHz) != '\0')
+                    && MemoryFields.ModeTexts.All(m => RigControl.ModeCode(m, 7000000) != '\0');
+                Console.WriteLine("Frequenzeingabe und Bänder: " + (tOk ? "OK" : "FEHLER"));
+                ok &= tOk;
+            }
+            {
                 // Hilfe: Anleitung eingebettet, Kapitel für jeden Reiter, Versionsliste mit der aktuellen Version, Fenster zeichnen
                 var ch = HelpDialog.LoadChapters();
                 bool hOk = ch.Count >= 12 && ch.Last().IsChangelog && ch.Last().Body.Contains(AppInfo.Version)

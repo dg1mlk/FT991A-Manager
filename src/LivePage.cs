@@ -466,12 +466,20 @@ namespace Ft991aBackup
                 r.Panel.Visible = q.Length == 0 || r.Func.Label.ToLowerInvariant().Contains(q) || (r.Func.Hint ?? "").ToLowerInvariant().Contains(q);
         }
 
+        /// <summary>Block „Frequenz und Betriebsart“ oben rechts über den Favoriten einsetzen.</summary>
+        public void AddTuning(Control tuning)
+        {
+            right.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 10, Tag = "gap" });
+            right.Controls.Add(tuning);
+        }
+
         public void ApplyTheme()
         {
             var t = Theme.Current;
             BackColor = t.Bg;
             top.BackColor = t.Bg;
             right.BackColor = groups.BackColor = favBar.BackColor = t.Bg;
+            foreach (Control c in right.Controls) if ("gap".Equals(c.Tag)) c.BackColor = t.Bg;
             leftCard.BackColor = t.Border;
             left.BackColor = t.Surface;
             gap.BackColor = t.Bg;

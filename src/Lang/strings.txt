@@ -473,3 +473,11 @@ Hindi¦Hindi¦Hindi¦Hindi¦Hindi
 Indonesisch¦Indonesian¦Indonésien¦Indonesio¦Indonesiano
 Hausa¦Hausa¦Haoussa¦Hausa¦Hausa
 Amharisch¦Amharic¦Amharique¦Amárico¦Amarico
+# ---------- Frequenz und Betriebsart
+Frequenz und Betriebsart¦Frequency and mode¦Fréquence et mode¦Frecuencia y modo¦Frequenza e modo
+Eingabe¦Input¦Saisie¦Entrada¦Inserimento
+Abstimmen¦Tuning¦Accord¦Sintonía¦Sintonia
+z. B. 7074 (kHz), 7,074 oder 145.500 (MHz) – Enter stellt ein, Pfeiltasten stimmen ab¦e.g. 7074 (kHz), 7.074 or 145.500 (MHz) – Enter tunes, arrow keys step¦p. ex. 7074 (kHz), 7,074 ou 145.500 (MHz) – Entrée règle, flèches pour accorder¦p. ej. 7074 (kHz), 7,074 o 145.500 (MHz) – Intro sintoniza, flechas para ajustar¦es. 7074 (kHz), 7,074 o 145.500 (MHz) – Invio sintonizza, frecce per regolare
+Schrittweite für − / + und die Pfeiltasten¦Step for − / + and the arrow keys¦Pas pour − / + et les flèches¦Paso para − / + y las flechas¦Passo per − / + e le frecce
+Klick auf die Frequenz: eingeben  ·  Mausrad über einer Ziffer: abstimmen  ·  Klick auf die Betriebsart: wählen¦Click the frequency: enter  ·  Mouse wheel over a digit: tune  ·  Click the mode: select¦Clic sur la fréquence : saisir  ·  Molette sur un chiffre : accorder  ·  Clic sur le mode : choisir¦Clic en la frecuencia: introducir  ·  Rueda sobre un dígito: sintonizar  ·  Clic en el modo: elegir¦Clic sulla frequenza: inserire  ·  Rotella su una cifra: sintonizzare  ·  Clic sul modo: scegliere
+Ungültige Frequenz: „{0}“ – Empfangsbereich 0,03–56 MHz, 118–164 MHz, 420–470 MHz.¦Invalid frequency: “{0}” – receive range 0.03–56 MHz, 118–164 MHz, 420–470 MHz.¦Fréquence non valable : « {0} » – plage de réception 0,03–56 MHz, 118–164 MHz, 420–470 MHz.¦Frecuencia no válida: «{0}» – rango de recepción 0,03–56 MHz, 118–164 MHz, 420–470 MHz.¦Frequenza non valida: «{0}» – gamma di ricezione 0,03–56 MHz, 118–164 MHz, 420–470 MHz.

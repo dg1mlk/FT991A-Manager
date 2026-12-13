@@ -27,7 +27,7 @@ Die Reiter oben wählen den Bereich. Rechts in der Reiterzeile stehen „Verbind
 - Nach dem Update zeigt das Programm einmal „Neu in Version …“.
 - Abschalten lässt sich die automatische Suche unter **Info**. Dort gibt es auch „Jetzt nach Updates suchen“.
 
-**Eigene Daten** liegen in `%APPDATA%\FT991A-Backup` (Einstellungen, DX-Cluster-Zugang, KW-Sendeplan). Sicherungen landen standardmäßig in `Dokumente\FT991A-Backup`. Eine Deinstallation lässt beides stehen.
+**Eigene Daten** liegen in `%APPDATA%\FT991A-Backup` (Einstellungen, DX-Cluster-Zugang, KW-Sendeplan, letzte Frequenz je Band). Sicherungen landen standardmäßig in `Dokumente\FT991A-Backup`. Eine Deinstallation lässt beides stehen.
 
 ## Verbindung zum Gerät
 Normalerweise ist nichts einzustellen:
@@ -51,10 +51,24 @@ Oben im Fenster zeigt das Programm laufend den Zustand des Geräts:
 - **PO, SWR und ALC** als Balken.
 - **NF-Spektrum mit Wasserfall** (0–3 kHz aus dem USB-Audio). Ein Klick schaltet es ein oder aus.
 
+**Frequenz und Betriebsart direkt in der Anzeige:**
+- **Klick auf die Frequenz** öffnet ein Eingabefeld. Eingabe z. B. `7074` (kHz), `7,074` oder `145.500` (MHz), `14.230,5` (kHz) oder mit Einheit (`7074 kHz`). **Enter** stellt ein, **Esc** bricht ab.
+- **Mausrad über einer Ziffer** stimmt in deren Schritt ab – über der letzten Ziffer 10 Hz, über den kHz-Stellen 1, 10 oder 100 kHz usw. Neben den Ziffern gilt 1 kHz.
+- **Klick auf die Betriebsart** (rechts, mit ▾) öffnet die Auswahl: LSB, USB, CW-U, CW-L, FM, FM-N, AM, AM-N, RTTY-LSB, RTTY-USB, DATA-LSB, DATA-USB, DATA-FM, C4FM.
+- Steht das Gerät auf einem Speicherkanal, schaltet das Programm vorher in den VFO. Der Speicherkanal bleibt unverändert.
+- Angenommen werden nur Frequenzen im Empfangsbereich des FT-991A (0,03–56 MHz, 118–164 MHz, 420–470 MHz).
+
 Bei schmalem Fenster bleibt nur das S-Meter sichtbar. Die Farben folgen der Display-Farbe des Geräts (Menü 006 DISPLAY COLOR).
 
 ## Live-Betrieb
 Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
+
+**Frequenz und Betriebsart (oben rechts):**
+- Frequenz eingeben (wie in der Kopfanzeige) und **Enter** oder **„Einstellen“**.
+- **− / +** stimmt um die gewählte Schrittweite ab (10 Hz bis 100 kHz); im Eingabefeld gehen auch die **Pfeiltasten ↑ ↓**.
+- **Betriebsarten-Knöpfe** schalten die Betriebsart um; die Frequenz bleibt dabei exakt.
+- **Band-Knöpfe** (160 m bis 70 cm) springen ins Band – auf die dort zuletzt benutzte Frequenz und Betriebsart, beim ersten Mal auf einen üblichen Startwert (z. B. 40 m: 7,100 MHz LSB).
+- Aktuelle Betriebsart und aktuelles Band sind blau hervorgehoben.
 
 **Speicher (links):**
 - Ein Klick auf einen Kanal ruft ihn am Gerät auf.
@@ -213,6 +227,9 @@ Für ein vollständiges Abbild gibt es die SD-Karten-Sicherung am Gerät.
 
 ## Tastenkürzel und Maus
 - **F1** – diese Hilfe, passend zum gerade offenen Reiter.
+- **Klick auf die Frequenz** (Kopfanzeige) – Frequenz eingeben, **Enter** stellt ein.
+- **Mausrad über einer Ziffer** (Kopfanzeige) – abstimmen.
+- **Pfeiltasten ↑ ↓** im Frequenzfeld des Live-Reiters – um die Schrittweite abstimmen.
 - **Strg+S** – Sicherung speichern.
 - **Strg+O** – Sicherung öffnen.
 - **Datei auf das Fenster ziehen** – Sicherung öffnen.

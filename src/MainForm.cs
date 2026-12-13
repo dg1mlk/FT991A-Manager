@@ -32,6 +32,7 @@ namespace Ft991aBackup
         private readonly ModernButton btnConn = new ModernButton(L.T("⚙  Verbindung"), ButtonKind.Ghost);
         private readonly ModernButton btnHelp = new ModernButton(L.T("❔  Hilfe"), ButtonKind.Ghost);
         private int currentPage;
+        private TuningPanel tuning;
         private readonly ModernButton btnInfo = new ModernButton(L.T("ⓘ  Info"), ButtonKind.Ghost);
         private readonly ModernButton btnLang = new ModernButton("🌐  " + L.Code.ToUpperInvariant(), ButtonKind.Ghost);
         private readonly ModernButton btnUpdate = new ModernButton(L.T("⬆  Update"), ButtonKind.Primary) { Visible = false };
@@ -135,6 +136,13 @@ namespace Ft991aBackup
 
             rig = new RigControl(() => live);
             LiveFuncStrip.Controller = () => live;
+            tuning = new TuningPanel(rig);
+            livePage.AddTuning(tuning);
+            rig.FrequencyPreview += hz => { display.PreviewHz = hz; display.Invalidate(); };
+            display.FrequencyEntered += hz => rig.Tune(hz, null, L.T("Eingabe"));
+            display.FrequencyStepped += hz => rig.SetFrequencyQuick(hz);
+            display.ModeSelected += m => rig.SetMode(m);
+            display.Info += s => Log(s);
             rig.Info += s => Log(s);
             dxPage = new DxClusterPage(rig);
             digitalPage = new Digital.DigitalPage(rig);
@@ -608,6 +616,7 @@ namespace Ft991aBackup
 
             foreach (var g in new[] { gridMem, gridMenu }) StyleGrid(g, t);
             livePage.ApplyTheme();
+            tuning.ApplyTheme();
             dxPage.ApplyTheme();
             digitalPage.ApplyTheme();
             kwPage.ApplyTheme();
@@ -1309,7 +1318,7 @@ namespace Ft991aBackup
                 BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
                 return t;
             }, Log);
-            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
+            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); tuning.ShowStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
             live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => { livePage.ShowValue(k, v); LiveFuncStrip.Publish(k, v); })); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
@@ -1331,6 +1340,7 @@ namespace Ft991aBackup
             livePage.SetLive(false, null);
             LiveFuncStrip.SetConnected(false);
             display.SetStatus(null, "");
+            tuning.ShowStatus(null);
             meter.SetValues(false, -1, -1, -1);
             meterBars.SetValues(false, -1, -1, -1);
             waterfall.Stop();
@@ -1474,6 +1484,7 @@ namespace Ft991aBackup
             waterfall.Demo();
             dxPage.DemoSpots();
             kwPage.Demo();
+            tuning.Demo(145600000, "FM");
             var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };
             rig.OnStatus(st);
         }

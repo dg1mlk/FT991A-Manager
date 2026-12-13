@@ -200,6 +200,9 @@ namespace Ft991aBackup
         /// Beliebigen Set-Befehl senden (z. B. MC010;). Mehrere Befehle („MA;FA…;MD0C;“) gehen als Einheit
         /// ohne Unterbrechung hintereinander raus; nach FA/MD0 wird zurückgelesen.
         /// </summary>
+        /// <summary>Text-Präfix für Enqueue: nicht protokollieren und nicht zurücklesen (schnelles Abstimmen mit dem Mausrad).</summary>
+        public const string Quiet = "\u0002";
+
         public void Enqueue(string command, string text)
         {
             if (!Running) return; // nichts für eine spätere Sitzung aufheben
@@ -266,6 +269,7 @@ namespace Ft991aBackup
                         var parts = item.Split('\u0001');
                         var sent = parts[0].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
                         foreach (var cmd in sent) radio.SendCommand(cmd + ";");
+                        if (parts[1].StartsWith(Quiet, StringComparison.Ordinal)) continue;
                         log("→ " + parts[1] + "   (" + parts[0] + ")");
                         Verify(radio, sent);
                     }

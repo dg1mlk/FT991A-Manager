@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
@@ -289,7 +290,141 @@ namespace Ft991aBackup
 
         public void SetStatus(RadioStatus s, string mode)
         {
-            status = s; modeText = mode ?? ""; Invalidate();
+            status = s; modeText = mode ?? "";
+            if (PreviewHz > 0 && s != null && s.Valid && s.FrequencyHz == PreviewHz) PreviewHz = 0;
+            Invalidate();
+        }
+
+        // ------------------------------------------------------------ Bedienung: Frequenz eingeben, mit dem Mausrad abstimmen, Betriebsart wählen
+
+        /// <summary>Beim schnellen Abstimmen das Ziel anzeigen, bis das Gerät es meldet; 0 = Gerätestand.</summary>
+        public long PreviewHz;
+        /// <summary>Eingegebene Frequenz (Hz) – Enter im Eingabefeld.</summary>
+        public event Action<long> FrequencyEntered;
+        /// <summary>Mausrad über einer Ziffer: neue Frequenz (Hz).</summary>
+        public event Action<long> FrequencyStepped;
+        /// <summary>Betriebsart aus dem Menü gewählt (z. B. "USB", "DATA-USB").</summary>
+        public event Action<string> ModeSelected;
+        /// <summary>Ungültige Eingabe oder Hinweis für das Protokoll.</summary>
+        public event Action<string> Info;
+
+        private string shownFreq = "";
+        private int freqX, freqY;
+        private TextBox editor;
+        private readonly ContextMenuStrip modeMenu = new ContextMenuStrip();
+        private readonly ToolTip tip = new ToolTip();
+
+        private bool On { get { return status != null && status.Valid; } }
+        private long ShownHz { get { return PreviewHz > 0 ? PreviewHz : On ? status.FrequencyHz : 0; } }
+        private Rectangle ModeRect { get { return new Rectangle(Width - 58, 0, 58, Height); } }
+        private Rectangle FreqRect { get { return new Rectangle(60, 0, Width - 60 - 58, Height); } }
+
+        /// <summary>Schrittweite (Hz) der Ziffer unter x im Frequenztext „145.600.00“; 0 = keine Ziffer.</summary>
+        private long StepAt(int x)
+        {
+            if (shownFreq.Length == 0) return 0;
+            using (var g = CreateGraphics())
+            {
+                int digitsRight = shownFreq.Count(char.IsDigit);
+                for (int i = 0; i < shownFreq.Length; i++)
+                {
+                    if (!char.IsDigit(shownFreq[i])) continue;
+                    digitsRight--;
+                    int x0 = freqX + (i == 0 ? 0 : TextRenderer.MeasureText(g, shownFreq.Substring(0, i), big, Size.Empty, TextFormatFlags.NoPadding).Width);
+                    int x1 = freqX + TextRenderer.MeasureText(g, shownFreq.Substring(0, i + 1), big, Size.Empty, TextFormatFlags.NoPadding).Width;
+                    if (x >= x0 - 2 && x < x1 + 2) return (long)Math.Pow(10, digitsRight + 1); // letzte Ziffer = 10 Hz
+                }
+            }
+            return 0;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            Cursor = On && (ModeRect.Contains(e.Location) || FreqRect.Contains(e.Location)) ? Cursors.Hand : Cursors.Default;
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e);
+            tip.SetToolTip(this, L.T("Klick auf die Frequenz: eingeben  ·  Mausrad über einer Ziffer: abstimmen  ·  Klick auf die Betriebsart: wählen"));
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (!On || editor != null) return;
+            long step = StepAt(e.X);
+            if (step == 0) step = 1000;
+            long f = ShownHz + Math.Sign(e.Delta) * step;
+            if (!RigControl.InRxRange(f)) return;
+            PreviewHz = f; Invalidate();
+            var h = FrequencyStepped; if (h != null) h(f);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (!On || e.Button != MouseButtons.Left) return;
+            if (ModeRect.Contains(e.Location)) ShowModeMenu();
+            else if (FreqRect.Contains(e.Location)) BeginEdit();
+        }
+
+        private void ShowModeMenu()
+        {
+            modeMenu.Renderer = new ToolStripProfessionalRenderer(new ThemedColorTable());
+            modeMenu.Items.Clear();
+            foreach (var m in MemoryFields.ModeTexts)
+            {
+                var it = new ToolStripMenuItem(m) { Checked = m == modeText };
+                string mode = m;
+                it.Click += (s, e) => { var h = ModeSelected; if (h != null) h(mode); };
+                modeMenu.Items.Add(it);
+            }
+            modeMenu.Show(this, new Point(Width - 58, Height));
+        }
+
+        /// <summary>Eingabefeld über der Frequenz öffnen (auch per Tastenkürzel aus dem Hauptfenster).</summary>
+        public void BeginEdit()
+        {
+            if (!On || editor != null) return;
+            var t = Theme.Current;
+            editor = new TextBox
+            {
+                Font = new Font("Bahnschrift SemiBold", 16f), BorderStyle = BorderStyle.FixedSingle, TextAlign = HorizontalAlignment.Right,
+                BackColor = Color.FromArgb(20, 24, 30), ForeColor = Color.White, Text = RigControl.FormatMHz(ShownHz)
+            };
+            editor.SetBounds(64, (Height - 34) / 2, Width - 64 - 62, 34);
+            editor.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; CommitEdit(); }
+                else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; EndEdit(); }
+            };
+            editor.LostFocus += (s, e) => BeginInvoke(new Action(EndEdit));
+            Controls.Add(editor);
+            editor.Focus(); editor.SelectAll();
+        }
+
+        private void CommitEdit()
+        {
+            if (editor == null) return;
+            long hz = RigControl.ParseFrequency(editor.Text);
+            if (hz == 0 || !RigControl.InRxRange(hz))
+            {
+                editor.BackColor = Color.FromArgb(90, 24, 24);
+                var i = Info; if (i != null) i(L.F("Ungültige Frequenz: „{0}“ – Empfangsbereich 0,03–56 MHz, 118–164 MHz, 420–470 MHz.", editor.Text));
+                return;
+            }
+            EndEdit();
+            var h = FrequencyEntered; if (h != null) h(hz);
+        }
+
+        private void EndEdit()
+        {
+            if (editor == null) return;
+            var ed = editor; editor = null;
+            Controls.Remove(ed); ed.Dispose();
+            Invalidate();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -322,14 +457,15 @@ namespace Ft991aBackup
             TextRenderer.DrawText(g, ch, small, new Point(10, 27 + dy), acc, TextFormatFlags.NoPadding);
 
             // Mitte: Frequenz im Gerätestil 145.600.00
-            string f = on ? FormatFreq(status.FrequencyHz) : "---.---.--";
+            string f = on ? FormatFreq(ShownHz) : "---.---.--";
             var sz = TextRenderer.MeasureText(g, f, big, Size.Empty, TextFormatFlags.NoPadding);
             int fx = Width - 62 - sz.Width;
+            shownFreq = on ? f : ""; freqX = fx; freqY = (Height - sz.Height) / 2;
             TextRenderer.DrawText(g, f, big, new Point(fx, (Height - sz.Height) / 2), fg, TextFormatFlags.NoPadding);
 
             // rechts: Mode
             bool meter = on && status.SMeter >= 0;
-            TextRenderer.DrawText(g, on ? modeText : "", tag, new Rectangle(Width - 58, meter ? 6 + dy : 0, 52, meter ? 18 : Height), acc,
+            TextRenderer.DrawText(g, on ? modeText + " ▾" : "", tag, new Rectangle(Width - 60, meter ? 6 + dy : 0, 58, meter ? 18 : Height), acc,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             if (meter)
             {
