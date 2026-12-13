@@ -437,6 +437,23 @@ internal sealed class FtxDecoder
             signal += Math.Pow(10, mag[baseIndex + sym * _blockStride + tones[sym]] / 10.0);
             count++;
         }
+        // Rauschen örtlich schätzen (±40 Ton-Bins um das Signal, ohne dessen 8 Töne): Ein globaler Median über 200–3000 Hz
+        // liegt bei schmalem Empfangsfilter im stummen Bereich und ergab viel zu hohe Werte (+30 dB).
+        var local = new List<float>();
+        var rowStart = baseIndex - c.FreqOffset;
+        for (var sym = 0; sym < tones.Length; sym += 2)
+        {
+            var block = c.TimeOffset + sym;
+            if (block < 0 || block >= _blocks) continue;
+            var row = rowStart + sym * _blockStride;
+            for (var bin = Math.Max(0, c.FreqOffset - 40); bin < Math.Min(_numBins, c.FreqOffset + 48); bin++)
+                if (bin < c.FreqOffset - 1 || bin > c.FreqOffset + 8) local.Add(mag[row + bin]);
+        }
+        if (local.Count >= 40)
+        {
+            local.Sort();
+            noise = Math.Pow(10, local[local.Count / 2] / 10.0) / Math.Log(2);
+        }
         if (count == 0 || noise <= 0) return -30;
         var s = Math.Max(signal / count - noise, noise * 1e-3);
         // Hann-Fenster über zwei Symbole: Rauschbandbreite je Bin 1,5 × Rate / Nfft; +1 dB Abgleich mit Testsignalen

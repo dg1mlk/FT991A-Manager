@@ -98,6 +98,12 @@ namespace Ft991aBackup
         private readonly Panel nowPanel = new Panel { Dock = DockStyle.Top, Height = 88 };
         private readonly FlowLayoutPanel bandBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
         private readonly ModernButton[] bandButtons = new ModernButton[5];
+        private readonly ModernButton extraButton = new ModernButton(L.T("10 m Dauerbaken"), ButtonKind.Normal) { Height = 30, Margin = new Padding(12, 4, 6, 0) };
+        /// <summary>true: Liste der 10-m-Dauerbaken statt NCDXF-Sendeplan.</summary>
+        private bool extra;
+        private string ncdxfHint = "";
+        // Spalten der Dauerbaken: kHz, Rufzeichen, Land, Standort, Locator, Entfernung, Richtung, Betriebsart, Empfang, Leistung
+        private static readonly int[] ColX2 = { 14, 90, 180, 300, 450, 530, 620, 690, 780, 850 };
         private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 26, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font("Segoe UI", 9.5f) };
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 26 };
         private readonly Label hint = new Label { Dock = DockStyle.Bottom, Height = 26, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -129,6 +135,12 @@ namespace Ft991aBackup
                 bandButtons[i] = b;
                 bandBar.Controls.Add(b);
             }
+            extraButton.Width = TextRenderer.MeasureText(extraButton.Text, extraButton.Font).Width + 28;
+
+            extraButton.Click += (s, e) => SelectExtra();
+
+            bandBar.Controls.Add(extraButton);
+
             locator.Text = ShortwaveInfo.MyLocator;
             locator.Margin = new Padding(0, 8, 0, 0);
             locatorBox.Controls.Add(locator);
@@ -147,7 +159,7 @@ namespace Ft991aBackup
             Controls.Add(nowPanel);
             Controls.Add(bandBar);
 
-            hint.Text = "  " + L.T("Jede Bake: Rufzeichen und Strich mit 100 W, dann Striche mit 10 W, 1 W und 0,1 W – je 10 Sekunden, alle 3 Minuten")
+            hint.Text = ncdxfHint = "  " + L.T("Jede Bake: Rufzeichen und Strich mit 100 W, dann Striche mit 10 W, 1 W und 0,1 W – je 10 Sekunden, alle 3 Minuten")
                  + "   ·   " + L.T("Gehört: Auswertung des USB-Audios, Kästchen = hörbare Striche 100 W … 0,1 W")+ "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   " + L.T("Daten: NCDXF/IARU (www.ncdxf.org)");
 
             header.Paint += PaintHeader;
@@ -156,8 +168,8 @@ namespace Ft991aBackup
             nowPanel.Resize += (s, e) => nowPanel.Invalidate();
             nowPanel.Cursor = Cursors.Hand;
             list.DrawItem += DrawRow;
-            list.MouseClick += (s, e) => { if (list.IndexFromPoint(e.Location) >= 0) Tune(); };
-            list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) Tune(); };
+            list.MouseClick += (s, e) => { if (list.IndexFromPoint(e.Location) >= 0) { if (extra) TuneExtra(); else Tune(); } };
+            list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { if (extra) TuneExtra(); else Tune(); } };
             list.Resize += (s, e) => { header.Invalidate(); list.Invalidate(); };
             locator.TextChanged += (s, e) =>
             {
@@ -185,10 +197,39 @@ namespace Ft991aBackup
 
         private void SelectBand(int i, bool tune)
         {
+            if (extra) ShowNcdxf();
             band = i;
             for (int k = 0; k < 5; k++) { bandButtons[k].Kind = k == i ? ButtonKind.Primary : ButtonKind.Normal; bandButtons[k].Invalidate(); }
             header.Invalidate(); nowPanel.Invalidate(); list.Invalidate();
             if (tune) Tune();
+        }
+
+        private void ShowNcdxf()
+        {
+            extra = false;
+            extraButton.Kind = ButtonKind.Normal; extraButton.Invalidate();
+            nowPanel.Visible = true;
+            list.BeginUpdate(); list.Items.Clear(); foreach (var bc in BeaconSchedule.All) list.Items.Add(bc); list.EndUpdate();
+            hint.Text = ncdxfHint;
+        }
+
+        /// <summary>Liste der 10-m-Dauerbaken (eigene Frequenzen, senden ohne Zeitplan).</summary>
+        private void SelectExtra()
+        {
+            extra = true;
+            for (int k = 0; k < 5; k++) { bandButtons[k].Kind = ButtonKind.Normal; bandButtons[k].Invalidate(); }
+            extraButton.Kind = ButtonKind.Primary; extraButton.Invalidate();
+            nowPanel.Visible = false;
+            list.BeginUpdate(); list.Items.Clear(); foreach (var bc in TenMeterBeacons.All) list.Items.Add(bc); list.EndUpdate();
+            hint.Text = "  " + L.T("Dauerbaken senden ohne Zeitplan auf eigener Frequenz") + "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   " + L.T("Daten: RSGB-Bakenliste, Stand 25.10.2026");
+            header.Invalidate(); list.Invalidate();
+        }
+
+        private void TuneExtra()
+        {
+            var b = list.SelectedItem as TenMeterBeacon;
+            if (b == null) return;
+            rig.Tune(b.Hz, "CW-U", b.Call);
         }
 
         private void Tune()
@@ -251,6 +292,15 @@ namespace Ft991aBackup
             var t = Theme.Current;
             e.Graphics.Clear(Theme.Mix(t.Surface, t.Surface2, 0.6f));
             var x = Columns(header.Width);
+            if (extra)
+            {
+                string[] t2 = { "kHz", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Betriebsart"), L.T("Empfang"), L.T("Leistung") };
+                using (var f2 = new Font("Segoe UI Semibold", 9f))
+                    for (int i = 0; i < t2.Length; i++)
+                        TextRenderer.DrawText(e.Graphics, t2[i], f2, new Rectangle(ColX2[i], 0, (i + 1 < ColX2.Length ? ColX2[i + 1] : header.Width) - ColX2[i], 26), t.Muted,
+                            TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                return;
+            }
             string[] titles = { "#", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Betriebsart"), L.T("Empfang"), L.T("Gehört"), L.F("Sendung auf {0}", BeaconSchedule.BandNames[band]) };
             using (var f = new Font("Segoe UI Semibold", 9f))
                 for (int i = 0; i < titles.Length; i++)
@@ -261,6 +311,7 @@ namespace Ft991aBackup
         private void DrawRow(object sender, DrawItemEventArgs e)
         {
             if (e.Index < 0) return;
+            if (extra) { DrawExtraRow(e); return; }
             var t = Theme.Current;
             var b = (Beacon)list.Items[e.Index];
             var now = Now;
@@ -305,6 +356,40 @@ namespace Ft991aBackup
             double la, lo, bl, bo;
             if (!ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo) || !ShortwaveInfo.LocatorToLatLon(b.Locator, out bl, out bo)) return -1;
             return Propagation.Score(BeaconSchedule.FrequenciesHz[band] / 1e6, la, lo, bl, bo, utc);
+        }
+
+        private void DrawExtraRow(DrawItemEventArgs e)
+        {
+            var t = Theme.Current;
+            var b = (TenMeterBeacon)list.Items[e.Index];
+            bool sel = (e.State & DrawItemState.Selected) != 0;
+            long rf = rig.CurrentFrequencyHz;
+            bool tuned = rf > 0 && Math.Abs(rf - b.Hz) < 300;
+            var bg = sel ? t.Selection : tuned ? Theme.Mix(t.Surface, t.Success, 0.16f) : (e.Index % 2 == 0 ? t.Surface : Theme.Mix(t.Surface, t.Surface2, 0.5f));
+            using (var br = new SolidBrush(bg)) e.Graphics.FillRectangle(br, e.Bounds);
+            var r = e.Bounds; var x = ColX2;
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
+            Action<int, string, Color, Font> cell = (i, text, color, font) =>
+                TextRenderer.DrawText(e.Graphics, text, font ?? list.Font, new Rectangle(r.X + x[i], r.Y, (i + 1 < x.Length ? x[i + 1] : r.Width) - x[i] - 8, r.Height), color, flags);
+            cell(0, b.Khz.ToString("#,##0.0", CultureInfo.CurrentCulture), t.Text, null);
+            using (var bold = new Font("Bahnschrift", 10.5f, FontStyle.Bold)) cell(1, b.Call, tuned ? t.Success : t.Text, bold);
+            cell(2, L.T(b.Country), t.Text, null);
+            cell(3, b.Place, t.Muted, null);
+            cell(4, b.Locator.Length > 4 ? b.Locator.Substring(0, 4) + b.Locator.Substring(4).ToLowerInvariant() : b.Locator, t.Muted, null);
+            double la, lo, bl = 0, bo = 0, km, deg;
+            bool hasLoc = ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo) && ShortwaveInfo.LocatorToLatLon(b.Locator, out bl, out bo);
+            int q = -1;
+            if (hasLoc)
+            {
+                ShortwaveInfo.DistanceBearing(la, lo, bl, bo, out km, out deg);
+                cell(5, Math.Round(km).ToString("#,##0", CultureInfo.CurrentCulture) + " km", t.Text, null);
+                cell(6, Math.Round(deg) + "°", t.Text, null);
+                q = Propagation.Score(b.Khz / 1000.0, la, lo, bl, bo, Now);
+            }
+            else { cell(5, "–", t.Muted, null); cell(6, "–", t.Muted, null); }
+            cell(7, b.Mode, t.Muted, null);
+            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[8], r.Y, 40, r.Height), q, t.Muted);
+            cell(9, b.Power.Length > 0 ? b.Power + " W" : L.T("wechselnd"), t.Muted, null);
         }
 
         // ------------------------------------------------------------ Mithören (CW-Auswertung)

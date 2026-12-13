@@ -134,7 +134,13 @@ namespace Ft991aBackup
             {
                 var pts = new PointF[wave.Length];
                 float mid = area.Top + area.Height / 2;
-                for (int i = 0; i < wave.Length; i++) pts[i] = new PointF(area.X + i, mid - Math.Max(-1f, Math.Min(1f, wave[i])) * area.Height / 2);
+
+                // Automatische Verstärkung: Spitzenwert auf etwa 80 % der Höhe (leises USB-Audio wäre sonst eine flache Linie)
+
+                float gain = (float)Math.Min(300, 0.8 / Math.Max(pk, 1e-4));
+                for (int i = 0; i < wave.Length; i++) pts[i] = new PointF(area.X + i, mid - Math.Max(-1f, Math.Min(1f, wave[i] * gain)) * area.Height / 2);
+
+                if (gain > 1.5f) using (var gf = new Font("Segoe UI", 7f)) TextRenderer.DrawText(g, "×" + gain.ToString("0"), gf, new Point((int)area.X + 2, (int)area.Y + 1), Color.FromArgb(120, trace));
                 if (pts.Length > 1) using (var p = new Pen(trace, 1.2f)) g.DrawLines(p, pts);
             }
             else if (on && mode == 1 && spec != null && spec.Length > 1)

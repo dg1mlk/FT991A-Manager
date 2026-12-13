@@ -36,6 +36,12 @@ internal sealed class DigitalPage : Panel
     private readonly Panel wsprView = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly List<WsprSpot> wsprSpots = [];
     private static readonly int[] WsprColumns = [6, 50, 140, 196, 316, 396, 456, 526];
+    // FT8/FT4-Meldungen als Tabelle: UTC, dB, DT, Hz, Nachricht, Entfernung, Richtung
+    private readonly ModernButton resultFtx = new(L.T("Meldungen"), ButtonKind.Tab) { Height = 28, Margin = Padding.Empty };
+    private readonly ListBox ftxList = new() { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 22, BorderStyle = BorderStyle.None, IntegralHeight = false };
+    private readonly Panel ftxHead = new() { Dock = DockStyle.Top, Height = 22 };
+    private readonly Panel ftxView = new() { Dock = DockStyle.Fill, Visible = false };
+    private static readonly int[] FtxColumns = [6, 76, 116, 156, 206, 476, 556];
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 65 };
     private readonly Panel clockBar = new() { Dock = DockStyle.Top, Height = 36, Visible = false, Padding = new Padding(10, 4, 4, 4) };
     private readonly Label clockText = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -70,7 +76,13 @@ internal sealed class DigitalPage : Panel
         devices.Margin = new Padding(3, 5, 6, 3);
         actions.Controls.AddRange([devices, refresh, listen, reset, saveImage]);
         var resultTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 28, WrapContents = false };
-        resultTabs.Controls.AddRange([resultText, resultImage, resultWspr]);
+        resultTabs.Controls.AddRange([resultText, resultImage, resultWspr, resultFtx]);
+        resultFtx.Width = TextRenderer.MeasureText(resultFtx.Text, resultFtx.Font).Width + 24;
+        resultFtx.Click += (_, _) => ShowView(3);
+        ftxView.Controls.AddRange([ftxList, ftxHead]);
+        ftxHead.Paint += (_, e) => DrawFtxHead(e.Graphics);
+        ftxList.DrawItem += DrawFtxSpot;
+        ftxList.HandleCreated += (_, _) => Theme.ApplyScrollbars(ftxList, Theme.Current.IsDark);
         resultWspr.Click += (_, _) => ShowView(2);
         wsprView.Controls.AddRange([wsprList, wsprHead]);
         wsprHead.Paint += (_, e) => DrawWsprHead(e.Graphics);
@@ -79,7 +91,7 @@ internal sealed class DigitalPage : Panel
         resultText.Click += (_, _) => ShowResult(false);
         resultImage.Click += (_, _) => ShowResult(true);
         var resultPanel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        resultPanel.Controls.AddRange([wsprView, image, text, resultTabs, status, mode, clockBar]);
+        resultPanel.Controls.AddRange([ftxView, wsprView, image, text, resultTabs, status, mode, clockBar]);
         clockBar.Controls.AddRange([clockText, clockFix]);
         new ToolTip().SetToolTip(clockFix, L.T("Stellt die Programmzeit nach einem Zeitserver (PTB bzw. pool.ntp.org). Die Windows-Uhr bleibt unverändert."));
         clockFix.Click += async (_, _) => await FixClock();
@@ -172,6 +184,7 @@ internal sealed class DigitalPage : Panel
         textFormatter.Reset();
         pendingText.Clear();
         ClearWspr();
+        ClearFtx();
         text.Clear();
         spectrum.Reset();
         ShowSelectedAudio();
@@ -233,6 +246,7 @@ internal sealed class DigitalPage : Panel
         engine.FtxStatusChanged += Status;
         engine.FtxClockSuspect += _ => Report(() => CheckClock(true));
         engine.WsprSpotDecoded += spot => Report(() => AddWsprSpot(spot));
+        engine.FtxSpotDecoded += spot => Report(() => AddFtxSpot(spot));
         engine.FaxStatusChanged += Status;
         engine.SstvStatusChanged += Status;
         engine.TextDecoded += value => Report(() => textFormatter.Append(value, pendingText));
@@ -430,14 +444,16 @@ internal sealed class DigitalPage : Panel
     {
         string m = selection.Mode;
         bool auto = m == "AUTO";
-        bool txt = auto || m is "CW" or "RTTY" or "PSK31" or "FT8" or "FT4";
+        bool txt = auto || m is "CW" or "RTTY" or "PSK31";
+        bool ftx = auto || m is "FT8" or "FT4";
         bool img = auto || m is "FAX" or "SSTV";
         bool wspr = auto || m == "WSPR";
-        resultText.Visible = txt; resultImage.Visible = img; resultWspr.Visible = wspr;
-        if (wspr && !auto) ShowView(2);
+        resultText.Visible = txt; resultImage.Visible = img; resultWspr.Visible = wspr; resultFtx.Visible = ftx;
+        if (ftx && !auto) ShowView(3);
+        else if (wspr && !auto) ShowView(2);
         else if (img && !auto) ShowView(1);
         else if (!auto) ShowView(0);
-        else if (!resultText.Checked && !resultImage.Checked && !resultWspr.Checked) ShowView(0);
+        else if (!resultText.Checked && !resultImage.Checked && !resultWspr.Checked && !resultFtx.Checked) ShowView(0);
     }
 
     private void ShowResult(bool showImage)
@@ -449,12 +465,14 @@ internal sealed class DigitalPage : Panel
         ShowView(showImage ? 1 : 0);
     }
 
-    /// <summary>0 = Text, 1 = Bild, 2 = WSPR-Liste.</summary>
+    /// <summary>0 = Text, 1 = Bild, 2 = WSPR-Liste, 3 = FT8/FT4-Meldungen.</summary>
     private void ShowView(int view)
     {
         text.Visible = resultText.Checked = view == 0;
         image.Visible = resultImage.Checked = view == 1;
         wsprView.Visible = resultWspr.Checked = view == 2;
+        ftxView.Visible = resultFtx.Checked = view == 3;
+        resultFtx.Invalidate();
         resultImage.Invalidate();
         resultText.Invalidate();
         resultWspr.Invalidate();
@@ -487,6 +505,72 @@ internal sealed class DigitalPage : Panel
         resultWspr.Text = L.F("WSPR ({0})", wsprSpots.Count);
         resultWspr.Width = TextRenderer.MeasureText(resultWspr.Text, resultWspr.Font).Width + 24;
         if (!image.Visible) ShowView(2);
+    }
+
+    private void AddFtxSpot(FtxSpot spot)
+    {
+        ftxList.BeginUpdate();
+        ftxList.Items.Insert(0, spot);
+        while (ftxList.Items.Count > 1000) ftxList.Items.RemoveAt(ftxList.Items.Count - 1);
+        ftxList.EndUpdate();
+        resultFtx.Text = L.F("Meldungen ({0})", ftxList.Items.Count);
+        resultFtx.Width = TextRenderer.MeasureText(resultFtx.Text, resultFtx.Font).Width + 24;
+    }
+
+    private void ClearFtx()
+    {
+        ftxList.Items.Clear();
+        resultFtx.Text = L.T("Meldungen");
+        resultFtx.Width = TextRenderer.MeasureText(resultFtx.Text, resultFtx.Font).Width + 24;
+    }
+
+    /// <summary>Locator (4-stellig) am Ende einer FT8/FT4-Nachricht, z. B. „CQ DX SP2WMU JO92“; "" wenn keiner (RR73 zählt nicht).</summary>
+    internal static string FtxLocator(string message)
+    {
+        var parts = message.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return "";
+        var last = parts[^1];
+        return last.Length == 4 && last != "RR73" && last[0] is >= 'A' and <= 'R' && last[1] is >= 'A' and <= 'R' && char.IsDigit(last[2]) && char.IsDigit(last[3]) ? last : "";
+    }
+
+    private static readonly string[] FtxHeads = ["UTC", "dB", "DT", "Hz", "Nachricht", "Entfernung", "Richtung"];
+
+    private void DrawFtxHead(Graphics g)
+    {
+        var t = Theme.Current;
+        g.Clear(t.Surface2);
+        using var font = new Font("Segoe UI", 8.5f);
+        for (int i = 0; i < FtxHeads.Length; i++)
+            TextRenderer.DrawText(g, L.T(FtxHeads[i]), font, new Point(FtxColumns[i], 4), t.Muted, TextFormatFlags.NoPadding);
+    }
+
+    private void DrawFtxSpot(object? sender, DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= ftxList.Items.Count || ftxList.Items[e.Index] is not FtxSpot s) return;
+        var t = Theme.Current;
+        bool selected = (e.State & DrawItemState.Selected) != 0;
+        using (var b = new SolidBrush(selected ? t.Selection : ftxList.BackColor)) e.Graphics.FillRectangle(b, e.Bounds);
+        string distance = "", bearing = "", loc = FtxLocator(s.Message);
+        if (loc.Length > 0 && ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator ?? "", out var la, out var lo) && ShortwaveInfo.LocatorToLatLon(loc, out var bl, out var bo))
+        {
+            ShortwaveInfo.DistanceBearing(la, lo, bl, bo, out var km, out var deg);
+            distance = km.ToString("#,0", CultureInfo.CurrentCulture) + " km"; bearing = deg.ToString("0", CultureInfo.InvariantCulture) + "°";
+        }
+        bool cq = s.Message.StartsWith("CQ", StringComparison.Ordinal);
+        string[] cells =
+        [
+            s.Time.UtcDateTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture), s.Snr.ToString("+0;-0;0", CultureInfo.InvariantCulture),
+            s.Dt.ToString("0.0", CultureInfo.CurrentCulture), s.AudioHz.ToString("0", CultureInfo.InvariantCulture), s.Message,
+            distance.Length > 0 ? distance : "–", bearing.Length > 0 ? bearing : "–"
+        ];
+        using var bold = new Font("Segoe UI Semibold", 9f);
+        for (int i = 0; i < cells.Length; i++)
+        {
+            int right = i + 1 < FtxColumns.Length ? FtxColumns[i + 1] - 4 : e.Bounds.Right;
+            var r = new Rectangle(e.Bounds.X + FtxColumns[i], e.Bounds.Y, Math.Max(10, right - FtxColumns[i]), e.Bounds.Height);
+            TextRenderer.DrawText(e.Graphics, cells[i], i == 4 ? bold : ftxList.Font, r, i == 4 ? (cq ? t.Success : t.Accent) : t.Text,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        }
     }
 
     private void ClearWspr()
@@ -615,6 +699,7 @@ internal sealed class DigitalPage : Panel
         clockText.ForeColor = Color.White;
         text.BackColor = image.BackColor = theme.Surface;
         wsprList.BackColor = wsprView.BackColor = theme.Surface;
+        ftxList.BackColor = ftxView.BackColor = theme.Surface; ftxList.ForeColor = theme.Text; Theme.ApplyScrollbars(ftxList, theme.IsDark); ftxHead.Invalidate(); ftxList.Invalidate(); resultFtx.Invalidate();
         wsprList.ForeColor = theme.Text;
         Theme.ApplyScrollbars(wsprList, theme.IsDark);
         wsprHead.Invalidate(); wsprList.Invalidate(); resultWspr.Invalidate();

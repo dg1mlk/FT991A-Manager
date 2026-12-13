@@ -45,6 +45,9 @@ internal static class DigitalSelfTest
         bool beacon = quiet.Decoded == "4U1UN" && quiet.Dashes == 4 && noisy.Dashes is >= 1 and <= 3 && Math.Abs(quiet.ToneHz - 700) <= 10 && !empty.Heard;
         log.WriteLine($"Digital Bake: {beacon} (leise: {quiet.Decoded} {quiet.Dashes} Striche {quiet.SnrDb:0} dB; verrauscht: {noisy.Decoded} {noisy.Dashes} Striche {noisy.SnrDb:0} dB)");
         psk &= beacon;
+        bool ftxLoc = DigitalPage.FtxLocator("CQ DX SP2WMU JO92") == "JO92" && DigitalPage.FtxLocator("DL1ABC SP2WMU RR73").Length == 0 && DigitalPage.FtxLocator("DL1ABC SP2WMU -12").Length == 0;
+        log.WriteLine($"Digital FT8-Locator: {ftxLoc}");
+        psk &= ftxLoc;
         psk &= TestFt8(log);
         psk &= TestWsprEncoder(log);
         psk &= TestRttyEncoder(log);

@@ -636,3 +636,30 @@ hört mit¦listening¦à l'écoute¦escuchando¦in ascolto
 Betriebsart¦Mode¦Mode¦Modo¦Modo
 nichts gehört¦nothing heard¦rien entendu¦nada oído¦niente ascoltato
 Gehört: Auswertung des USB-Audios, Kästchen = hörbare Striche 100 W … 0,1 W¦Heard: analysis of the USB audio, boxes = audible dashes 100 W … 0.1 W¦Entendu : analyse de l’audio USB, cases = traits audibles 100 W … 0,1 W¦Oído: análisis del audio USB, casillas = rayas audibles 100 W … 0,1 W¦Ascoltato: analisi dell’audio USB, caselle = linee udibili 100 W … 0,1 W
+Österreich¦Austria¦Autriche¦Austria¦Austria
+Polen¦Poland¦Pologne¦Polonia¦Polonia
+Italien¦Italy¦Italie¦Italia¦Italia
+Deutschland¦Germany¦Allemagne¦Alemania¦Germania
+Belgien¦Belgium¦Belgique¦Bélgica¦Belgio
+Norwegen¦Norway¦Norvège¦Noruega¦Norvegia
+Zypern¦Cyprus¦Chypre¦Chipre¦Cipro
+Türkei¦Turkey¦Turquie¦Turquía¦Turchia
+Indonesien¦Indonesia¦Indonésie¦Indonesia¦Indonesia
+Frankreich¦France¦France¦Francia¦Francia
+Ungarn¦Hungary¦Hongrie¦Hungría¦Ungheria
+Spanien¦Spain¦Espagne¦España¦Spagna
+Färöer¦Faroe Islands¦Îles Féroé¦Islas Feroe¦Isole Fær Øer
+Rumänien¦Romania¦Roumanie¦Rumanía¦Romania
+England¦England¦Angleterre¦Inglaterra¦Inghilterra
+Andorra¦Andorra¦Andorre¦Andorra¦Andorra
+Thailand¦Thailand¦Thaïlande¦Tailandia¦Thailandia
+Dänemark¦Denmark¦Danemark¦Dinamarca¦Danimarca
+Antarktis¦Antarctica¦Antarctique¦Antártida¦Antartide
+Schweden¦Sweden¦Suède¦Suecia¦Svezia
+wechselnd¦varies¦variable¦variable¦variabile
+10 m Dauerbaken¦10 m beacons¦Balises 10 m¦Balizas 10 m¦Radiofari 10 m
+Dauerbaken senden ohne Zeitplan auf eigener Frequenz¦These beacons transmit continuously on their own frequency¦Ces balises émettent en continu sur leur propre fréquence¦Estas balizas transmiten de forma continua en su propia frecuencia¦Questi radiofari trasmettono in continuo sulla propria frequenza
+Daten: RSGB-Bakenliste, Stand 25.10.2026¦Data: RSGB beacon list, 25 Oct 2026¦Données : liste des balises RSGB, 25/10/2026¦Datos: lista de balizas RSGB, 25/10/2026¦Dati: elenco radiofari RSGB, 25/10/2026
+Meldungen¦Decodes¦Messages¦Mensajes¦Messaggi
+Meldungen ({0})¦Decodes ({0})¦Messages ({0})¦Mensajes ({0})¦Messaggi ({0})
+Nachricht¦Message¦Message¦Mensaje¦Messaggio
