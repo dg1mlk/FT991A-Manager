@@ -1,8 +1,11 @@
 #nullable enable
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Ft991aBackup.Digital;
 
@@ -19,9 +22,87 @@ internal static class DigitalSelfTest
         string wspr = WsprDecoder.SelfTest();
 
         log.WriteLine($"Digital Auto RTTY: {auto}; SSTV: {sstv}; WSPR: {wspr}");
+        bool sharedInput = TestSharedAudioInput(log);
         bool defaultRate = TestSignalPath(DigitalAudioInput.DefaultSampleRate, log);
         bool alternateRate = TestSignalPath(DigitalAudioInput.AlternateSampleRate, log);
-        return auto == "OK" && sstv == "OK" && wspr == "OK" && defaultRate && alternateRate;
+        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && defaultRate && alternateRate;
+    }
+
+    private static bool TestSharedAudioInput(TextWriter log)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var firstStop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        using var secondStop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        using var restartStop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        using var source = new BlockingCollection<short[]>();
+        using var firstBlocks = new BlockingCollection<short>();
+        using var secondBlocks = new BlockingCollection<short>();
+        using var closed = new SemaphoreSlim(0);
+        int opened = 0, active = 0, overlaps = 0;
+        const int rate = DigitalAudioInput.DefaultSampleRate;
+        var device = new AudioInputDevice(0, "Testeingang");
+        var input = new SharedAudioInput((_, token, ready, feed) =>
+        {
+            if (Interlocked.Increment(ref active) != 1) Interlocked.Increment(ref overlaps);
+            Interlocked.Increment(ref opened);
+            try
+            {
+                ready(rate);
+                foreach (var samples in source.GetConsumingEnumerable(token)) feed(samples);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref active);
+                closed.Release();
+            }
+        });
+
+        var workers = new List<Task>();
+        int Start(CancellationToken token, BlockingCollection<short> destination)
+        {
+            var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            workers.Add(Task.Factory.StartNew(() => input.ReadFromDevice(device, token,
+                value => ready.SetResult(value), samples => destination.Add(samples[0])),
+                CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+            return ready.Task.WaitAsync(timeout.Token).GetAwaiter().GetResult();
+        }
+
+        try
+        {
+            int firstRate = Start(firstStop.Token, firstBlocks);
+            int secondRate = Start(secondStop.Token, secondBlocks);
+            source.Add([123]);
+            bool shared = firstRate == rate && secondRate == rate &&
+                firstBlocks.Take(timeout.Token) == 123 && secondBlocks.Take(timeout.Token) == 123 &&
+                Volatile.Read(ref opened) == 1;
+
+            firstStop.Cancel();
+            workers[0].WaitAsync(timeout.Token).GetAwaiter().GetResult();
+            source.Add([456]);
+            bool independent = secondBlocks.Take(timeout.Token) == 456 && Volatile.Read(ref active) == 1;
+
+            secondStop.Cancel();
+            workers[1].WaitAsync(timeout.Token).GetAwaiter().GetResult();
+            int restartedRate = Start(restartStop.Token, secondBlocks);
+            source.Add([789]);
+            bool restart = restartedRate == rate && secondBlocks.Take(timeout.Token) == 789 &&
+                Volatile.Read(ref opened) == 2 && Volatile.Read(ref overlaps) == 0;
+            restartStop.Cancel();
+            for (int i = 0; i < 2; i++) closed.Wait(timeout.Token);
+            log.WriteLine($"Digital Audioquelle: geteilt: {shared}; getrennt stoppbar: {independent}; Neustart: {restart}");
+            return shared && independent && restart;
+        }
+        catch (Exception ex)
+        {
+            log.WriteLine($"Digital Audioquelle FEHLER: {ex}");
+            return false;
+        }
+        finally
+        {
+            timeout.Cancel();
+            try { Task.WhenAll(workers).GetAwaiter().GetResult(); }
+            catch (Exception ex) { log.WriteLine($"Digital Audioquelle beim Beenden: {ex}"); }
+        }
     }
 
     private static bool TestSignalPath(int rate, TextWriter log)

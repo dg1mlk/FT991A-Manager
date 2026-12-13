@@ -118,16 +118,17 @@ internal sealed class DigitalPage : Panel
     private void Receive(AudioInputDevice device, ReceptionSession running)
     {
         var token = running.Stop.Token;
-        if (token.IsCancellationRequested) return;
-
-        using var audio = new DigitalAudioInput();
-        int sampleRate = audio.Start(device.Id);
-        var settings = new DecoderSettings(DecodeMode.Auto, sampleRate, 600, 20, .08,
-            2125, 170, 45.45, false, 1900, 120, 576);
-        int generation = running.Generation;
-        var engine = CreateDecoder(settings, running, generation);
-        running.Results.Enqueue(() => status.Text = L.F("Audioempfang aktiv  ·  {0}  ·  {1:0.#} kHz", device.Name, sampleRate / 1000d));
-        audio.Read(token, samples =>
+        DecoderSettings settings = null!;
+        DecoderEngine engine = null!;
+        int generation = 0;
+        SharedAudioInput.Read(device, token, sampleRate =>
+        {
+            settings = new DecoderSettings(DecodeMode.Auto, sampleRate, 600, 20, .08,
+                2125, 170, 45.45, false, 1900, 120, 576);
+            generation = running.Generation;
+            engine = CreateDecoder(settings, running, generation);
+            running.Results.Enqueue(() => status.Text = L.F("Audioempfang aktiv  ·  {0}  ·  {1:0.#} kHz", device.Name, sampleRate / 1000d));
+        }, samples =>
         {
             int current = running.Generation;
             if (current != generation)
