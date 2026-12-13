@@ -206,6 +206,39 @@ namespace Ft991aBackup
                 Console.WriteLine("Update-Manifest/Versionshinweise: " + (upOk ? "OK" : "FEHLER"));
                 ok &= upOk;
             }
+            {
+                // KW-Hörplan: nur deutschsprachige KW-Einträge, Saison, Sendezeiten über Mitternacht, Tagesangaben
+                var kw = ShortwaveSchedule.Parse(new[]
+                {
+                    "kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;Start:60;Stop:60;",
+                    "6150;0600-1600;;D;Europa24;D;Eu;dt;5;;[0625]",
+                    "3975;2300-0100;SaSu;D;Shortwave Radio Gold;D,E;WEu;wa;6;2510;0511",
+                    "9670;1000-1100;;D;Englisch;E;Eu;n;1;;",
+                    "639;0600-0700;;G;Mittelwelle;D;ME;/CYP;1;;",
+                    "6070;0000-2400;;D;Inaktiv;D;Eu;r;8;;",
+                    "5920;0700-2200;1.Su;EQA;Test;D;CEu;/D-we;2;;"
+                });
+                var sat = new DateTime(2026, 4, 25, 23, 30, 0, DateTimeKind.Utc);   // Samstag 23:30 UTC (Sommer)
+                var sun = new DateTime(2026, 4, 26, 0, 30, 0, DateTimeKind.Utc);    // Sonntag 00:30 = noch Sendetag Samstag
+                var mon = new DateTime(2026, 4, 27, 23, 30, 0, DateTimeKind.Utc);   // Montag 23:30 = Sendetag Montag, keine Sendung
+                var gold = kw.FirstOrDefault(b => b.Khz == 3975);
+                var andes = kw.FirstOrDefault(b => b.Khz == 5920);
+                bool kwOk = kw.Count == 3 && gold != null && andes != null
+                    && ShortwaveSchedule.SeasonFor(new DateTime(2026, 12, 13)) == "b26" && ShortwaveSchedule.SeasonFor(new DateTime(2027, 2, 1)) == "b26"
+                    && ShortwaveSchedule.SeasonFor(new DateTime(2026, 7, 1)) == "a26" && ShortwaveSchedule.PreviousSeason("a27") == "b26"
+                    && ShortwaveSchedule.BandOf(6150) == "49 m" && ShortwaveSchedule.BandOf(3975) == "75 m"
+                    && !new Broadcast { StartMin = 600, EndMin = 1100, Persistence = 6, StartDate = "2510", StopDate = "0511" }.Expired(new DateTime(2026, 11, 1))
+                    && new Broadcast { StartMin = 600, EndMin = 1100, Persistence = 6, StartDate = "0111", StopDate = "2211" }.Expired(new DateTime(2026, 12, 13))
+                    && andes.OnAir(new DateTime(2026, 5, 3, 12, 0, 0, DateTimeKind.Utc)) && !andes.OnAir(new DateTime(2026, 5, 10, 12, 0, 0, DateTimeKind.Utc))
+                    && KwSchedulePage.DaysText("SaSu") == "Sa, So" && KwSchedulePage.DaysText("") == "täglich" && KwSchedulePage.DaysText("29Dec") == "29.12." && KwSchedulePage.DaysText("Mo-Fr") == "Mo–Fr";
+                // Datum 2510–0511 schließt April aus -> nur Tageslogik getrennt prüfen
+                var goldDays = new Broadcast { StartMin = gold.StartMin, EndMin = gold.EndMin, Days = gold.Days, Persistence = 1 };
+                kwOk &= goldDays.OnAir(sat) && goldDays.OnAir(sun) && !goldDays.OnAir(mon) && !gold.OnAir(sat);
+                var builtIn = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
+                kwOk &= builtIn.Count > 40 && builtIn.All(b => b.Languages.Split(',').Contains("D") && b.Khz >= 2300);
+                Console.WriteLine("KW-Hörplan: " + builtIn.Count + " Sendungen im Programm, " + (kwOk ? "OK" : "FEHLER"));
+                ok &= kwOk;
+            }
 
             // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
             string lang = L.Code;

@@ -10,3 +10,6 @@ wurden anhand der öffentlich verfügbaren Bedienungsanleitung und des
 CAT Operation Reference Manual des FT-991A nachgebildet.
 Die Umrechnung der Messwerte (S-Meter, PO, SWR, ALC) folgt den in Hamlib
 veröffentlichten Näherungstabellen für den FT-991.
+
+Der KW-Hörplan verwendet Daten aus dem EiBi-Kurzwellensendeplan von
+Eike Bierwirth (www.eibispace.de), frei verwendbar mit Quellenangabe.

@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.Linq;
+using System.Windows.Forms;
+
+namespace Ft991aBackup
+{
+    /// <summary>Reiter „KW-Hörplan“: deutschsprachige Kurzwellensendungen (EiBi), Klick stellt die Frequenz in AM ein.</summary>
+    public sealed class KwSchedulePage : Panel
+    {
+        private readonly RigControl rig;
+        private List<Broadcast> all = new List<Broadcast>();
+        private string source = "";
+        private bool downloading, autoChecked;
+
+        /// <summary>Beim ersten Öffnen veralteten Plan selbst nachladen (aus im Demo-/Bildschirmfoto-Modus).</summary>
+        public bool AutoUpdate = true;
+
+        private readonly ModernCombo bandFilter = new ModernCombo { Width = 118 };
+        private readonly TextBox search = new TextBox { Width = 160, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f) };
+        private readonly CheckBox onlyNow = new CheckBox { Text = L.T("nur jetzt auf Sendung"), AutoSize = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
+        private readonly ModernButton refresh = new ModernButton(L.T("Aktualisieren"));
+        private readonly Label state = new Label { AutoSize = true, Margin = new Padding(12, 9, 0, 0) };
+        private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 26, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font("Segoe UI", 9.5f) };
+        private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 26 };
+        private readonly Label hint = new Label { Dock = DockStyle.Bottom, Height = 26, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+        private readonly Panel card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1) };
+        private readonly Timer minuteTimer = new Timer { Interval = 30000 };
+        private string tunedKey = "";
+
+        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel
+        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0 };
+
+        public KwSchedulePage(RigControl rigControl)
+        {
+            rig = rigControl;
+            Dock = DockStyle.Fill;
+            Visible = false;
+            Padding = new Padding(16, 10, 16, 10);
+
+            bandFilter.Items.Add(L.T("Alle Bänder"));
+            bandFilter.Items.AddRange(ShortwaveSchedule.BandNames);
+            bandFilter.SelectedIndex = 0;
+
+            var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
+            top.Controls.Add(MutedLabel("Band"));
+            bandFilter.Margin = new Padding(0, 4, 12, 0); top.Controls.Add(bandFilter);
+            top.Controls.Add(MutedLabel(L.T("Sender suchen")));
+            search.Margin = new Padding(0, 6, 8, 0); top.Controls.Add(search);
+            top.Controls.Add(onlyNow);
+            refresh.Margin = new Padding(16, 1, 0, 0); top.Controls.Add(refresh);
+            top.Controls.Add(state);
+
+            var inner = new Panel { Dock = DockStyle.Fill };
+            inner.Controls.Add(list);
+            inner.Controls.Add(header);
+            inner.Controls.Add(hint);
+            card.Controls.Add(inner);
+            var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0) };
+            body.Controls.Add(card);
+            Controls.Add(body);
+            Controls.Add(top);
+
+            hint.Text = "  " + L.T("Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen") + "   ·   " + L.T("Zeiten in UTC und Ortszeit") + "   ·   " + L.T("Daten: EiBi (www.eibispace.de)");
+
+            header.Paint += PaintHeader;
+            list.DrawItem += DrawRow;
+            list.MouseClick += (s, e) => { int i = list.IndexFromPoint(e.Location); if (i >= 0) TuneTo((Broadcast)list.Items[i]); };
+            list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && list.SelectedItem is Broadcast b) TuneTo(b); };
+            list.Resize += (s, e) => { header.Invalidate(); list.Invalidate(); };
+            bandFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
+            search.TextChanged += (s, e) => ApplyFilter();
+            onlyNow.CheckedChanged += (s, e) => ApplyFilter();
+            refresh.Click += (s, e) => Download();
+            minuteTimer.Tick += (s, e) => { if (onlyNow.Checked) ApplyFilter(); else list.Invalidate(); };
+            minuteTimer.Start();
+            rig.StatusChanged += st => { if (Visible) BeginInvokeSafe(() => list.Invalidate()); };
+            VisibleChanged += (s, e) =>
+            {
+                if (!Visible || autoChecked) return;
+                autoChecked = true;
+                if (AutoUpdate && ShortwaveSchedule.CacheOutdated()) Download();
+            };
+
+            Reload();
+        }
+
+        /// <summary>Gespeicherten bzw. mitgelieferten Plan anzeigen.</summary>
+        private void Reload()
+        {
+            all = ShortwaveSchedule.Load(out source);
+            ApplyFilter();
+        }
+
+        private async void Download()
+        {
+            if (downloading) return;
+            downloading = true;
+            refresh.Enabled = false;
+            ShowState(L.T("Sendeplan wird geladen …"), Theme.Current.Muted);
+            try
+            {
+                int n = await ShortwaveSchedule.DownloadAsync();
+                if (IsDisposed) return;
+                Reload();
+            }
+            catch (Exception ex)
+            {
+                if (IsDisposed) return;
+                ShowState(L.T("Laden fehlgeschlagen") + ": " + ex.Message, Theme.Current.Danger);
+                downloading = false; refresh.Enabled = true;
+                return;
+            }
+            downloading = false; refresh.Enabled = true;
+        }
+
+        private void ApplyFilter()
+        {
+            var now = DateTime.UtcNow;
+            string band = bandFilter.SelectedIndex > 0 ? Convert.ToString(bandFilter.SelectedItem) : null;
+            string q = search.Text.Trim();
+            var wanted = all.Where(b => b.ActiveInSeason(now) && !b.Expired(now)
+                                   && (band == null || b.Band == band)
+                                   && (q.Length == 0 || b.Station.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || b.Khz.ToString(CultureInfo.InvariantCulture).StartsWith(q))
+                                   && (!onlyNow.Checked || b.OnAir(now))).ToList();
+            var selected = list.SelectedItem as Broadcast;
+            list.BeginUpdate();
+            list.Items.Clear();
+            list.Items.AddRange(wanted.Cast<object>().ToArray());
+            if (selected != null) { int i = wanted.FindIndex(b => b.Key == selected.Key); if (i >= 0) list.SelectedIndex = i; }
+            list.EndUpdate();
+            if (!downloading)
+            {
+                int live = wanted.Count(b => b.OnAir(now));
+                ShowState(L.F("{0} Sendungen, {1} jetzt auf Sendung", wanted.Count, live) + "   ·   " + source, Theme.Current.Muted);
+            }
+        }
+
+        private void TuneTo(Broadcast b)
+        {
+            if (rig.Tune(b.Hz, "AM", b.Station))
+            {
+                tunedKey = b.Key;
+                list.Invalidate();
+            }
+        }
+
+        private void ShowState(string text, Color color)
+        {
+            state.Text = text;
+            state.ForeColor = color;
+        }
+
+        // ------------------------------------------------------------ Darstellung
+
+        private static int[] Columns(int width)
+        {
+            var x = (int[])ColX.Clone();
+            // Sender bekommt den Rest; Tage, Land, Ziel rechts
+            x[8] = Math.Max(x[5] + 200, width - 70);
+            x[7] = x[8] - 60;
+            x[6] = x[7] - 70;
+            return x;
+        }
+
+        private void PaintHeader(object sender, PaintEventArgs e)
+        {
+            var t = Theme.Current;
+            e.Graphics.Clear(t.Header);
+            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Tage"), L.T("Land"), L.T("Ziel") };
+            var x = Columns(list.ClientSize.Width);
+            using (var f = new Font("Segoe UI Semibold", 8.5f))
+                for (int i = 0; i < titles.Length; i++)
+                    TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
+                        TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
+        }
+
+        private void DrawRow(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+            var t = Theme.Current;
+            var b = (Broadcast)list.Items[e.Index];
+            var now = DateTime.UtcNow;
+            bool sel = (e.State & DrawItemState.Selected) != 0;
+            bool onAir = b.OnAir(now);
+            long rf = rig.CurrentFrequencyHz;
+            bool onFreq = rf > 0 && Math.Abs(b.Hz - rf) < 600;
+            var bg = sel ? t.Selection : onFreq ? Theme.Mix(t.Surface, t.Accent, 0.18f) : (e.Index % 2 == 0 ? t.Surface : Theme.Mix(t.Surface, t.Surface2, 0.5f));
+            using (var br = new SolidBrush(bg)) e.Graphics.FillRectangle(br, e.Bounds);
+            if (b.Key == tunedKey) using (var br = new SolidBrush(t.Accent)) e.Graphics.FillRectangle(br, e.Bounds.X, e.Bounds.Y + 3, 3, e.Bounds.Height - 6);
+
+            var x = Columns(e.Bounds.Width);
+            var r = e.Bounds;
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
+            Action<int, string, Color, Font> cell = (i, text, color, font) =>
+                TextRenderer.DrawText(e.Graphics, text, font ?? list.Font, new Rectangle(r.X + x[i], r.Y, (i + 1 < x.Length ? x[i + 1] : r.Width) - x[i] - 8, r.Height), color, flags);
+
+            if (onAir)
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (var br = new SolidBrush(t.Success)) e.Graphics.FillEllipse(br, r.X + x[0], r.Y + r.Height / 2 - 4, 8, 8);
+            }
+            var timeColor = onAir ? t.Success : t.Text;
+            cell(1, b.TimeText, timeColor, null);
+            cell(2, LocalText(b, now), t.Muted, null);
+            using (var mono = new Font("Bahnschrift", 10f))
+                cell(3, b.Khz.ToString("0.##", CultureInfo.GetCultureInfo("de-DE")), t.Text, mono);
+            cell(4, b.Band, t.Muted, null);
+            using (var bold = new Font("Segoe UI Semibold", 10f))
+                cell(5, b.Station + (b.Languages != "D" ? "  (" + b.Languages.Replace(",", ", ") + ")" : ""), onAir ? t.Accent : t.Text, bold);
+            cell(6, DaysText(b.Days), t.Muted, null);
+            cell(7, b.Itu, t.Muted, null);
+            cell(8, b.Target, t.Muted, null);
+        }
+
+        private static string LocalText(Broadcast b, DateTime utc)
+        {
+            Func<int, string> local = m =>
+            {
+                var lt = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc.Date.AddMinutes(m % 1440), DateTimeKind.Utc), TimeZoneInfo.Local);
+                return lt.ToString("HH:mm", CultureInfo.InvariantCulture);
+            };
+            if (b.StartMin == b.EndMin || (b.StartMin == 0 && b.EndMin >= 1440)) return L.T("rund um die Uhr");
+            string end = b.EndMin >= 1440 ? local(0) : local(b.EndMin);
+            return local(b.StartMin) + "–" + end;
+        }
+
+        /// <summary>EiBi-Tagesangaben lesbar: „1234567“ → „Mo–So“, „SaSu“ → „Sa, So“, leer = täglich.</summary>
+        public static string DaysText(string d)
+        {
+            if (string.IsNullOrEmpty(d)) return L.T("täglich");
+            string[] names = { L.T("Mo"), L.T("Di"), L.T("Mi"), L.T("Do"), L.T("Fr"), L.T("Sa"), L.T("So") };
+            string[] en = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
+            if (System.Text.RegularExpressions.Regex.IsMatch(d, "^[1-7]+$"))
+                return string.Join(", ", d.Select(ch => names[ch - '1']));
+            if (d == "irr") return L.T("unregelmäßig");
+            var date = System.Text.RegularExpressions.Regex.Match(d, "^(\\d{1,2})(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$");
+            if (date.Success) return date.Groups[1].Value + "." + (Array.IndexOf(new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }, date.Groups[2].Value) + 1) + ".";
+            string s = d;
+            for (int i = 0; i < 7; i++) s = s.Replace(en[i], names[i] + " ");
+            s = s.Trim().Replace(" -", "–").Replace("- ", "–").Replace(" ", ", ").Replace(".,", ".");
+            return s;
+        }
+
+        private static Label MutedLabel(string text)
+        {
+            return new Label { Text = text, AutoSize = true, Margin = new Padding(0, 9, 8, 0), Tag = "muted" };
+        }
+
+        private void BeginInvokeSafe(Action a)
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try { BeginInvoke(a); } catch (InvalidOperationException) { }
+        }
+
+        public void ApplyTheme()
+        {
+            var t = Theme.Current;
+            BackColor = t.Bg; ForeColor = t.Text;
+            card.BackColor = t.Border;
+            foreach (Control inner in card.Controls) inner.BackColor = t.Surface;
+            list.BackColor = t.Surface; list.ForeColor = t.Text;
+            hint.BackColor = t.Surface; hint.ForeColor = t.Muted;
+            search.BackColor = t.Surface2; search.ForeColor = t.Text;
+            bandFilter.BackColor = t.Surface2; bandFilter.ForeColor = t.Text;
+            onlyNow.ForeColor = t.Text;
+            if (state.ForeColor != t.Danger) state.ForeColor = t.Muted;
+            foreach (Control c in Controls) ColorMuted(c, t);
+            Theme.ApplyScrollbars(list, t.IsDark);
+            header.Invalidate(); list.Invalidate();
+        }
+
+        private static void ColorMuted(Control c, Theme t)
+        {
+            if ("muted".Equals(c.Tag)) c.ForeColor = t.Muted;
+            foreach (Control ch in c.Controls) ColorMuted(ch, t);
+        }
+
+        /// <summary>Für Bildschirmfotos: nichts aus dem Internet laden, eine Sendung als eingestellt markieren.</summary>
+        public void Demo()
+        {
+            AutoUpdate = false;
+            all = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
+            source = "EiBi B26";
+            ApplyFilter();
+            var first = list.Items.Cast<Broadcast>().FirstOrDefault(b => b.OnAir(DateTime.UtcNow)) ?? list.Items.Cast<Broadcast>().FirstOrDefault();
+            if (first != null) tunedKey = first.Key;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) minuteTimer.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+}

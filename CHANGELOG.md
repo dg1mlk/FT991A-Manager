@@ -11,6 +11,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Reiter **Digital** (übernommen aus dem Shortwave Decoder): Empfang über die USB-Soundkarte des FT-991A mit Spektrum, automatischer Erkennung und Decodern für CW, RTTY, Wetterfax, SSTV und WSPR.
 - **Oberfläche in 5 Sprachen**: Deutsch, English, Français, Español, Italiano. Umschalten über den Knopf 🌐 oben rechts (wirksam nach Neustart); ohne eigene Wahl gilt die Sprache des Setups bzw. von Windows. Auch das Setup gibt es in diesen 5 Sprachen.
 - Lizenz: ab dieser Version wie beim Shortwave Decoder – kostenlos nutzbar, alle Rechte vorbehalten (bisherige Versionen bleiben Apache-2.0). Updates und Downloads nur noch über dg1mlk.de (Manifest mit SHA-256).
+- Neuer Reiter KW-Hörplan: deutschsprachige Kurzwellensendungen mit Zeit (UTC und Ortszeit), Frequenz, Band, Sendetagen und Zielgebiet; laufende Sendungen sind markiert, ein Klick stellt die Frequenz in AM am FT-991A ein. Daten aus dem EiBi-Sendeplan (eibispace.de), ein Stand liegt bei, „Aktualisieren“ lädt den Plan der laufenden Saison.
 - Update-Hinweise: Das Update-Fenster zeigt übersichtlich, was die neue Version bringt; nach einem Update erscheint einmalig „Neu in Version …“ mit allen Änderungen.
 - Einheitliches Design: Auswahlfelder, Bildlaufleisten und Unterreiter (z. B. im Reiter Digital) passen jetzt zum dunklen Programmdesign.
 - DX-Cluster: Adresse und Rufzeichen werden sofort gespeichert, nicht erst beim Verbinden.

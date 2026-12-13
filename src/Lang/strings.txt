@@ -376,3 +376,31 @@ Neu in Version {0}¦New in version {0}¦Nouveautés de la version {0}¦Novedades
 Das Update auf Version {0} ist installiert.¦The update to version {0} is installed.¦La mise à jour vers la version {0} est installée.¦La actualización a la versión {0} está instalada.¦L'aggiornamento alla versione {0} è installato.
 Das ist neu:¦What's new:¦Nouveautés :¦Novedades:¦Novità:
 OK¦OK¦OK¦Aceptar¦OK
+# ---------- Reiter KW-Hörplan
+KW-Hörplan¦SW Schedule¦Grille OC¦Horario OC¦Palinsesto OC
+nur jetzt auf Sendung¦on air now only¦seulement en cours¦solo en el aire ahora¦solo in onda ora
+Sender suchen¦Search station¦Chercher une station¦Buscar emisora¦Cerca emittente
+Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen¦Click a broadcast = tune the FT-991A to the frequency in AM¦Clic sur une émission = régler la fréquence en AM sur le FT-991A¦Clic en una emisión = sintonizar la frecuencia en AM en el FT-991A¦Clic su una trasmissione = sintonizza la frequenza in AM sull'FT-991A
+Zeiten in UTC und Ortszeit¦Times in UTC and local time¦Heures en UTC et heure locale¦Horas en UTC y hora local¦Orari in UTC e ora locale
+Daten: EiBi (www.eibispace.de)¦Data: EiBi (www.eibispace.de)¦Données : EiBi (www.eibispace.de)¦Datos: EiBi (www.eibispace.de)¦Dati: EiBi (www.eibispace.de)
+Sendeplan wird geladen …¦Loading schedule …¦Chargement de la grille …¦Cargando horario …¦Caricamento palinsesto …
+Laden fehlgeschlagen¦Loading failed¦Échec du chargement¦Error al cargar¦Caricamento non riuscito
+{0} Sendungen, {1} jetzt auf Sendung¦{0} broadcasts, {1} on air now¦{0} émissions, {1} en cours¦{0} emisiones, {1} en el aire ahora¦{0} trasmissioni, {1} in onda ora
+Ortszeit¦Local time¦Heure locale¦Hora local¦Ora locale
+Sender¦Station¦Station¦Emisora¦Emittente
+Tage¦Days¦Jours¦Días¦Giorni
+Land¦Country¦Pays¦País¦Paese
+Ziel¦Target¦Cible¦Destino¦Destinazione
+täglich¦daily¦tous les jours¦diario¦ogni giorno
+Mo¦Mon¦lun¦lun¦lun
+Di¦Tue¦mar¦mar¦mar
+Mi¦Wed¦mer¦mié¦mer
+Do¦Thu¦jeu¦jue¦gio
+Fr¦Fri¦ven¦vie¦ven
+Sa¦Sat¦sam¦sáb¦sab
+So¦Sun¦dim¦dom¦dom
+unregelmäßig¦irregular¦irrégulier¦irregular¦irregolare
+Stand¦as of¦état au¦estado¦aggiornato al
+Unerwartetes Dateiformat¦Unexpected file format¦Format de fichier inattendu¦Formato de archivo inesperado¦Formato file inatteso
+Keine deutschsprachigen Sendungen gefunden¦No German-language broadcasts found¦Aucune émission en allemand trouvée¦No se encontraron emisiones en alemán¦Nessuna trasmissione in tedesco trovata
+rund um die Uhr¦around the clock¦24 h sur 24¦las 24 horas¦24 ore su 24
