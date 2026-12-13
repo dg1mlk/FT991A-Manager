@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace Ft991aBackup.Digital;
 
-internal enum DecodeMode { CW, RTTY, FAX, SSTV, WSPR, Auto, SpectrumOnly }
+internal enum DecodeMode { CW, RTTY, FAX, SSTV, WSPR, Auto, SpectrumOnly, PSK31 }
 
 internal sealed record DecoderSettings(
     DecodeMode Mode,
@@ -29,7 +29,8 @@ internal sealed record DecoderSettings(
     int WsprMinimumSync = 20,
     int WsprStartToleranceMs = 2000,
     bool FaxAutoStart = true,
-    bool CwAutoTune = false);
+    bool CwAutoTune = false,
+    double PskCarrier = 1000);
 
 internal sealed class DecoderEngine
 {
@@ -50,6 +51,7 @@ internal sealed class DecoderEngine
     private FaxReceiver? _faxReceiver;
     private SstvDecoder? _sstv;
     private WsprDecoder? _wspr;
+    private Psk31Decoder? _psk;
     private AutoModeDetector? _autoDetector;
     private DecoderEngine? _autoDecoder;
     private double? _autoCwFrequency;
@@ -89,6 +91,7 @@ internal sealed class DecoderEngine
         _faxReceiver = null;
         _sstv = null;
         _wspr = null;
+        _psk = null;
         _autoDetector = null;
         _autoDecoder = null;
         _autoPreroll.Clear();
@@ -125,6 +128,7 @@ internal sealed class DecoderEngine
             case DecodeMode.FAX: ProcessFax(samples); break;
             case DecodeMode.SSTV: ProcessSstv(samples); break;
             case DecodeMode.WSPR: ProcessWspr(samples); break;
+            case DecodeMode.PSK31: ProcessPsk(samples); break;
             case DecodeMode.Auto: ProcessAuto(samples, spectrum, rms); break;
         }
     }
@@ -316,6 +320,16 @@ internal sealed class DecoderEngine
                 _cwSpaceSent = true;
             }
         }
+    }
+
+    private void ProcessPsk(short[] samples)
+    {
+        if (_psk is null)
+        {
+            _psk = new Psk31Decoder(_settings.SampleRate, _settings.PskCarrier);
+            _psk.TextDecoded += text => TextDecoded?.Invoke(text);
+        }
+        _psk.Process(samples);
     }
 
     private void ProcessRtty(short[] samples)

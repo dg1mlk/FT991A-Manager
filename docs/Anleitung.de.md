@@ -128,15 +128,21 @@ Beides wird sofort gespeichert. Das Programm belegt nichts vor.
 ## Digital
 Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das Programm sendet dabei nicht.
 
+**Betriebsart und Frequenz:**
+- Oben die Knöpfe **Automatik, CW, RTTY, Wetterfax, SSTV, WSPR, FT8, FT4, PSK31**. Darunter eine Liste mit üblichen Frequenzen für die gewählte Betriebsart, wahlweise für ein Band.
+- **„Einstellen“** setzt Frequenz und Betriebsart am Gerät. Mit „Decoder beim Einstellen mitschalten“ wechselt auch der Decoder.
+- FT8 und FT4 werden noch nicht dekodiert (nur Abstimmen, z. B. für WSJT-X).
+
 **Vorbereitung:**
 1. **Audioeingang** wählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“. „Aktualisieren“ liest die Liste neu.
-2. Am Gerät die gewünschte Frequenz einstellen, z. B. per Live-Betrieb oder DX-Cluster.
-3. **„Empfang starten“**.
+2. **„Empfang starten“**.
+3. Unter „Empfänger“ lassen sich AF GAIN und Rauschsperre (SQL) einstellen, „Stumm“ schaltet den Lautsprecher ab.
 
 **Anzeige:**
-- **Spektrum** des Empfangstons.
-- **Automatische Betriebsart:** Das Programm erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. „Erkennung neu starten“ beginnt von vorn, z. B. nach einem Frequenzwechsel.
-- Unterreiter **Text** für CW, RTTY und WSPR, **Bild** für Wetterfax und SSTV. **„Bild speichern …“** legt das Bild als PNG ab.
+- **Spektrum und Wasserfall** des Empfangstons. Ein **Klick ins Spektrum** übernimmt die angeklickte Tonfrequenz für den Decoder (CW-Ton, RTTY-Mitte, PSK31-Ton, in der Automatik als Suchhilfe). Die gelbe Linie zeigt die Stelle.
+- **Automatik:** Das Programm erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. „Erkennung neu starten“ beginnt von vorn, z. B. nach einem Frequenzwechsel.
+- **PSK31:** Signal im Spektrum anklicken. Der Decoder führt die Frequenz um bis zu ±80 Hz nach.
+- Unterreiter **Text** für CW, RTTY, PSK31 und WSPR, **Bild** für Wetterfax und SSTV. **„Bild speichern …“** legt das Bild als PNG ab.
 
 **Tipps:**
 - Lautstärke: Am FT-991A regelt AF GAIN nur den Lautsprecher, nicht den USB-Ton. Den USB-Pegel stellen die Menüpunkte für den Datenausgang (DATA OUT LEVEL bzw. USB OUT LEVEL, siehe Reiter Menü-Einstellungen) ein.

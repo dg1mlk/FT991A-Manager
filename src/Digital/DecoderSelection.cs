@@ -6,7 +6,7 @@ namespace Ft991aBackup.Digital;
 internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int RttyShiftHz = 0, int AudioCenterHz = 0,
     double? SelectedAudioHz = null)
 {
-    internal bool CanSelectAudio => Mode is "AUTO" or "CW" or "RTTY";
+    internal bool CanSelectAudio => Mode is "AUTO" or "CW" or "RTTY" or "PSK31";
     private int RttyShift => RttyShiftHz > 0 ? RttyShiftHz : 170;
 
     internal static DecoderSelection FromPreset(DigitalPreset preset)
@@ -35,6 +35,7 @@ internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int R
             "FAX" => DecodeMode.FAX,
             "SSTV" => DecodeMode.SSTV,
             "WSPR" => DecodeMode.WSPR,
+            "PSK31" => DecodeMode.PSK31,
             _ => DecodeMode.SpectrumOnly
         };
         double? center = SelectedAudioHz ?? (AudioCenterHz > 0 ? AudioCenterHz : null);
@@ -42,6 +43,7 @@ internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int R
         double baud = RttyBaudX100 > 0 ? RttyBaudX100 / 100.0 : 45.45;
         return new DecoderSettings(decoder, rate, center ?? 600, 20, .08,
             mark, RttyShift, baud, false, AudioCenterHz > 0 ? AudioCenterHz : 1900, 120, 576,
-            WsprCenterFrequency: AudioCenterHz > 0 ? AudioCenterHz : 1500, CwAutoTune: decoder == DecodeMode.CW);
+            WsprCenterFrequency: AudioCenterHz > 0 ? AudioCenterHz : 1500, CwAutoTune: decoder == DecodeMode.CW,
+            PskCarrier: center ?? 1000);
     }
 }

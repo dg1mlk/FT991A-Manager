@@ -28,7 +28,46 @@ internal static class DigitalSelfTest
         bool spectrumTuning = TestSpectrumTuning(log);
         bool defaultRate = TestSignalPath(DigitalAudioInput.DefaultSampleRate, log);
         bool alternateRate = TestSignalPath(DigitalAudioInput.AlternateSampleRate, log);
-        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate;
+        bool psk = TestPsk31(log);
+        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate && psk;
+    }
+
+    /// <summary>PSK31: Encoder → Decoder (beide Abtastraten, Rauschen, 15 Hz Ablage für die AFC), Rauschen allein bleibt still.</summary>
+    private static bool TestPsk31(TextWriter log)
+    {
+        const string message = "CQ CQ DE DG0TEST DG0TEST PSE K";
+        bool table = Psk31Varicode.TableValid();
+        var selection = new DecoderSelection("PSK31").SelectAudio(1234);
+        bool select = selection.Settings(12000).Mode == DecodeMode.PSK31 && selection.Settings(12000).PskCarrier == 1234 &&
+            DigitalPresets.IsDecodable("PSK31");
+
+        string Decode(int rate, double signalHz, double tuneHz, double noise, double amplitude)
+        {
+            var rnd = new Random(31);
+            var audio = Psk31Encoder.Audio(message, rate, signalHz, amplitude);
+            for (int i = 0; i < audio.Length; i++)
+            {
+                // Gaußsches Rauschen (Box-Muller)
+                double g = Math.Sqrt(-2 * Math.Log(1 - rnd.NextDouble())) * Math.Cos(2 * Math.PI * rnd.NextDouble());
+                audio[i] = (short)Math.Clamp(audio[i] + g * noise * 32767, -32768, 32767);
+            }
+            var engine = new DecoderEngine(new DecoderSelection("PSK31").SelectAudio(tuneHz).Settings(rate));
+            var text = new StringBuilder();
+            engine.TextDecoded += t => text.Append(t);
+            for (int i = 0; i < audio.Length; i += 1024) engine.Process(audio[i..Math.Min(audio.Length, i + 1024)]);
+            return text.ToString();
+        }
+
+        string clean44 = Decode(DigitalAudioInput.DefaultSampleRate, 1000, 1000, 0, .4);
+        string clean48 = Decode(DigitalAudioInput.AlternateSampleRate, 1500, 1500, 0, .4);
+        string offset = Decode(DigitalAudioInput.DefaultSampleRate, 1000, 1015, 0, .4);
+        string noisy = Decode(DigitalAudioInput.DefaultSampleRate, 1000, 1010, .25, .1);
+        string noiseOnly = Decode(DigitalAudioInput.DefaultSampleRate, 1000, 1000, .25, 0);
+        bool ok = table && select && clean44.Contains(message, StringComparison.Ordinal) && clean48.Contains(message, StringComparison.Ordinal) &&
+            offset.Contains("DG0TEST PSE K", StringComparison.Ordinal) && noisy.Contains("DG0TEST", StringComparison.Ordinal) && noiseOnly.Length <= 3;
+        log.WriteLine($"Digital PSK31: Tabelle {table}; Auswahl {select}; 44,1 kHz „{clean44.Trim()}“; 48 kHz „{clean48.Trim()}“; " +
+            $"+15 Hz „{offset.Trim()}“; Rauschen „{noisy.Trim()}“; nur Rauschen {noiseOnly.Length} Zeichen");
+        return ok;
     }
 
     private static bool TestSpectrumTuning(TextWriter log)
