@@ -16,3 +16,7 @@ MList_*.csv
 Thumbs.db
 desktop.ini
 obj/
+
+# Abstimmung der KI-Agenten (nicht ins Repo)
+Chat.txt
+handoff/
