@@ -27,7 +27,7 @@ Die Reiter oben wählen den Bereich. Rechts in der Reiterzeile stehen „Verbind
 - Nach dem Update zeigt das Programm einmal „Neu in Version …“.
 - Abschalten lässt sich die automatische Suche unter **Info**. Dort gibt es auch „Jetzt nach Updates suchen“.
 
-**Eigene Daten** liegen in `%APPDATA%\FT991A-Backup` (Einstellungen, DX-Cluster-Zugang, KW-Sendeplan, letzte Frequenz je Band). Sicherungen landen standardmäßig in `Dokumente\FT991A-Backup`. Eine Deinstallation lässt beides stehen.
+**Eigene Daten** liegen in `%APPDATA%\FT991A-Backup` (Einstellungen, DX-Cluster-Zugang, KW-Sendeplan mit Senderstandorten, eigener Locator, letzte Frequenz je Band). Sicherungen landen standardmäßig in `Dokumente\FT991A-Backup`. Eine Deinstallation lässt beides stehen.
 
 ## Verbindung zum Gerät
 Normalerweise ist nichts einzustellen:
@@ -145,6 +145,10 @@ Der Reiter listet Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de) – 
 - **Band.**
 - **Suchen:** Sendername, Frequenz, Land (ITU-Kürzel wie `AUT`, `CHN`) oder Zielgebiet (z. B. `Eu`).
 - **„nur jetzt auf Sendung“.**
+
+**Angaben zur Sendung:** Unter der Liste stehen für die angeklickte Sendung Sendezeit und Tage, der **Senderstandort** (Ort und Land), die **Sendeleistung** (nur wenn EiBi sie nennt), Sprachen, Zielgebiet und die Gültigkeit. Dieselben Angaben erscheinen als Tooltip, wenn die Maus über einer Zeile steht. Die Spalten „Land“ und „Ziel“ zeigen Klartext statt Kürzel.
+
+**Entfernung und Richtung:** Trägst du rechts unten unter **„Mein Locator“** deinen QTH-Locator ein (4 oder 6 Zeichen, z. B. `JO31` oder `JO31NE`), zeigt die Zeile zusätzlich die Entfernung zum Sender und die Richtung in Grad. Der Locator wird nur auf deinem PC gespeichert.
 
 **Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich direkt im Reiter schalten. Es ist derselbe Stand wie im Live-Betrieb.
 

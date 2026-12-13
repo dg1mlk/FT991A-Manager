@@ -481,3 +481,63 @@ z. B. 7074 (kHz), 7,074 oder 145.500 (MHz) – Enter stellt ein, Pfeiltasten sti
 Schrittweite für − / + und die Pfeiltasten¦Step for − / + and the arrow keys¦Pas pour − / + et les flèches¦Paso para − / + y las flechas¦Passo per − / + e le frecce
 Klick auf die Frequenz: eingeben  ·  Mausrad über einer Ziffer: abstimmen  ·  Klick auf die Betriebsart: wählen¦Click the frequency: enter  ·  Mouse wheel over a digit: tune  ·  Click the mode: select¦Clic sur la fréquence : saisir  ·  Molette sur un chiffre : accorder  ·  Clic sur le mode : choisir¦Clic en la frecuencia: introducir  ·  Rueda sobre un dígito: sintonizar  ·  Clic en el modo: elegir¦Clic sulla frequenza: inserire  ·  Rotella su una cifra: sintonizzare  ·  Clic sul modo: scegliere
 Ungültige Frequenz: „{0}“ – Empfangsbereich 0,03–56 MHz, 118–164 MHz, 420–470 MHz.¦Invalid frequency: “{0}” – receive range 0.03–56 MHz, 118–164 MHz, 420–470 MHz.¦Fréquence non valable : « {0} » – plage de réception 0,03–56 MHz, 118–164 MHz, 420–470 MHz.¦Frecuencia no válida: «{0}» – rango de recepción 0,03–56 MHz, 118–164 MHz, 420–470 MHz.¦Frequenza non valida: «{0}» – gamma di ricezione 0,03–56 MHz, 118–164 MHz, 420–470 MHz.
+# ---------- KW-Hörplan: Senderinfos
+Mein Locator¦My locator¦Mon locator¦Mi localizador¦Mio locator
+Sendung anklicken – hier stehen Standort, Leistung und Entfernung.¦Click a broadcast to see site, power and distance here.¦Cliquez sur une émission pour voir ici le site, la puissance et la distance.¦Haga clic en una emisión para ver aquí el emplazamiento, la potencia y la distancia.¦Fai clic su una trasmissione per vedere qui sito, potenza e distanza.
+Standort¦Site¦Site¦Emplazamiento¦Sito
+unbekannt ({0})¦unknown ({0})¦inconnu ({0})¦desconocido ({0})¦sconosciuto ({0})
+Leistung¦Power¦Puissance¦Potencia¦Potenza
+nicht angegeben¦not stated¦non indiquée¦no indicada¦non indicata
+{0} km, Richtung {1}°¦{0} km, bearing {1}°¦{0} km, direction {1}°¦{0} km, rumbo {1}°¦{0} km, direzione {1}°
+gültig {0} bis {1}¦valid {0} to {1}¦valable du {0} au {1}¦válido del {0} al {1}¦valido dal {0} al {1}
+gültig bis {0}¦valid until {0}¦valable jusqu'au {0}¦válido hasta el {0}¦valido fino al {0}
+Afrika¦Africa¦Afrique¦África¦Africa
+Amerika¦Americas¦Amériques¦América¦America
+Asien¦Asia¦Asie¦Asia¦Asia
+Karibik¦Caribbean¦Caraïbes¦Caribe¦Caraibi
+Kaukasus¦Caucasus¦Caucase¦Cáucaso¦Caucaso
+GUS-Staaten¦CIS countries¦Pays de la CEI¦Países de la CEI¦Paesi CSI
+Europa¦Europe¦Europe¦Europa¦Europa
+Ferner Osten¦Far East¦Extrême-Orient¦Extremo Oriente¦Estremo Oriente
+weltweit¦worldwide¦monde entier¦todo el mundo¦tutto il mondo
+Indischer Subkontinent¦Indian subcontinent¦Sous-continent indien¦Subcontinente indio¦Subcontinente indiano
+Lateinamerika¦Latin America¦Amérique latine¦América Latina¦America Latina
+Naher Osten¦Middle East¦Moyen-Orient¦Oriente Medio¦Medio Oriente
+Nordatlantik¦North Atlantic¦Atlantique Nord¦Atlántico Norte¦Atlantico settentrionale
+Ozeanien¦Oceania¦Océanie¦Oceanía¦Oceania
+Südatlantik¦South Atlantic¦Atlantique Sud¦Atlántico Sur¦Atlantico meridionale
+Südostasien¦Southeast Asia¦Asie du Sud-Est¦Sudeste Asiático¦Sud-est asiatico
+Südosteuropa¦Southeast Europe¦Europe du Sud-Est¦Sudeste de Europa¦Europa sudorientale
+Sibirien¦Siberia¦Sibérie¦Siberia¦Siberia
+Tibet¦Tibet¦Tibet¦Tíbet¦Tibet
+Westlicher Indischer Ozean¦Western Indian Ocean¦Océan Indien occidental¦Océano Índico occidental¦Oceano Indiano occidentale
+Nordamerika¦North America¦Amérique du Nord¦América del Norte¦America settentrionale
+Südamerika¦South America¦Amérique du Sud¦América del Sur¦America meridionale
+Mittelamerika¦Central America¦Amérique centrale¦América Central¦America centrale
+Östliches Nordamerika¦Eastern North America¦Est de l'Amérique du Nord¦Este de América del Norte¦America settentrionale orientale
+Westliches Nordamerika¦Western North America¦Ouest de l'Amérique du Nord¦Oeste de América del Norte¦America settentrionale occidentale
+Mittleres Nordamerika¦Central North America¦Centre de l'Amérique du Nord¦Centro de América del Norte¦America settentrionale centrale
+Westeuropa¦Western Europe¦Europe de l'Ouest¦Europa occidental¦Europa occidentale
+Osteuropa¦Eastern Europe¦Europe de l'Est¦Europa oriental¦Europa orientale
+Nordeuropa¦Northern Europe¦Europe du Nord¦Europa del Norte¦Europa settentrionale
+Südeuropa¦Southern Europe¦Europe du Sud¦Europa del Sur¦Europa meridionale
+Mitteleuropa¦Central Europe¦Europe centrale¦Europa Central¦Europa centrale
+Ostafrika¦East Africa¦Afrique de l'Est¦África oriental¦Africa orientale
+Westafrika¦West Africa¦Afrique de l'Ouest¦África occidental¦Africa occidentale
+Nordafrika¦North Africa¦Afrique du Nord¦África del Norte¦Africa settentrionale
+Südliches Afrika¦Southern Africa¦Afrique australe¦África austral¦Africa meridionale
+Zentralafrika¦Central Africa¦Afrique centrale¦África Central¦Africa centrale
+Zentralasien¦Central Asia¦Asie centrale¦Asia Central¦Asia centrale
+Südasien¦South Asia¦Asie du Sud¦Asia del Sur¦Asia meridionale
+Nordasien¦North Asia¦Asie du Nord¦Asia del Norte¦Asia settentrionale
+Ostasien¦East Asia¦Asie de l'Est¦Asia Oriental¦Asia orientale
+Westasien¦West Asia¦Asie de l'Ouest¦Asia Occidental¦Asia occidentale
+Nordindien¦North India¦Inde du Nord¦Norte de India¦India settentrionale
+Südindien¦South India¦Inde du Sud¦Sur de India¦India meridionale
+Westlicher Pazifik¦Western Pacific¦Pacifique occidental¦Pacífico occidental¦Pacifico occidentale
+Östlicher Pazifik¦Eastern Pacific¦Pacifique oriental¦Pacífico oriental¦Pacifico orientale
+Nördlicher Pazifik¦North Pacific¦Pacifique Nord¦Pacífico Norte¦Pacifico settentrionale
+Richtung Nordost¦towards northeast¦vers le nord-est¦hacia el noreste¦verso nord-est
+Richtung Nordwest¦towards northwest¦vers le nord-ouest¦hacia el noroeste¦verso nord-ovest
+Richtung Südost¦towards southeast¦vers le sud-est¦hacia el sureste¦verso sud-est
+Richtung Südwest¦towards southwest¦vers le sud-ouest¦hacia el suroeste¦verso sud-ovest

@@ -35,6 +35,7 @@
     <EmbeddedResource Include="src\Lang\strings.txt" LogicalName="Ft991aBackup.strings.txt" />
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="Ft991aBackup.CHANGELOG.md" />
     <EmbeddedResource Include="src\Data\kw-hoerplan.csv" LogicalName="Ft991aBackup.kw-hoerplan.csv" />
+    <EmbeddedResource Include="src\Data\kw-eibi-info.txt" LogicalName="Ft991aBackup.kw-eibi-info.txt" />
     <!-- Anleitung (Hilfe im Programm); WithCulture=false, sonst landet „.de“ in einer Satelliten-DLL -->
     <EmbeddedResource Include="docs\Anleitung.de.md" LogicalName="Ft991aBackup.Anleitung.de.md" WithCulture="false" />
   </ItemGroup>

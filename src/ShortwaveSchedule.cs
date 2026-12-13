@@ -285,6 +285,7 @@ namespace Ft991aBackup
                 german.Insert(0, "# EiBi " + season + ", geladen " + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " – Quelle: www.eibispace.de – " + AllLanguagesMark);
                 Directory.CreateDirectory(Path.GetDirectoryName(CacheFile));
                 File.WriteAllLines(CacheFile, german, new UTF8Encoding(false));
+                await ShortwaveInfo.DownloadAsync(http).ConfigureAwait(false); // Standorte und Ländernamen (Fehler egal)
                 return german.Count - 1;
             }
         }

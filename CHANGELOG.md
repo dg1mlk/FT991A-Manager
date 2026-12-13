@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [Unveröffentlicht]
 
 ### Neu
+- KW-Hörplan: Angaben zur Sendung – Senderstandort, Sendeleistung (wo bekannt), Sprachen, Zielgebiet und Gültigkeit unter der Liste und als Tooltip; mit eigenem Locator auch Entfernung und Richtung. Land und Zielgebiet im Klartext; die Suche findet auch Ländernamen.
 - DX-Cluster: Empfangseinstellungen direkt im Reiter – ATT, IPO/AMP, DNR und DNR-Stufe (wie im KW-Hörplan).
 
 ## [0.0.05] – 2026-12-13

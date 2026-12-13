@@ -242,6 +242,32 @@ namespace Ft991aBackup
                 ok &= kwOk;
             }
             {
+                // KW-Hörplan: Senderinfos aus der EiBi-Beschreibung (Standorte, Länder, Ziele), Locator, Entfernung
+                var lt = new Broadcast { Itu = "D", Site = "/LTU-v", Station = "Test", Languages = "D,E", Target = "EEu" };
+                var afs = new Broadcast { Itu = "AFS", Site = "", Station = "Test" };
+                var alb = new Broadcast { Itu = "ALB", Site = "f", Station = "Test" };
+                var sLt = ShortwaveInfo.SiteOf(lt); var sAfs = ShortwaveInfo.SiteOf(afs); var sAlb = ShortwaveInfo.SiteOf(alb);
+                double la, lo, km, deg;
+                bool locOk = ShortwaveInfo.LocatorToLatLon("JO31", out la, out lo) && Math.Abs(la - 51.5) < 0.01 && Math.Abs(lo - 7) < 0.01
+                    && ShortwaveInfo.LocatorToLatLon("jo31ne", out la, out lo) && !ShortwaveInfo.LocatorToLatLon("XX99", out la, out lo) && !ShortwaveInfo.LocatorToLatLon("", out la, out lo);
+                ShortwaveInfo.DistanceBearing(0, 0, 0, 90, out km, out deg);
+                bool iOk = sLt != null && sLt.Country == "LTU" && sLt.HasPosition && sAfs != null && sAfs.Name.StartsWith("Meyerton")
+                    && sAlb != null && sAlb.Power == "500 kW" && Math.Abs(sAlb.Lat - (41 + 22 / 60.0)) < 0.01
+                    && ShortwaveInfo.CountryName("D").Length > 1 && ShortwaveInfo.CountryName("D") != "D" && ShortwaveInfo.CountryName("LTU") != "LTU"
+                    && new[] { "CHN", "IND", "RUS", "USA", "TUR", "IRN", "AUS" }.All(c => System.Text.RegularExpressions.Regex.IsMatch(ShortwaveInfo.CountryName(c), "^[A-Za-zÀ-ÿ .,'()-]+$"))
+                    && ShortwaveInfo.TargetName("EEu") == L.T("Osteuropa") && ShortwaveInfo.TargetName("CHN") != "CHN"
+                    && ShortwaveInfo.LanguageNames("D,E") == L.T("Deutsch") + ", " + L.T("Englisch")
+                    && locOk && Math.Abs(km - 10007.5) < 2 && Math.Abs(deg - 90) < 0.1;
+                string dTitle; string dText = KwSchedulePage.DetailText(lt, out dTitle);
+                iOk &= dText.Contains(L.T("Standort")) && dTitle.StartsWith("Test");
+                var kwAll = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
+                int withSite = kwAll.Count(b => ShortwaveInfo.SiteOf(b) != null);
+                iOk &= withSite > kwAll.Count * 0.7;
+                if (!iOk) Console.WriteLine("  Ländernamen: " + string.Join(" | ", new[] { "CHN", "IND", "RUS", "USA", "TUR", "IRN", "AUS", "D", "LTU" }.Select(ShortwaveInfo.CountryName)));
+                Console.WriteLine("KW-Senderinfos: Standort bei " + withSite + " von " + kwAll.Count + " Sendungen, " + (iOk ? "OK" : "FEHLER"));
+                ok &= iOk;
+            }
+            {
                 // Digital: Frequenzvorschläge je Betriebsart, Frequenzen in den Bändern, Leiste zeichnen und Ereignis beim Wechsel
                 var ps = DigitalPresets.All;
                 bool dOk = DigitalPresets.Modes.All(m => DigitalPresets.For(m[0]).Count > 0)

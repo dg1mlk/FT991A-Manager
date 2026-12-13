@@ -28,6 +28,14 @@ namespace Ft991aBackup
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 26 };
         private readonly Label hint = new Label { Dock = DockStyle.Bottom, Height = 26, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly Panel card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1) };
+        /// <summary>Angaben zur gewählten Sendung: Standort, Leistung, Entfernung/Richtung, Sprachen, Ziel, Gültigkeit.</summary>
+        private readonly Panel detail = new Panel { Dock = DockStyle.Bottom, Height = 52, Padding = new Padding(12, 6, 12, 4) };
+        private readonly Label detailTitle = new Label { Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI Semibold", 9.5f), AutoEllipsis = true };
+        private readonly Label detailText = new Label { Dock = DockStyle.Fill, AutoEllipsis = true };
+        private readonly FlowLayoutPanel locatorBox = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 190, WrapContents = false, FlowDirection = FlowDirection.RightToLeft };
+        private readonly TextBox locator = new TextBox { Width = 76, BorderStyle = BorderStyle.FixedSingle, CharacterCasing = CharacterCasing.Upper, MaxLength = 6 };
+        private readonly ToolTip rowTip = new ToolTip { InitialDelay = 600, AutoPopDelay = 15000 };
+        private int tipIndex = -1;
         private readonly Timer minuteTimer = new Timer { Interval = 30000 };
         /// <summary>Empfangseinstellungen direkt beim Hören: Abschwächer, Vorverstärker, Rauschminderung.</summary>
         private readonly LiveFuncStrip radioStrip = new LiveFuncStrip("ATT", "AMP", "DNR", "DNRL");
@@ -65,8 +73,16 @@ namespace Ft991aBackup
             top.Controls.Add(state);
 
             var inner = new Panel { Dock = DockStyle.Fill };
+            locator.Text = ShortwaveInfo.MyLocator;
+            locator.Margin = new Padding(0, 4, 0, 0);
+            locatorBox.Controls.Add(locator);
+            locatorBox.Controls.Add(new Label { Text = L.T("Mein Locator"), AutoSize = true, Margin = new Padding(0, 7, 6, 0), Tag = "muted" });
+            detail.Controls.Add(detailText);
+            detail.Controls.Add(detailTitle);
+            detail.Controls.Add(locatorBox);
             inner.Controls.Add(list);
             inner.Controls.Add(header);
+            inner.Controls.Add(detail);
             inner.Controls.Add(hint);
             card.Controls.Add(inner);
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0) };
@@ -78,6 +94,25 @@ namespace Ft991aBackup
             hint.Text = "  " + L.T("Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen") + "   ·   " + L.T("Zeiten in UTC und Ortszeit") + "   ·   " + L.T("Daten: EiBi (www.eibispace.de)");
 
             header.Paint += PaintHeader;
+            list.SelectedIndexChanged += (s, e) => ShowDetail(list.SelectedItem as Broadcast);
+            list.MouseMove += (s, e) =>
+            {
+                int i = list.IndexFromPoint(e.Location);
+                if (i == tipIndex) return;
+                tipIndex = i;
+                if (i < 0) { rowTip.SetToolTip(list, ""); return; }
+                string title;
+                string text = DetailText((Broadcast)list.Items[i], out title);
+                rowTip.SetToolTip(list, title + "\n" + text.Replace("   ·   ", "\n"));
+            };
+            list.MouseLeave += (s, e) => { tipIndex = -1; rowTip.SetToolTip(list, ""); };
+            locator.TextChanged += (s, e) =>
+            {
+                double la, lo;
+                bool okLoc = locator.Text.Length == 0 || ShortwaveInfo.LocatorToLatLon(locator.Text, out la, out lo);
+                locator.ForeColor = okLoc ? Theme.Current.Text : Theme.Current.Danger;
+                if (okLoc) { ShortwaveInfo.MyLocator = locator.Text; ShowDetail(list.SelectedItem as Broadcast); }
+            };
             list.DrawItem += DrawRow;
             list.MouseClick += (s, e) => { int i = list.IndexFromPoint(e.Location); if (i >= 0) TuneTo((Broadcast)list.Items[i]); };
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && list.SelectedItem is Broadcast b) TuneTo(b); };
@@ -105,6 +140,7 @@ namespace Ft991aBackup
             };
 
             Reload();
+            ShowDetail(null);
         }
 
         /// <summary>Gespeicherten bzw. mitgelieferten Plan anzeigen.</summary>
@@ -147,7 +183,8 @@ namespace Ft991aBackup
                                    && b.HasLanguage(lang)
                                    && (band == null || b.Band == band)
                                    && (q.Length == 0 || b.Station.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || b.Khz.ToString(CultureInfo.InvariantCulture).StartsWith(q)
-                                       || string.Equals(b.Itu, q, StringComparison.OrdinalIgnoreCase) || b.Target.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
+                                       || string.Equals(b.Itu, q, StringComparison.OrdinalIgnoreCase) || b.Target.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
+                                       || (q.Length >= 3 && ShortwaveInfo.CountryName(b.Itu).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0))
                                    && (!onlyNow.Checked || b.OnAir(now))).ToList();
             var selected = list.SelectedItem as Broadcast;
             list.BeginUpdate();
@@ -177,15 +214,49 @@ namespace Ft991aBackup
             state.ForeColor = color;
         }
 
+        // ------------------------------------------------------------ Angaben zur Sendung
+
+        private void ShowDetail(Broadcast b)
+        {
+            if (b == null) { detailTitle.Text = L.T("Sendung anklicken – hier stehen Standort, Leistung und Entfernung."); detailText.Text = ""; return; }
+            string title;
+            detailText.Text = DetailText(b, out title);
+            detailTitle.Text = title;
+        }
+
+        /// <summary>Zeile mit Standort, Leistung, Entfernung/Richtung, Sprachen, Ziel und Gültigkeit (Detailzeile und Tooltip).</summary>
+        public static string DetailText(Broadcast b, out string title)
+        {
+            title = b.Station + "   ·   " + b.Khz.ToString("0.##", CultureInfo.GetCultureInfo("de-DE")) + " kHz   ·   " + b.TimeText + " UTC   ·   " + DaysText(b.Days);
+            var parts = new List<string>();
+            var site = ShortwaveInfo.SiteOf(b);
+            string country = site != null ? ShortwaveInfo.CountryName(site.Country) : ShortwaveInfo.CountryName(b.Itu);
+            parts.Add(L.T("Standort") + ": " + (site != null ? site.Name + ", " + country : L.F("unbekannt ({0})", country)));
+            parts.Add(L.T("Leistung") + ": " + (site != null && site.Power.Length > 0 ? site.Power : L.T("nicht angegeben")));
+            double la, lo;
+            if (site != null && site.HasPosition && ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo))
+            {
+                double km, deg;
+                ShortwaveInfo.DistanceBearing(la, lo, site.Lat, site.Lon, out km, out deg);
+                parts.Add(L.F("{0} km, Richtung {1}°", Math.Round(km).ToString("#,##0", CultureInfo.CurrentCulture), Math.Round(deg)));
+            }
+            parts.Add(L.T("Sprache") + ": " + ShortwaveInfo.LanguageNames(b.Languages));
+            if (b.Target.Length > 0) parts.Add(L.T("Ziel") + ": " + ShortwaveInfo.TargetName(b.Target));
+            if (b.StartDate.Length == 4 && b.StopDate.Length == 4)
+                parts.Add(L.F("gültig {0} bis {1}", b.StartDate.Substring(0, 2) + "." + b.StartDate.Substring(2) + ".", b.StopDate.Substring(0, 2) + "." + b.StopDate.Substring(2) + "."));
+            else if (b.StopDate.Length == 4) parts.Add(L.F("gültig bis {0}", b.StopDate.Substring(0, 2) + "." + b.StopDate.Substring(2) + "."));
+            return string.Join("   ·   ", parts);
+        }
+
         // ------------------------------------------------------------ Darstellung
 
         private static int[] Columns(int width)
         {
             var x = (int[])ColX.Clone();
             // Sender bekommt den Rest; Tage, Land, Ziel rechts
-            x[8] = Math.Max(x[5] + 200, width - 70);
-            x[7] = x[8] - 60;
-            x[6] = x[7] - 70;
+            x[8] = Math.Max(x[5] + 200, width - 150);
+            x[7] = x[8] - 130;
+            x[6] = x[7] - 80;
             return x;
         }
 
@@ -235,8 +306,8 @@ namespace Ft991aBackup
             using (var bold = new Font("Segoe UI Semibold", 10f))
                 cell(5, b.Station + (b.Languages != SelectedLanguage ? "  (" + b.Languages.Replace(",", ", ") + ")" : ""), onAir ? t.Accent : t.Text, bold);
             cell(6, DaysText(b.Days), t.Muted, null);
-            cell(7, b.Itu, t.Muted, null);
-            cell(8, b.Target, t.Muted, null);
+            cell(7, ShortwaveInfo.CountryName(b.Itu), t.Muted, null);
+            cell(8, ShortwaveInfo.TargetName(b.Target), t.Muted, null);
         }
 
         private static string LocalText(Broadcast b, DateTime utc)
@@ -290,6 +361,8 @@ namespace Ft991aBackup
             foreach (Control inner in card.Controls) inner.BackColor = t.Surface;
             list.BackColor = t.Surface; list.ForeColor = t.Text;
             hint.BackColor = t.Surface; hint.ForeColor = t.Muted;
+            detail.BackColor = locatorBox.BackColor = t.Surface2; detailTitle.ForeColor = t.Text; detailText.ForeColor = t.Muted;
+            locator.BackColor = t.Surface; locator.ForeColor = t.Text;
             search.BackColor = t.Surface2; search.ForeColor = t.Text;
             bandFilter.BackColor = t.Surface2; bandFilter.ForeColor = t.Text;
             langFilter.BackColor = t.Surface2; langFilter.ForeColor = t.Text;
@@ -317,6 +390,9 @@ namespace Ft991aBackup
             ApplyFilter();
             var first = list.Items.Cast<Broadcast>().FirstOrDefault(b => b.OnAir(DateTime.UtcNow)) ?? list.Items.Cast<Broadcast>().FirstOrDefault();
             if (first != null) tunedKey = first.Key;
+            // Detailzeile zeigen: eine Sendung mit bekanntem Standort wählen
+            var withSite = list.Items.Cast<Broadcast>().FirstOrDefault(b => b.OnAir(DateTime.UtcNow) && ShortwaveInfo.SiteOf(b) != null && ShortwaveInfo.SiteOf(b).HasPosition);
+            if (withSite != null) list.SelectedItem = withSite;
         }
 
         protected override void Dispose(bool disposing)
