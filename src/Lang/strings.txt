@@ -589,3 +589,12 @@ Grundeinstellung der Betriebsart¦Default for this mode¦Réglage par défaut du
 Durchlassbereich verschieben, ±1200 Hz in 20-Hz-Schritten¦Shift the passband, ±1200 Hz in 20 Hz steps¦Décaler la bande passante, ±1200 Hz par pas de 20 Hz¦Desplazar la banda de paso, ±1200 Hz en pasos de 20 Hz¦Sposta la banda passante, ±1200 Hz a passi di 20 Hz
 Alle Länder¦All countries¦Tous les pays¦Todos los países¦Tutti i paesi
 Programmseite auf dg1mlk.de öffnen¦Open the program page on dg1mlk.de¦Ouvrir la page du programme sur dg1mlk.de¦Abrir la página del programa en dg1mlk.de¦Apri la pagina del programma su dg1mlk.de
+IF-Shift auf 0¦IF shift to 0¦IF shift à 0¦IF shift a 0¦IF shift a 0
+AM/FM: nur NAR¦AM/FM: NAR only¦AM/FM : NAR seulement¦AM/FM: solo NAR¦AM/FM: solo NAR
+Stumm¦Mute¦Couper le son¦Silenciar¦Disattiva audio
+Ton wieder einschalten¦Unmute¦Rétablir le son¦Reactivar sonido¦Riattiva audio
+Band wählen – letzte Frequenz und Betriebsart dort¦Choose band – last frequency and mode there¦Choisir la bande – dernière fréquence et mode¦Elegir banda – última frecuencia y modo allí¦Scegli banda – ultima frequenza e modo lì
+Betriebsart wählen¦Choose mode¦Choisir le mode¦Elegir modo¦Scegli modo
+Knöpfe für Betriebsart und Band ein-/ausblenden¦Show/hide mode and band buttons¦Afficher/masquer les boutons de mode et de bande¦Mostrar/ocultar botones de modo y banda¦Mostra/nascondi pulsanti modo e banda
+Empfang¦Receive¦Réception¦Recepción¦Ricezione
+FM, CW und Anzeige¦FM, CW and display¦FM, CW et affichage¦FM, CW y pantalla¦FM, CW e display

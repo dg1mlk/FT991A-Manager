@@ -80,7 +80,7 @@ namespace Ft991aBackup
         private sealed class Row
         {
             public LiveFunc Func;
-            public Panel Panel;
+            public Control Panel; // Zeile (Panel) oder Knopf im Raster
             public Label Name, Value;
             public ModernButton Button;
             public MiniSlider Slider;
@@ -125,7 +125,22 @@ namespace Ft991aBackup
         // rechts: Funktionen
         private readonly Panel right = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         private readonly FlowLayoutPanel favBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 70, WrapContents = false };
-        private readonly TableLayoutPanel groups = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 3, AutoSize = true };
+        private readonly TableLayoutPanel groups = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 4, AutoSize = true };
+        /// <summary>Knopf-Raster je Spalte (Schalter und Auswahl), Breite folgt der Spalte.</summary>
+        private readonly List<FlowLayoutPanel> chipFlows = new List<FlowLayoutPanel>();
+        /// <summary>Platz für den Filter-Block (Bandbreite, IF-Shift) in der Spalte „Filter“.</summary>
+        private readonly Panel filterHost = new Panel { Height = 0, Margin = new Padding(0) };
+
+        /// <summary>Spalten des Live-Reiters: Überschrift, dann Funktionen – Regler werden Zeilen, Schalter/Auswahl Knöpfe.</summary>
+        private static readonly string[][] ColumnLayout =
+        {
+            new[] { "Empfang", "AF", "DNRL", "NBL", "AGC", "AMP", "ATT", "DNR", "DNF", "NB" },
+            new[] { "Filter", "NAR", "NOTCH", "CONT", "APF" },
+            new[] { "Senden", "PWR", "MICG", "MONIL", "PROC", "MICEQ", "VOX", "MONI" },
+            new[] { "FM, CW und Anzeige", "SQL", "SPEED", "PITCH", "TONE", "TFREQ", "RPT", "METER", "TUNER", "KEYER", "BKIN", "MOX" },
+        };
+        /// <summary>Stehen im Filter-Block statt als eigene Zeile.</summary>
+        private static readonly string[] InFilterBlock = { "WIDTH", "SHIFT" };
         private readonly ContextMenuStrip choiceMenu = new ContextMenuStrip();
         private readonly ContextMenuStrip rowMenu = new ContextMenuStrip();
         private readonly ToolTip tip = new ToolTip();
@@ -186,20 +201,28 @@ namespace Ft991aBackup
             left.Dock = DockStyle.Fill;
 
             // rechts
-            for (int i = 0; i < 3; i++) groups.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
-            int col = 0;
-            foreach (var g in new[] { LiveFuncs.GSend, LiveFuncs.GRx, LiveFuncs.GFm, LiveFuncs.GCw })
+            for (int i = 0; i < 4; i++) groups.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            var placed = new HashSet<string>(InFilterBlock);
+            foreach (var colDef in ColumnLayout) foreach (var k in colDef.Skip(1)) placed.Add(k);
+            var rest = LiveFuncs.All.Where(x => !placed.Contains(x.Key)).Select(x => x.Key).ToArray(); // neue Funktionen landen in der letzten Spalte
+            for (int col = 0; col < ColumnLayout.Length; col++)
             {
-                var card = new Panel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(10, 6, 10, 8), Margin = new Padding(0, 0, 10, 10) };
+                var def = ColumnLayout[col];
+                var keys = def.Skip(1).Concat(col == ColumnLayout.Length - 1 ? rest : new string[0]).Select(LiveFuncs.ByKey).Where(x => x != null).ToList();
+                var card = new Panel { Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(10, 6, 10, 8), Margin = new Padding(0, 0, 8, 8) };
                 var inner = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
-                var head = new Label { Text = L.T(g), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f), Margin = new Padding(0, 2, 0, 6) };
+                var head = new Label { Text = L.T(def[0]), AutoSize = true, Font = new Font("Segoe UI Semibold", 9f), Margin = new Padding(0, 2, 0, 4) };
                 heads.Add(head);
                 inner.Controls.Add(head);
-                foreach (var f in LiveFuncs.All.Where(x => x.Group == g)) inner.Controls.Add(MakeRow(f));
+                foreach (var f in keys.Where(x => x.Kind == LiveKind.Level)) inner.Controls.Add(MakeRow(f));
+                if (def[0] == "Filter") inner.Controls.Add(filterHost);
+                var chips = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Margin = new Padding(0, 6, 0, 0) };
+                foreach (var f in keys.Where(x => x.Kind != LiveKind.Level)) chips.Controls.Add(MakeChip(f));
+                chipFlows.Add(chips);
+                inner.Controls.Add(chips);
                 card.Controls.Add(inner);
                 cards.Add(card);
-                if (g == LiveFuncs.GCw) groups.Controls.Add(card, 0, 1);
-                else groups.Controls.Add(card, col++, 0);
+                groups.Controls.Add(card, col, 0);
             }
             inner_resize();
             right.Controls.Add(groups);
@@ -218,9 +241,21 @@ namespace Ft991aBackup
 
         private void inner_resize()
         {
-            // Spaltenbreite minus Außenabstand (10) und Innenabstand (2 × 10) der Gruppenkarte
-            int w = Math.Max(200, (right.ClientSize.Width - SystemInformation.VerticalScrollBarWidth) / 3 - 10 - 20 - 4);
-            foreach (var r in rows) r.Panel.Width = w;
+            // Spaltenbreite minus Außenabstand (8) und Innenabstand (2 × 10) der Gruppenkarte
+            int w = Math.Max(150, (right.ClientSize.Width - SystemInformation.VerticalScrollBarWidth) / 4 - 8 - 20 - 4);
+            foreach (var r in rows) if (r.Name != null) r.Panel.Width = w;
+            foreach (var c in chipFlows) { c.MaximumSize = new Size(w, 0); c.MinimumSize = new Size(w, 0); }
+            filterHost.Width = w;
+            foreach (Control c in filterHost.Controls) c.Width = w;
+        }
+
+        /// <summary>Filter-Block (Bandbreite, IF-Shift) in die Spalte „Filter“ setzen.</summary>
+        public void SetFilter(Control filter)
+        {
+            filter.Location = Point.Empty;
+            filterHost.Controls.Add(filter);
+            filterHost.Height = filter.Height + filter.Margin.Bottom;
+            inner_resize();
         }
 
         // ---------------------------------------------------------------- Funktionszeilen
@@ -253,9 +288,22 @@ namespace Ft991aBackup
                 r.Panel.Controls.Add(r.Value);
                 r.Panel.Resize += (s, e) =>
                 {
-                    r.Value.Left = r.Panel.Width - r.Value.Width; r.Value.Top = 0;
-                    r.Slider.Width = Math.Max(60, r.Panel.Width - 90 - r.Value.Width - 4);
-                    r.Slider.Left = 90; r.Slider.Top = 5;
+                    int w = r.Panel.Width;
+                    if (w < 250)
+                    {
+                        // schmale Spalte: Name und Wert oben, Regler darunter über die ganze Breite
+                        if (r.Panel.Height != 46) r.Panel.Height = 46;
+                        r.Name.SetBounds(0, 0, w - 60, 22);
+                        r.Value.SetBounds(w - 58, 0, 58, 22);
+                        r.Slider.SetBounds(0, 22, w, 22);
+                    }
+                    else
+                    {
+                        if (r.Panel.Height != 32) r.Panel.Height = 32;
+                        r.Name.SetBounds(0, 0, 88, 32);
+                        r.Value.SetBounds(w - 52, 0, 52, 32);
+                        r.Slider.SetBounds(90, 5, Math.Max(60, w - 90 - 52 - 4), 22);
+                    }
                 };
             }
             else
@@ -281,6 +329,59 @@ namespace Ft991aBackup
             }
             rows.Add(r);
             return r.Panel;
+        }
+
+        /// <summary>
+        /// Schalter oder Auswahl als kleiner Knopf im Raster: Ein/Aus zeigt nur den Namen (blau = an),
+        /// Auswahl zeigt Name und Wert („AGC AUTO“) und öffnet beim Klick die Liste. MOX bleibt gesperrt.
+        /// </summary>
+        private Control MakeChip(LiveFunc f)
+        {
+            var r = new Row { Func = f };
+            r.Button = new ModernButton(ChipText(f, null)) { Height = 28, Margin = new Padding(0, 0, 6, 6), AutoSize = false };
+            r.Button.Width = ChipWidth(r.Button);
+            r.Panel = r.Button;
+            tip.SetToolTip(r.Button, f.Hint + (f.ReadCmd != null ? L.T("   (CAT ") + f.ReadCmd + ")" : ""));
+            if (f.Kind == LiveKind.Fixed)
+            {
+                r.Button.Text = f.Label + "  🔒";
+                r.Button.Width = ChipWidth(r.Button);
+                r.Button.Enabled = false;
+            }
+            else
+            {
+                r.Button.Click += (s, e) => ChoiceClicked(f, r.Button);
+                r.Button.MouseUp += (s, e) =>
+                {
+                    if (e.Button != MouseButtons.Right) return;
+                    rowMenu.Items.Clear();
+                    bool isFav = Favorites.Contains(f.Key);
+                    rowMenu.Items.Add(isFav ? L.T("☆  Aus den Favoriten entfernen") : L.T("★  Als Favorit oben anzeigen"), null, (s2, e2) => ToggleFavorite(f.Key));
+                    foreach (ToolStripItem i in rowMenu.Items) i.ForeColor = Theme.Current.Text;
+                    rowMenu.BackColor = Theme.Current.Surface;
+                    rowMenu.Show(r.Button, e.Location);
+                };
+            }
+            rows.Add(r);
+            return r.Button;
+        }
+
+        /// <summary>Ein/Aus-Schalter (zwei Möglichkeiten OFF/ON) zeigen nur den Namen.</summary>
+        private static bool IsSwitch(LiveFunc f)
+        {
+            return f.Kind == LiveKind.Choice && f.Options.Length == 2 && f.Options.Any(o => o[1] == "OFF");
+        }
+
+        private static string ChipText(LiveFunc f, string value)
+        {
+            if (f.Kind == LiveKind.Fixed || IsSwitch(f)) return f.Label;
+            string shown = value == null ? "…" : f.Display(value);
+            return f.Key == "TFREQ" ? shown : f.Label + "  " + shown; // Tonfrequenz: „67,0 Hz“ sagt genug
+        }
+
+        private static int ChipWidth(ModernButton b)
+        {
+            return Math.Max(44, TextRenderer.MeasureText(b.Text, b.Font).Width + 18);
         }
 
         private void ChoiceClicked(LiveFunc f, Control anchor)
@@ -331,7 +432,17 @@ namespace Ft991aBackup
             var t = Theme.Current;
             foreach (var r in rows.Where(x => x.Func.Key == key))
             {
-                if (r.Button != null)
+                if (r.Button != null && r.Name == null)
+                {
+                    // Knopf im Raster
+                    if (r.Func.Kind == LiveKind.Fixed) continue;
+                    r.Button.Text = ChipText(r.Func, value);
+                    r.Button.Width = ChipWidth(r.Button);
+                    r.Button.Kind = r.Func.IsOn(value) ? ButtonKind.Primary : ButtonKind.Normal;
+                    r.Button.Enabled = value != "?";
+                    r.Button.Invalidate();
+                }
+                else if (r.Button != null)
                 {
                     r.Button.Text = r.Func.Display(value);
                     r.Button.Kind = r.Func.IsOn(value) ? ButtonKind.Primary : ButtonKind.Normal;
@@ -495,9 +606,12 @@ namespace Ft991aBackup
             txtSearch.BackColor = t.Surface2; txtSearch.ForeColor = t.Text;
             lblState.ForeColor = liveOn ? t.Success : t.Muted;
             foreach (var c in cards) { c.BackColor = t.Surface; foreach (Control ch in c.Controls) ch.BackColor = t.Surface; }
+            foreach (var c in chipFlows) c.BackColor = t.Surface;
+            filterHost.BackColor = t.Surface;
             foreach (var h in heads) { h.ForeColor = t.Muted; h.BackColor = t.Surface; }
             foreach (var r in rows)
             {
+                if (r.Name == null) { r.Button.Invalidate(); continue; } // Knopf im Raster zeichnet sich selbst
                 r.Panel.BackColor = t.Surface;
                 r.Name.ForeColor = t.Text;
                 if (r.Value != null) r.Value.ForeColor = r.Func.Kind == LiveKind.Fixed ? t.Muted : t.Accent;

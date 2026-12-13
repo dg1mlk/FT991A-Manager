@@ -92,24 +92,22 @@ namespace Ft991aBackup
         }
     }
 
-    /// <summary>Block „Filter“ im Live-Reiter: Bandbreite in den Stufen des Geräts, Schmalfilter, IF-Shift.</summary>
+    /// <summary>
+    /// Filter in der Spalte „Filter“ des Live-Reiters (schmal, untereinander): Bandbreite in den Stufen des Geräts
+    /// (− / Wert / +, darunter der gültige Bereich und „Standard“) und IF-Shift. NAR, NOTCH, CONT, APF stehen als Knöpfe darunter.
+    /// </summary>
     public sealed class FilterPanel : Panel
     {
-        private readonly Panel inner = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 6, 10, 8) };
-        private readonly Label head = new Label { Text = L.T("Filter"), Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI Semibold", 10.5f) };
-        private readonly FlowLayoutPanel rowWidth = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 38, WrapContents = false };
-        private readonly FlowLayoutPanel rowShift = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, WrapContents = false };
-        private readonly Label lblWidth = new Label { Text = L.T("Bandbreite"), AutoSize = false, Width = 86, Margin = new Padding(0, 9, 4, 0), Tag = "muted" };
-        private readonly ModernButton nar = new ModernButton("NAR") { Width = 64, Height = 28, Margin = new Padding(0, 3, 10, 0) };
-        private readonly ModernButton narrower = new ModernButton("−") { Width = 36, Height = 28, Margin = new Padding(0, 3, 4, 0) };
-        private readonly Label width = new Label { AutoSize = false, Width = 86, TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 3, 4, 0), Height = 28, Font = new Font("Bahnschrift SemiBold", 12f) };
-        private readonly ModernButton wider = new ModernButton("+") { Width = 36, Height = 28, Margin = new Padding(0, 3, 10, 0) };
-        private readonly ModernButton standard = new ModernButton(L.T("Standard")) { Height = 28, Margin = new Padding(0, 3, 10, 0) };
-        private readonly Label range = new Label { AutoSize = true, Margin = new Padding(0, 9, 0, 0), Tag = "muted" };
-        private readonly Label lblShift = new Label { Text = "IF-Shift", AutoSize = false, Width = 86, Margin = new Padding(0, 7, 4, 0), Tag = "muted" };
-        private readonly MiniSlider shift = new MiniSlider { Min = -1200, Max = 1200, Step = 20, Width = 214, Margin = new Padding(0, 5, 8, 0) };
-        private readonly Label shiftText = new Label { AutoSize = false, Width = 70, Margin = new Padding(0, 7, 4, 0) };
-        private readonly ModernButton shiftZero = new ModernButton("0") { Width = 36, Height = 26, Margin = new Padding(0, 1, 0, 0) };
+        private readonly Label lblWidth = new Label { Text = L.T("Bandbreite"), AutoSize = false, Height = 18, Tag = "muted" };
+        private readonly ModernButton narrower = new ModernButton("−") { Width = 34, Height = 28 };
+        private readonly Label width = new Label { AutoSize = false, Height = 28, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Bahnschrift SemiBold", 12f) };
+        private readonly ModernButton wider = new ModernButton("+") { Width = 34, Height = 28 };
+        private readonly Label range = new Label { AutoSize = false, Height = 18, Tag = "muted", AutoEllipsis = true, Font = new Font("Segoe UI", 8.5f) };
+        private readonly Label standard = new Label { Text = L.T("Standard"), AutoSize = true, Cursor = Cursors.Hand, Font = new Font("Segoe UI", 8.5f) };
+        private readonly Label lblShift = new Label { Text = "IF-Shift", AutoSize = false, Height = 18, Tag = "muted" };
+        private readonly Label shiftText = new Label { AutoSize = false, Height = 18, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI Semibold", 9f) };
+        private readonly MiniSlider shift = new MiniSlider { Min = -1200, Max = 1200, Step = 20 };
+        private readonly Label shiftZero = new Label { Text = "0", AutoSize = false, Width = 22, Height = 22, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand, Font = new Font("Segoe UI Semibold", 9f) };
         private readonly ToolTip tip = new ToolTip();
 
         private string widthValue, narValue, shiftValue;
@@ -117,38 +115,48 @@ namespace Ft991aBackup
 
         public FilterPanel()
         {
-            Dock = DockStyle.Top;
-            Padding = new Padding(1);
-            Height = 26 + 38 + 34 + 16;
-            rowWidth.Controls.AddRange(new Control[] { lblWidth, nar, narrower, width, wider, standard, range });
-            rowShift.Controls.AddRange(new Control[] { lblShift, shift, shiftText, shiftZero });
-            inner.Controls.Add(rowShift);
-            inner.Controls.Add(rowWidth);
-            inner.Controls.Add(head);
-            Controls.Add(inner);
+            Height = 112;
+            Margin = new Padding(0, 0, 0, 6);
+            Controls.AddRange(new Control[] { lblWidth, narrower, width, wider, range, standard, lblShift, shiftText, shift, shiftZero });
 
-            tip.SetToolTip(nar, L.T("Schmalfilter ein/aus – wechselt zwischen schmalen und breiten Stufen"));
             tip.SetToolTip(narrower, L.T("Schmaler (nächste Stufe des Geräts)"));
             tip.SetToolTip(wider, L.T("Breiter (nächste Stufe des Geräts)"));
             tip.SetToolTip(standard, L.T("Grundeinstellung der Betriebsart"));
             tip.SetToolTip(shift, L.T("Durchlassbereich verschieben, ±1200 Hz in 20-Hz-Schritten"));
+            tip.SetToolTip(shiftZero, L.T("IF-Shift auf 0"));
 
-            nar.Click += (s, e) => Send("NAR", narValue == "1" ? "0" : "1");
             narrower.Click += (s, e) => StepWidth(-1);
             wider.Click += (s, e) => StepWidth(+1);
-            standard.Click += (s, e) => Send("WIDTH", "00");
+            standard.Click += (s, e) => { if (standard.Enabled) Send("WIDTH", "00"); };
             shift.Changing += v =>
             {
                 shiftText.Text = ShiftText(v);
                 var c = LiveFuncStrip.Controller(); if (c != null && c.Running) c.SetLive(LiveFuncs.ByKey("SHIFT"), v.ToString(CultureInfo.InvariantCulture));
             };
             shift.Committed += v => Send("SHIFT", v.ToString(CultureInfo.InvariantCulture));
-            shiftZero.Click += (s, e) => Send("SHIFT", "0");
+            shiftZero.Click += (s, e) => { if (shiftZero.Enabled) Send("SHIFT", "0"); };
 
             LiveFuncStrip.Published += (k, v) => { if (!IsDisposed) Show(k, v); };
             LiveFuncStrip.ConnectedChanged += on => { if (!IsDisposed) { connected = on; if (!on) { widthValue = narValue = shiftValue = null; } Refresh2(); } };
             connected = LiveFuncStrip.Controller() != null && LiveFuncStrip.Controller().Running;
+            Resize += (s, e) => LayoutParts();
+            LayoutParts();
             Refresh2();
+        }
+
+        private void LayoutParts()
+        {
+            int w = Math.Max(150, Width);
+            lblWidth.SetBounds(0, 0, w, 18);
+            narrower.SetBounds(0, 20, 34, 28);
+            wider.SetBounds(w - 34, 20, 34, 28);
+            width.SetBounds(38, 20, w - 76, 28);
+            standard.Location = new Point(w - standard.Width, 50);
+            range.SetBounds(0, 50, Math.Max(40, w - standard.Width - 6), 18);
+            lblShift.SetBounds(0, 72, w - 80, 18);
+            shiftText.SetBounds(w - 80, 72, 80, 18);
+            shiftZero.SetBounds(w - 22, 90, 22, 22);
+            shift.SetBounds(0, 90, w - 28, 22);
         }
 
         private static string ShiftText(int v) { return (v > 0 ? "+" : "") + v + " Hz"; }
@@ -168,13 +176,11 @@ namespace Ft991aBackup
             var steps = FilterWidth.Steps(FilterWidth.Mode, narrow);
             int cur; int.TryParse(widthValue, out cur);
             int hz = FilterWidth.Hz(FilterWidth.Mode, narrow, cur);
-            // aktuelle Stufe in der Liste; bei 00 (Grundeinstellung) die Stufe mit derselben Breite
             int pos = Array.IndexOf(steps, cur);
             if (pos < 0) pos = Array.FindIndex(steps, i => FilterWidth.Hz(FilterWidth.Mode, narrow, i) >= hz);
             if (pos < 0) pos = steps.Length - 1;
             int next = pos + dir;
             if (next >= 0 && next < steps.Length) { Send("WIDTH", steps[next].ToString("00", CultureInfo.InvariantCulture)); return; }
-            // am Ende: ins andere Filter wechseln (schmal → breit bzw. breit → schmal)
             if (dir > 0 && narrow) Send("NAR", "0");
             else if (dir < 0 && !narrow) Send("NAR", "1");
         }
@@ -201,19 +207,21 @@ namespace Ft991aBackup
         private void Refresh2()
         {
             var t = Theme.Current;
-            bool known = FilterWidth.Group(FilterWidth.Mode) != null && FilterWidth.Narrow != null;
             bool adjustable = FilterWidth.Group(FilterWidth.Mode) != null;
-            nar.Enabled = connected && narValue != null;
-            nar.Kind = narValue == "1" ? ButtonKind.Primary : ButtonKind.Normal; nar.Invalidate();
-            narrower.Enabled = wider.Enabled = standard.Enabled = connected && known;
+            bool known = adjustable && FilterWidth.Narrow != null;
+            narrower.Enabled = wider.Enabled = connected && known;
+            standard.Enabled = connected && known;
+            standard.ForeColor = standard.Enabled ? t.Accent : t.Muted;
             int idx;
             if (!connected) width.Text = "–";
             else if (!adjustable) width.Text = FilterWidth.Mode == '0' ? "–" : (narValue == "1" ? L.T("schmal") : L.T("breit"));
             else width.Text = widthValue != null && int.TryParse(widthValue, out idx) ? FilterWidth.Text(idx) : "…";
             if (!connected) range.Text = "";
-            else if (!adjustable) range.Text = FilterWidth.Mode == '0' ? "" : L.T("AM/FM: nur schmal (NAR) oder breit");
-            else range.Text = FilterWidth.Narrow == null ? "" : (FilterWidth.Narrow.Value ? L.T("schmal") : L.T("breit")) + ": " + FilterWidth.RangeText(FilterWidth.Mode, FilterWidth.Narrow.Value);
+            else if (!adjustable) range.Text = FilterWidth.Mode == '0' ? "" : L.T("AM/FM: nur NAR");
+            else range.Text = FilterWidth.Narrow == null ? "" : (FilterWidth.Narrow.Value ? L.T("schmal") : L.T("breit")) + " " + FilterWidth.RangeText(FilterWidth.Mode, FilterWidth.Narrow.Value);
+            tip.SetToolTip(range, range.Text);
             shift.Enabled = shiftZero.Enabled = connected && shiftValue != null;
+            shiftZero.ForeColor = shiftZero.Enabled ? t.Accent : t.Muted;
             int sv;
             if (shiftValue != null && int.TryParse(shiftValue, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out sv))
             {
@@ -222,18 +230,17 @@ namespace Ft991aBackup
             }
             else shiftText.Text = "–";
             width.ForeColor = connected ? t.Text : t.Muted;
+            shiftText.ForeColor = t.Accent;
         }
 
         public void ApplyTheme()
         {
             var t = Theme.Current;
-            BackColor = t.Border;
-            inner.BackColor = rowWidth.BackColor = rowShift.BackColor = t.Surface;
-            head.ForeColor = t.Text; head.BackColor = t.Surface;
-            foreach (Control c in rowWidth.Controls.Cast<Control>().Concat(rowShift.Controls.Cast<Control>()))
+            BackColor = t.Surface;
+            foreach (Control c in Controls)
             {
+                c.BackColor = t.Surface;
                 if ("muted".Equals(c.Tag)) c.ForeColor = t.Muted;
-                else if (c is Label) c.ForeColor = t.Text;
                 c.Invalidate();
             }
             width.BackColor = t.Surface2;

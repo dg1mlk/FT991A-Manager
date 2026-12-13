@@ -107,8 +107,9 @@ namespace Ft991aBackup
         {
             Level(GSend, "PWR", "RF PWR", "Sendeleistung", "PC", 5, 100, 3, v => v + " W", 50),
             Level(GSend, "MICG", "MIC GAIN", "Mikrofonverstärkung", "MG", 0, 100, 3, null, 30),
-            Choice(GSend, "PROC", "PROC", "Sprachprozessor", "PR0", new[] { new[] { "1", "OFF" }, new[] { "2", "ON" } }, "1"),
-            Choice(GSend, "MICEQ", "MIC-EQ", "Mikrofon-Equalizer", "PR1", new[] { new[] { "1", "OFF" }, new[] { "2", "ON" } }, "1"),
+            // Handbuch: 1 = OFF, 2 = ON – das Gerät antwortet und erwartet aber 0 = OFF, 1 = ON (bekannter Fehler im CAT-Handbuch)
+            Toggle(GSend, "PROC", "PROC", "Sprachprozessor", "PR0"),
+            Toggle(GSend, "MICEQ", "MIC-EQ", "Mikrofon-Equalizer", "PR1"),
             Toggle(GSend, "VOX", "VOX", "Sprachsteuerung", "VX"),
             Toggle(GSend, "MONI", "MONI", "Mithören", "ML0", "000", "001"),
             Level(GSend, "MONIL", "MONI-Pegel", "Mithörlautstärke", "ML1", 0, 100, 3, null, 50),

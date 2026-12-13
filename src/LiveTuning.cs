@@ -52,7 +52,14 @@ namespace Ft991aBackup
         private readonly ModernButton apply = new ModernButton(L.T("Einstellen"), ButtonKind.Primary) { Margin = new Padding(0, 3, 18, 0) };
         private readonly ModernButton down = new ModernButton("−") { Width = 40, Margin = new Padding(0, 3, 4, 0) };
         private readonly ModernCombo step = new ModernCombo { Width = 96, Margin = new Padding(0, 6, 4, 0) };
-        private readonly ModernButton up = new ModernButton("+") { Width = 40, Margin = new Padding(0, 3, 0, 0) };
+        private readonly ModernButton up = new ModernButton("+") { Width = 40, Margin = new Padding(0, 3, 14, 0) };
+        /// <summary>Kompakt: Band und Betriebsart als Auswahl; die Knopfreihen klappen mit „more“ auf.</summary>
+        private readonly ModernCombo bandPick = new ModernCombo { Width = 86, Margin = new Padding(0, 6, 6, 0), MaxDropDownItems = 16 };
+        private readonly ModernCombo modePick = new ModernCombo { Width = 100, Margin = new Padding(0, 6, 6, 0), MaxDropDownItems = 16 };
+        private readonly ModernButton more = new ModernButton("▾") { Width = 34, Margin = new Padding(0, 3, 0, 0) };
+        private bool picking;
+        /// <summary>Knopfreihen für Betriebsart und Band zeigen (gilt bis zum Programmende).</summary>
+        public static bool Expanded;
         private readonly List<ModernButton> modeButtons = new List<ModernButton>();
         private readonly List<ModernButton> bandButtons = new List<ModernButton>();
         private readonly Dictionary<string, Tuple<long, string>> stack = new Dictionary<string, Tuple<long, string>>();
@@ -72,7 +79,15 @@ namespace Ft991aBackup
 
             foreach (var s in Steps) step.Items.Add(StepText(s));
             step.SelectedIndex = Array.IndexOf(Steps, 1000L);
-            rowFreq.Controls.AddRange(new Control[] { freq, unit, apply, down, step, up });
+            foreach (var band in HamBand.All) bandPick.Items.Add(band.Name);
+            foreach (var m in Modes) modePick.Items.Add(m);
+            rowFreq.Controls.AddRange(new Control[] { freq, unit, apply, down, step, up, bandPick, modePick, more });
+            tip.SetToolTip(bandPick, L.T("Band wählen – letzte Frequenz und Betriebsart dort"));
+            tip.SetToolTip(modePick, L.T("Betriebsart wählen"));
+            tip.SetToolTip(more, L.T("Knöpfe für Betriebsart und Band ein-/ausblenden"));
+            bandPick.SelectedIndexChanged += (s, e) => { if (!picking && bandPick.SelectedIndex >= 0) GoBand(HamBand.All[bandPick.SelectedIndex]); };
+            modePick.SelectedIndexChanged += (s, e) => { if (!picking && modePick.SelectedIndex >= 0 && rig.SetMode(Modes[modePick.SelectedIndex])) { currentMode = Modes[modePick.SelectedIndex]; Mark(); } };
+            more.Click += (s, e) => { Expanded = !Expanded; ShowRows(); };
             tip.SetToolTip(freq, L.T("z. B. 7074 (kHz), 7,074 oder 145.500 (MHz) – Enter stellt ein, Pfeiltasten stimmen ab"));
             tip.SetToolTip(step, L.T("Schrittweite für − / + und die Pfeiltasten"));
 
@@ -97,6 +112,8 @@ namespace Ft991aBackup
             inner.Controls.Add(rowFreq);
             inner.Controls.Add(head);
             Controls.Add(inner);
+            head.Visible = false; // Platz sparen: die Zeile erklärt sich selbst
+            ShowRows();
 
             apply.Click += (s, e) => Commit();
             down.Click += (s, e) => rig.StepFrequency(-StepHz);
@@ -123,9 +140,17 @@ namespace Ft991aBackup
             return hz < 1000 ? hz + " Hz" : (hz / 1000.0).ToString("0.###", CultureInfo.CurrentCulture) + " kHz";
         }
 
+        private void ShowRows()
+        {
+            rowMode.Visible = rowBand.Visible = Expanded;
+            more.Text = Expanded ? "▴" : "▾";
+            more.Invalidate();
+            FitHeight();
+        }
+
         private void FitHeight()
         {
-            Height = 2 + inner.Padding.Vertical + head.Height + rowFreq.Height + rowMode.Height + rowBand.Height + 4;
+            Height = 2 + inner.Padding.Vertical + (head.Visible ? head.Height : 0) + rowFreq.Height + (Expanded ? rowMode.Height + rowBand.Height : 0) + 4;
         }
 
         private void Commit()
@@ -174,10 +199,16 @@ namespace Ft991aBackup
         {
             foreach (Control c in rowFreq.Controls) if (c != freq && c != unit && c != step) c.Enabled = on;
             foreach (var b in modeButtons.Concat(bandButtons)) b.Enabled = on;
+            bandPick.Enabled = modePick.Enabled = on;
         }
 
         private void Mark()
         {
+            picking = true;
+            int bi = Array.FindIndex(HamBand.All, b => b.Name == currentBand), mi = Array.IndexOf(Modes, currentMode);
+            if (bandPick.SelectedIndex != bi) bandPick.SelectedIndex = bi;
+            if (modePick.SelectedIndex != mi) modePick.SelectedIndex = mi;
+            picking = false;
             foreach (var b in modeButtons)
             {
                 var k = (string)b.Tag == currentMode ? ButtonKind.Primary : ButtonKind.Normal;
@@ -237,6 +268,8 @@ namespace Ft991aBackup
             unit.ForeColor = t.Muted; unit.BackColor = t.Surface;
             freq.BackColor = t.Surface2; freq.ForeColor = t.Text;
             step.BackColor = t.Surface2; step.ForeColor = t.Text;
+            bandPick.BackColor = modePick.BackColor = t.Surface2; bandPick.ForeColor = modePick.ForeColor = t.Text;
+            more.Invalidate();
             foreach (var b in modeButtons.Concat(bandButtons)) b.Invalidate();
         }
 

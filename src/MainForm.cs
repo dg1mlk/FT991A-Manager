@@ -143,7 +143,7 @@ namespace Ft991aBackup
             LiveFuncStrip.Controller = () => live;
             tuning = new TuningPanel(rig);
             filter = new FilterPanel();
-            livePage.AddTuning(filter); // unter „Frequenz und Betriebsart“ (zuletzt hinzugefügt = oben)
+            livePage.SetFilter(filter); // in der Spalte „Filter“
             livePage.AddTuning(tuning);
             rig.FrequencyPreview += hz => { display.PreviewHz = hz; display.Invalidate(); };
             display.FrequencyEntered += hz => rig.Tune(hz, null, L.T("Eingabe"));

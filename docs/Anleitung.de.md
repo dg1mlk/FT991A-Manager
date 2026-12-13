@@ -67,11 +67,12 @@ Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
 **Frequenz und Betriebsart (oben rechts):**
 - Frequenz eingeben (wie in der Kopfanzeige) und **Enter** oder **„Einstellen“**.
 - **− / +** stimmt um die gewählte Schrittweite ab (10 Hz bis 100 kHz); im Eingabefeld gehen auch die **Pfeiltasten ↑ ↓**.
-- **Betriebsarten-Knöpfe** schalten die Betriebsart um; die Frequenz bleibt dabei exakt.
-- **Band-Knöpfe** (160 m bis 70 cm) springen ins Band – auf die dort zuletzt benutzte Frequenz und Betriebsart, beim ersten Mal auf einen üblichen Startwert (z. B. 40 m: 7,100 MHz LSB).
+- Rechts daneben wählen zwei Auswahlfelder **Band** und **Betriebsart**. Die Frequenz bleibt beim Umschalten der Betriebsart exakt.
+- **▾** blendet zusätzlich die Knopfreihen für alle Betriebsarten und Bänder ein, **▴** wieder aus.
+- Ein Band (160 m bis 70 cm) springt – auf die dort zuletzt benutzte Frequenz und Betriebsart, beim ersten Mal auf einen üblichen Startwert (z. B. 40 m: 7,100 MHz LSB).
 - Aktuelle Betriebsart und aktuelles Band sind blau hervorgehoben.
 
-**Filter (unter „Frequenz und Betriebsart“):**
+**Filter (zweite Spalte der Funktionen):**
 - **Bandbreite:** **−** und **+** stellen die nächste Stufe des Geräts ein, **„Standard“** die Grundeinstellung der Betriebsart. Beliebige Werte nimmt das FT-991A nicht an, nur seine festen Stufen. Neben den Knöpfen steht der Bereich, der gerade gilt.
 - **SSB:** schmal (NAR an) 200 – 1800 Hz, breit 1800 – 3200 Hz.
 - **CW, RTTY und DATA:** schmal 50 – 500 Hz, breit 500 – 3000 Hz.
@@ -86,14 +87,15 @@ Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
 - Über dem Kanal-Verzeichnis lässt sich nach Band filtern.
 - Die Liste stammt aus der geöffneten Sicherung oder aus „Aus Gerät lesen“ (Reiter Speicherkanäle).
 
-**Funktionen (rechts):**
-- **Senden:** RF PWR, MIC GAIN, PROC, MIC-EQ, VOX, MONI.
-- **Empfang und Filter:** AF GAIN, AGC, DNR (mit Stufe), DNF, NB, NOTCH, CONT, APF, NAR, WIDTH, IF SHIFT, IPO/AMP, ATT.
-- **FM/Relais:** SQL, Ton-Modus, Tonfrequenz, Ablage, METER, Tuner.
-- **CW:** KEYER, BK-IN, SPEED, PITCH.
+**Funktionen (rechts, vier Spalten):**
+- **Empfang:** AF GAIN, DNR- und NB-Stufe; AGC, IPO/AMP, ATT, DNR, DNF, NB.
+- **Filter:** Bandbreite, IF-Shift (siehe oben); NAR, NOTCH, CONT, APF.
+- **Senden:** RF PWR, MIC GAIN, MONI-Pegel; PROC, MIC-EQ, VOX, MONI.
+- **FM, CW und Anzeige:** SQL, SPEED, PITCH; Ton-Modus, Tonfrequenz, Ablage, METER, Tuner, KEYER, BK-IN.
 
 Bedienung:
-- Schalter per Klick, Pegel per Schieberegler oder Mausrad. Der Wert ändert sich am Gerät schon beim Ziehen.
+- Regler stehen oben in jeder Spalte, darunter die Schalter als Knöpfe. Ein blauer Knopf ist eingeschaltet. Knöpfe mit Wert (z. B. „AGC AUTO“) öffnen beim Klick eine Auswahl.
+- Pegel per Schieberegler oder Mausrad. Der Wert ändert sich am Gerät schon beim Ziehen.
 - Das Feld **„Funktion suchen“** filtert die Liste.
 - **Rechtsklick** auf eine Funktion legt sie als große **Favoriten-Kachel** oben ab; ein weiterer Rechtsklick nimmt sie wieder heraus.
 
