@@ -24,9 +24,25 @@ internal static class DigitalSelfTest
         log.WriteLine($"Digital Auto RTTY: {auto}; SSTV: {sstv}; WSPR: {wspr}");
         bool sharedInput = TestSharedAudioInput(log);
         bool modeSelection = TestModeSelection(log);
+        bool weakCw = TestWeakCw(log);
         bool defaultRate = TestSignalPath(DigitalAudioInput.DefaultSampleRate, log);
         bool alternateRate = TestSignalPath(DigitalAudioInput.AlternateSampleRate, log);
-        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && defaultRate && alternateRate;
+        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && defaultRate && alternateRate;
+    }
+
+    private static bool TestWeakCw(TextWriter log)
+    {
+        const int rate = 12000;
+        var settings = new DecoderSelection("CW").Settings(rate) with { CwTone = 703, CwWpm = 18, CwAutoTune = false };
+        var engine = new DecoderEngine(settings);
+        var text = new StringBuilder();
+        engine.TextDecoded += value => text.Append(value);
+        var signal = CreateCw(rate, amplitude: .075, frequency: 703, wpm: 16, noise: .24, disturbed: true);
+        for (int i = 0; i < signal.Length; i += 1024) engine.Process(signal[i..Math.Min(signal.Length, i + 1024)]);
+        string received = text.ToString().Trim();
+        bool ok = received == "CQ CQ TEST SOS AUTO";
+        log.WriteLine($"Digital CW 703 Hz, 16 WPM im Rauschen mit Impulsen und Aussetzern: {(ok ? "OK" : "FEHLER")} ({received})");
+        return ok;
     }
 
     private static bool TestModeSelection(TextWriter log)
@@ -188,23 +204,28 @@ internal static class DigitalSelfTest
         return silent && noiseRejected && rtty && cw && spectrum;
     }
 
-    private static short[] CreateCw(int rate, double amplitude = .045)
+    private static short[] CreateCw(int rate, double amplitude = .045, double frequency = 737,
+        int wpm = 20, double noise = .008, bool disturbed = false)
     {
-        // CQ CQ TEST SOS AUTO at 737 Hz and 20 WPM, with low-level broadband noise.
+        // CQ CQ TEST SOS AUTO with repeatable broadband noise.
         string[] words = ["-.-. --.-", "-.-. --.-", "- . ... -", "... --- ...", ".- ..- - ---"];
         var random = new Random(20737);
         var samples = new List<short>();
-        double step = 2 * Math.PI * 737 / rate;
-        int unit = rate * 60 / 1000;
+        double step = 2 * Math.PI * frequency / rate;
+        int unit = rate * 1200 / (1000 * wpm);
+        int segment = 0;
 
         void Segment(int units, bool tone)
         {
             int length = unit * units;
             int ramp = rate / 250;
+            bool disrupt = disturbed && ++segment % 3 == 0;
             for (int i = 0; i < length; i++)
             {
                 double level = tone ? amplitude * Math.Min(1, Math.Min(i, length - 1 - i) / (double)ramp) : 0;
-                double value = Math.Sin(samples.Count * step) * level + (random.NextDouble() * 2 - 1) * .008;
+                if (disrupt && (tone || units >= 3) && Math.Abs(i - length / 2) < rate * .005)
+                    level = tone ? 0 : amplitude * 2;
+                double value = Math.Sin(samples.Count * step) * level + (random.NextDouble() * 2 - 1) * noise;
                 samples.Add((short)(value * short.MaxValue));
             }
         }

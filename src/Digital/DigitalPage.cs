@@ -25,11 +25,12 @@ internal sealed class DigitalPage : Panel
     private readonly ModernButton listen = new(L.T("Empfang starten"), ButtonKind.Primary);
     private readonly ModernButton reset = new(L.T("Erkennung neu starten"));
     private readonly ModernButton saveImage = new(L.T("Bild speichern …"));
-    private readonly Label status = new() { Dock = DockStyle.Top, Height = 27, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
-    private readonly Label mode = new() { Dock = DockStyle.Top, Height = 28, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
-    private readonly TextBox text = new() { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+    private readonly Label status = new() { Dock = DockStyle.Top, Height = 22, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+    private readonly Label mode = new() { Dock = DockStyle.Top, Height = 22, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+    private readonly TextBox text = new() { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None };
     private readonly PictureBox image = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom };
-    private readonly TabControl results = new() { Dock = DockStyle.Fill };
+    private readonly ModernButton resultText = new(L.T("Text"), ButtonKind.Tab) { Height = 28, Margin = Padding.Empty };
+    private readonly ModernButton resultImage = new(L.T("Bild"), ButtonKind.Tab) { Height = 28, Margin = Padding.Empty };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 65 };
     private readonly RxTextFormatter textFormatter = new();
     private readonly StringBuilder pendingText = new();
@@ -60,22 +61,42 @@ internal sealed class DigitalPage : Panel
         LiveFuncStrip.ConnectedChanged += OnReceiverConnection;
         Dock = DockStyle.Fill;
         Visible = false;
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 45, WrapContents = false };
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, WrapContents = false };
         devices.Margin = new Padding(3, 5, 6, 3);
         actions.Controls.AddRange([devices, refresh, listen, reset, saveImage]);
-        var textPage = new TabPage(L.T("Text"));
-        textPage.Controls.Add(text);
-        var imagePage = new TabPage(L.T("Bild"));
-        imagePage.Controls.Add(image);
-        results.TabPages.AddRange([textPage, imagePage]);
-        Controls.AddRange([results, spectrum, status, mode, receiver, actions, modeBar]);
-        UpdateModeLabel();
+        var resultTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 28, WrapContents = false };
+        resultTabs.Controls.AddRange([resultText, resultImage]);
+        resultText.Click += (_, _) => ShowResult(false);
+        resultImage.Click += (_, _) => ShowResult(true);
+        var resultPanel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        resultPanel.Controls.AddRange([image, text, resultTabs, status, mode, receiver]);
+        ShowResult(false);
 
-        SizeChanged += (_, _) =>
-        {
-            modeBar.Height = Math.Clamp(ClientSize.Height - 270, 140, 276);
-            spectrum.Height = Math.Clamp((ClientSize.Height - modeBar.Height - 180) / 2, 48, 162);
-        };
+        var reception = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+        reception.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+        reception.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+        spectrum.Dock = DockStyle.Fill;
+        spectrum.Margin = new Padding(10, 0, 0, 0);
+        reception.Controls.Add(resultPanel, 0, 0);
+        reception.Controls.Add(spectrum, 1, 0);
+
+        var layout = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 1, RowCount = 3, Margin = Padding.Empty };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        // 112 px for the controls, 24 for the header, 104 for four full rows, and 10 for padding.
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 250));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        modeBar.Dock = DockStyle.Fill;
+        modeBar.Margin = Padding.Empty;
+        layout.Controls.Add(modeBar, 0, 0);
+        layout.Controls.Add(actions, 0, 1);
+        layout.Controls.Add(reception, 0, 2);
+        var viewport = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        viewport.Controls.Add(layout);
+        viewport.SizeChanged += (_, _) => layout.Height = Math.Max(455, viewport.ClientSize.Height);
+        layout.Height = Math.Max(455, viewport.ClientSize.Height);
+        Controls.Add(viewport);
+        UpdateModeLabel();
         refresh.Click += (_, _) => RefreshDevices();
         devices.HandleCreated += (_, _) => Theme.ApplyScrollbars(devices, Theme.Current.IsDark);
         devices.SelectedIndexChanged += (_, _) => UpdateButtons();
@@ -127,8 +148,8 @@ internal sealed class DigitalPage : Panel
         spectrum.Reset();
         ReplaceImage(null);
         imageRows = 0;
-        results.TabPages[1].Text = L.T("Bild");
-        results.SelectedIndex = 0;
+        resultImage.Text = L.T("Bild");
+        ShowResult(false);
         UpdateModeLabel();
         status.Text = L.T("Audioeingang wird geöffnet …");
 
@@ -185,7 +206,7 @@ internal sealed class DigitalPage : Panel
         {
             spectrum.MarkTones(result.PrimaryFrequency, result.SecondaryFrequency);
             mode.Text = $"{result.Mode}  ·  {result.Confidence} %  ·  {result.Summary}";
-            results.SelectedIndex = result.Mode is DecodeMode.FAX or DecodeMode.SSTV ? 1 : 0;
+            ShowResult(result.Mode is DecodeMode.FAX or DecodeMode.SSTV);
         });
         engine.FaxImageStarted += width =>
         {
@@ -321,8 +342,16 @@ internal sealed class DigitalPage : Panel
         var bitmap = new Bitmap(width, fax ? 400 : height, PixelFormat.Format24bppRgb);
         using (var graphics = Graphics.FromImage(bitmap)) graphics.Clear(fax ? Color.White : Color.Black);
         ReplaceImage(bitmap);
-        results.TabPages[1].Text = caption;
-        results.SelectedIndex = 1;
+        resultImage.Text = caption;
+        ShowResult(true);
+    }
+
+    private void ShowResult(bool showImage)
+    {
+        image.Visible = resultImage.Checked = showImage;
+        text.Visible = resultText.Checked = !showImage;
+        resultImage.Invalidate();
+        resultText.Invalidate();
     }
 
     private void AddImageLine(int row, byte[] pixels)

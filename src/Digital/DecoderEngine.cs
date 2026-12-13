@@ -36,6 +36,11 @@ internal sealed class DecoderEngine
     private DecoderSettings _settings;
     private bool _cwToneOn;
     private double _cwStateMs;
+    private double _cwCandidateMs;
+    private double _cwDotMs;
+    private double _cwEnvelope;
+    private double _cwNoise;
+    private double _cwMarkLevel;
     private bool _cwLetterSent;
     private bool _cwSpaceSent;
     private string _morse = "";
@@ -75,7 +80,7 @@ internal sealed class DecoderEngine
     public void Reset()
     {
         _cwToneOn = false;
-        _cwStateMs = 0;
+        _cwStateMs = _cwCandidateMs = _cwDotMs = _cwEnvelope = _cwNoise = _cwMarkLevel = 0;
         _cwLetterSent = _cwSpaceSent = false;
         _morse = "";
         _cwSamples.Clear();
@@ -172,6 +177,14 @@ internal sealed class DecoderEngine
             SstvMode = result.Mode == DecodeMode.SSTV ? "Auto (VIS)" : _settings.SstvMode,
             WsprCenterFrequency = result.Mode == DecodeMode.WSPR ? (int)Math.Round(result.PrimaryFrequency) : _settings.WsprCenterFrequency
         };
+        if (result.Mode == DecodeMode.CW && _autoDecoder is { _settings.Mode: DecodeMode.CW } cw &&
+            Math.Abs(cw._settings.CwTone - detectedSettings.CwTone) <= 75)
+        {
+            cw._settings = detectedSettings;
+            AutoModeDetected?.Invoke(result);
+            return;
+        }
+
         var decoder = new DecoderEngine(detectedSettings);
         decoder.TextDecoded += text => TextDecoded?.Invoke(text);
         decoder.FaxLineReady += line => FaxLineReady?.Invoke(line);
@@ -227,14 +240,15 @@ internal sealed class DecoderEngine
     private void ProcessCw(short[] samples)
     {
         _cwSamples.AddRange(samples);
-        // A fixed 20 ms analysis window gives the tone detector enough frequency
-        // resolution and keeps Morse timing independent of the audio driver's packet size.
-        var windowSamples = Math.Max(80, _settings.SampleRate / 50);
+        // Overlap windows to improve tone/noise separation without quantizing keying to full windows.
+        int stepSamples = Math.Max(1, _settings.SampleRate / 100);
+        int windowSamples = stepSamples * 4;
+        double stepMs = stepSamples * 1000.0 / _settings.SampleRate;
         while (_cwSamples.Count >= windowSamples)
         {
             var window = _cwSamples.GetRange(0, windowSamples).ToArray();
-            _cwSamples.RemoveRange(0, windowSamples);
-            ProcessCwWindow(window, 20.0);
+            _cwSamples.RemoveRange(0, stepSamples);
+            ProcessCwWindow(window, stepMs);
         }
     }
 
@@ -242,7 +256,7 @@ internal sealed class DecoderEngine
     {
         // Search across the highlighted 50 Hz band. This tolerates small tuning
         // errors while comparison bins reject broadband noise and adjacent signals.
-        var peak = new[] { -25.0, -12.5, 0.0, 12.5, 25.0 }
+        var peak = new[] { -12.5, 0.0, 12.5 }
             .Max(offset => ToneLevel(samples, _settings.SampleRate, _settings.CwTone + offset));
         var reference = new[] { -150.0, -100.0, 100.0, 150.0 }
             .Where(offset => _settings.CwTone + offset > 20 && _settings.CwTone + offset < _settings.SampleRate / 2.0)
@@ -252,34 +266,51 @@ internal sealed class DecoderEngine
         // The UI threshold now controls the required spectral contrast. The old
         // absolute 12 % full-scale gate rejected ordinary microphone recordings.
         var minimumLevel = 0.0005 + _settings.CwThreshold * 0.01;
-        var contrast = 1.6 + _settings.CwThreshold * 4.0;
-        var tone = peak >= minimumLevel && peak >= reference * contrast;
+        _cwEnvelope += .65 * (peak - _cwEnvelope);
+        _cwNoise += .65 * (reference - _cwNoise);
+        double contrast = (_cwToneOn ? 1.78 : 2.18) + _settings.CwThreshold * 4.0;
+        double markFloor = _cwMarkLevel * (_cwToneOn ? .53 : .65);
+        bool tone = _cwEnvelope >= Math.Max(minimumLevel, markFloor) && _cwEnvelope >= _cwNoise * contrast;
+        if (_cwDotMs == 0) _cwDotMs = 1200.0 / Math.Max(5, _settings.CwWpm);
+        _cwStateMs += elapsed;
         if (tone == _cwToneOn)
         {
-            _cwStateMs += elapsed;
+            _cwCandidateMs = 0;
+            if (_cwToneOn) _cwMarkLevel += .12 * (_cwEnvelope - _cwMarkLevel);
+            else if (_cwStateMs > 7 * _cwDotMs) _cwMarkLevel *= .995;
         }
         else
         {
+            _cwCandidateMs += elapsed;
+            // Short impulses and dropouts do not change state. Backdate a confirmed edge.
+            if (_cwCandidateMs < Math.Max(elapsed * 2, _cwDotMs * .30)) return;
             if (_cwToneOn)
             {
-                var unit = 1200.0 / Math.Max(5, _settings.CwWpm);
-                _morse += _cwStateMs < unit * 2.4 ? "." : "-";
-                _cwLetterSent = _cwSpaceSent = false;
+                double duration = _cwStateMs - _cwCandidateMs;
+                if (duration >= _cwDotMs * .5 && duration <= _cwDotMs * 4.5)
+                {
+                    bool dot = duration < _cwDotMs * 2;
+                    _morse += dot ? "." : "-";
+                    _cwLetterSent = _cwSpaceSent = false;
+                    double measuredDot = duration / (dot ? 1 : 3);
+                    _cwDotMs += .18 * (Math.Clamp(measuredDot, _cwDotMs * .7, _cwDotMs * 1.4) - _cwDotMs);
+                }
             }
+            else _cwMarkLevel = Math.Max(_cwMarkLevel, _cwEnvelope);
             _cwToneOn = tone;
-            _cwStateMs = elapsed;
+            _cwStateMs = _cwCandidateMs;
+            _cwCandidateMs = 0;
         }
 
         if (!_cwToneOn)
         {
-            var unit = 1200.0 / Math.Max(5, _settings.CwWpm);
-            if (_morse.Length > 0 && !_cwLetterSent && _cwStateMs >= unit * 2.5)
+            if (_morse.Length > 0 && !_cwLetterSent && _cwStateMs >= _cwDotMs * 2.15)
             {
                 TextDecoded?.Invoke(Morse.TryGetValue(_morse, out var c) ? c : "?");
                 _morse = "";
                 _cwLetterSent = true;
             }
-            if (_cwLetterSent && !_cwSpaceSent && _cwStateMs >= unit * 6.5)
+            if (_cwLetterSent && !_cwSpaceSent && _cwStateMs >= _cwDotMs * 6)
             {
                 TextDecoded?.Invoke(" ");
                 _cwSpaceSent = true;
