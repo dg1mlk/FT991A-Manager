@@ -23,7 +23,7 @@ namespace Ft991aBackup
     /// <summary>Schieberegler im Theme-Stil. Committed wird beim Loslassen bzw. kurz nach dem Mausrad ausgelöst.</summary>
     public sealed class MiniSlider : Control
     {
-        public int Min, Max = 100;
+        public int Min, Max = 100, Step = 1;
         private int value;
         private bool drag;
         private readonly Timer wheelTimer = new Timer { Interval = 450 };
@@ -43,7 +43,7 @@ namespace Ft991aBackup
         private void SetFromX(int x)
         {
             double f = Math.Max(0, Math.Min(1, (x - 6) / (double)Math.Max(1, Width - 12)));
-            int v = Min + (int)Math.Round(f * (Max - Min));
+            int v = Min + (int)Math.Round(f * (Max - Min) / Step) * Step;
             if (v != value) { Value = v; var h = Changing; if (h != null) h(v); }
         }
 
@@ -53,7 +53,7 @@ namespace Ft991aBackup
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             if (!Enabled) return;
-            Value = value + (e.Delta > 0 ? 1 : -1);
+            Value = value + (e.Delta > 0 ? Step : -Step);
             var h = Changing; if (h != null) h(value);
             wheelTimer.Stop(); wheelTimer.Start();
         }
@@ -241,7 +241,7 @@ namespace Ft991aBackup
             }
             else if (f.Kind == LiveKind.Level)
             {
-                r.Slider = new MiniSlider { Min = f.Min, Max = f.Max, Width = 100, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+                r.Slider = new MiniSlider { Min = f.Min, Max = f.Max, Step = f.Step, Width = 100, Anchor = AnchorStyles.Top | AnchorStyles.Right };
                 r.Value = new Label { AutoSize = false, Width = 52, Height = 32, TextAlign = ContentAlignment.MiddleRight, Text = "…", Font = new Font("Segoe UI Semibold", 9f) };
                 r.Slider.Changing += v => r.Value.Text = f.Display(v.ToString(CultureInfo.InvariantCulture));
                 r.Slider.Committed += v => SetValue(f, v.ToString(CultureInfo.InvariantCulture));
@@ -378,7 +378,7 @@ namespace Ft991aBackup
                     if (f.Kind != LiveKind.Level) return;
                     string cur; int v;
                     if (!values.TryGetValue(f.Key, out cur) || !int.TryParse(cur, out v)) return;
-                    v = Math.Max(f.Min, Math.Min(f.Max, v + (e.Delta > 0 ? 1 : -1)));
+                    v = Math.Max(f.Min, Math.Min(f.Max, v + (e.Delta > 0 ? f.Step : -f.Step)));
                     SetValue(f, v.ToString(CultureInfo.InvariantCulture));
                 };
                 foreach (Control c in new Control[] { tl.Panel, tl.Caption, tl.Value })

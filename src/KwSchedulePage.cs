@@ -20,7 +20,12 @@ namespace Ft991aBackup
 
         private readonly ModernCombo bandFilter = new ModernCombo { Width = 118 };
         private readonly ModernCombo langFilter = new ModernCombo { Width = 150, MaxDropDownItems = 24 };
-        private readonly TextBox search = new TextBox { Width = 160, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f) };
+        /// <summary>Land des Senderstandorts (aus der EiBi-Standortliste, sonst Land der Station).</summary>
+        private readonly ModernCombo countryFilter = new ModernCombo { Width = 170, MaxDropDownItems = 24 };
+        private readonly List<string> countryCodes = new List<string>();
+        private readonly Dictionary<Broadcast, string> txCountry = new Dictionary<Broadcast, string>();
+        private bool fillingCountries;
+        private readonly TextBox search = new TextBox { Width = 130, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f) };
         private readonly CheckBox onlyNow = new CheckBox { Text = L.T("nur jetzt auf Sendung"), AutoSize = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
         private readonly ModernButton refresh = new ModernButton(L.T("Aktualisieren"));
         private readonly Label state = new Label { AutoSize = true, Margin = new Padding(12, 9, 0, 0) };
@@ -63,6 +68,8 @@ namespace Ft991aBackup
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
             top.Controls.Add(MutedLabel(L.T("Sprache")));
             langFilter.Margin = new Padding(0, 4, 12, 0); top.Controls.Add(langFilter);
+            top.Controls.Add(MutedLabel(L.T("Land")));
+            countryFilter.Margin = new Padding(0, 4, 12, 0); top.Controls.Add(countryFilter);
             top.Controls.Add(MutedLabel("Band"));
             bandFilter.Margin = new Padding(0, 4, 12, 0); top.Controls.Add(bandFilter);
             search.PlaceholderText = L.T("Sender, Land, kHz");
@@ -70,7 +77,8 @@ namespace Ft991aBackup
             search.Margin = new Padding(0, 6, 8, 0); top.Controls.Add(search);
             top.Controls.Add(onlyNow);
             refresh.Margin = new Padding(16, 1, 0, 0); top.Controls.Add(refresh);
-            top.Controls.Add(state);
+            state.Margin = new Padding(24, 12, 0, 0);
+            radioStrip.Controls.Add(state); // in der zweiten Zeile ist Platz; oben wäre der Text abgeschnitten
 
             var inner = new Panel { Dock = DockStyle.Fill };
             locator.Text = ShortwaveInfo.MyLocator;
@@ -118,7 +126,8 @@ namespace Ft991aBackup
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && list.SelectedItem is Broadcast b) TuneTo(b); };
             list.Resize += (s, e) => { header.Invalidate(); list.Invalidate(); };
             bandFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
-            langFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
+            langFilter.SelectedIndexChanged += (s, e) => { FillCountries(); ApplyFilter(); };
+            countryFilter.SelectedIndexChanged += (s, e) => { if (!fillingCountries) ApplyFilter(); };
             search.TextChanged += (s, e) => ApplyFilter();
             onlyNow.CheckedChanged += (s, e) => ApplyFilter();
             refresh.Click += (s, e) => Download();
@@ -147,6 +156,8 @@ namespace Ft991aBackup
         private void Reload()
         {
             all = ShortwaveSchedule.Load(out source);
+            txCountry.Clear();
+            FillCountries();
             ApplyFilter();
         }
 
@@ -173,14 +184,48 @@ namespace Ft991aBackup
             downloading = false; refresh.Enabled = true;
         }
 
+        /// <summary>Land, von dem aus gesendet wird: Standortland laut EiBi, sonst Land der Station.</summary>
+        private string TxCountry(Broadcast b)
+        {
+            string c;
+            if (txCountry.TryGetValue(b, out c)) return c;
+            var site = ShortwaveInfo.SiteOf(b);
+            c = site != null ? site.Country : b.Itu;
+            txCountry[b] = c;
+            return c;
+        }
+
+        /// <summary>Länderauswahl passend zur Sprache füllen (mit Anzahl der Sendungen), Auswahl behalten.</summary>
+        private void FillCountries()
+        {
+            var now = DateTime.UtcNow;
+            string keep = countryFilter.SelectedIndex > 0 && countryFilter.SelectedIndex <= countryCodes.Count ? countryCodes[countryFilter.SelectedIndex - 1] : null;
+            string lang = SelectedLanguage;
+            var groups = all.Where(b => b.ActiveInSeason(now) && !b.Expired(now) && b.HasLanguage(lang))
+                .GroupBy(TxCountry).Select(g => new { Code = g.Key, Name = ShortwaveInfo.CountryName(g.Key), Count = g.Count() })
+                .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            fillingCountries = true;
+            countryFilter.BeginUpdate();
+            countryFilter.Items.Clear();
+            countryCodes.Clear();
+            countryFilter.Items.Add(L.T("Alle Länder"));
+            foreach (var g in groups) { countryCodes.Add(g.Code); countryFilter.Items.Add(g.Name + "  (" + g.Count + ")"); }
+            int i = keep != null ? countryCodes.IndexOf(keep) : -1;
+            countryFilter.SelectedIndex = i >= 0 ? i + 1 : 0;
+            countryFilter.EndUpdate();
+            fillingCountries = false;
+        }
+
         private void ApplyFilter()
         {
             var now = DateTime.UtcNow;
             string band = bandFilter.SelectedIndex > 0 ? Convert.ToString(bandFilter.SelectedItem) : null;
             string lang = SelectedLanguage;
+            string country = countryFilter.SelectedIndex > 0 && countryFilter.SelectedIndex <= countryCodes.Count ? countryCodes[countryFilter.SelectedIndex - 1] : null;
             string q = search.Text.Trim();
             var wanted = all.Where(b => b.ActiveInSeason(now) && !b.Expired(now)
                                    && b.HasLanguage(lang)
+                                   && (country == null || TxCountry(b) == country)
                                    && (band == null || b.Band == band)
                                    && (q.Length == 0 || b.Station.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || b.Khz.ToString(CultureInfo.InvariantCulture).StartsWith(q)
                                        || string.Equals(b.Itu, q, StringComparison.OrdinalIgnoreCase) || b.Target.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
@@ -356,6 +401,7 @@ namespace Ft991aBackup
         public void ApplyTheme()
         {
             var t = Theme.Current;
+            radioStrip.ApplyTheme(); // zuerst: färbt alle Elemente der Leiste, auch die Statuszeile
             BackColor = t.Bg; ForeColor = t.Text;
             card.BackColor = t.Border;
             foreach (Control inner in card.Controls) inner.BackColor = t.Surface;
@@ -366,11 +412,11 @@ namespace Ft991aBackup
             search.BackColor = t.Surface2; search.ForeColor = t.Text;
             bandFilter.BackColor = t.Surface2; bandFilter.ForeColor = t.Text;
             langFilter.BackColor = t.Surface2; langFilter.ForeColor = t.Text;
+            countryFilter.BackColor = t.Surface2; countryFilter.ForeColor = t.Text;
             onlyNow.ForeColor = t.Text;
             if (state.ForeColor != t.Danger) state.ForeColor = t.Muted;
             foreach (Control c in Controls) ColorMuted(c, t);
             Theme.ApplyScrollbars(list, t.IsDark);
-            radioStrip.ApplyTheme();
             header.Invalidate(); list.Invalidate();
         }
 
@@ -385,6 +431,8 @@ namespace Ft991aBackup
         {
             AutoUpdate = false;
             all = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
+            txCountry.Clear();
+            FillCountries();
             source = "EiBi B26";
             radioStrip.Demo();
             ApplyFilter();

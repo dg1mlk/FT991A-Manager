@@ -316,6 +316,24 @@ namespace Ft991aBackup
                 ok &= tOk;
             }
             {
+                // Filter: Bandbreitenstufen laut CAT-Handbuch (SH0nn), Begrenzung je Betriebsart, IF-Shift mit Vorzeichen
+                var wf = LiveFuncs.ByKey("WIDTH"); var sf = LiveFuncs.ByKey("SHIFT");
+                char keepMode = FilterWidth.Mode; bool? keepNar = FilterWidth.Narrow;
+                FilterWidth.Mode = '2'; FilterWidth.Narrow = false;          // USB breit
+                bool fOk = FilterWidth.Hz('2', false, 0) == 2400 && FilterWidth.Hz('2', false, 21) == 3200 && FilterWidth.Hz('2', false, 5) == -1
+                    && FilterWidth.Hz('2', true, 1) == 200 && FilterWidth.Hz('2', true, 9) == 1800 && FilterWidth.Hz('3', true, 1) == 50
+                    && FilterWidth.Hz('3', false, 17) == 3000 && FilterWidth.Hz('C', true, 0) == 300 && FilterWidth.Hz('4', false, 0) == -1
+                    && FilterWidth.Steps('2', false).Length == 13 && FilterWidth.Steps('3', true).Length == 10 && FilterWidth.Steps('5', false).Length == 0
+                    && wf.SetCommand("14") == "SH014;" && wf.SetCommand("3") == "SH009;" && wf.SetCommand("0") == "SH000;" && wf.Display("14") == "2400 Hz"
+                    && sf.SetCommand("-141") == "IS0-0140;" && sf.SetCommand("1200") == "IS0+1200;" && sf.SetCommand("5000") == "IS0+1200;" && sf.SetCommand("0") == "IS0+0000;"
+                    && sf.Display("-0140") == "-140 Hz" && sf.Display("+0060") == "+60 Hz";
+                FilterWidth.Mode = '4'; fOk &= wf.SetCommand("14") == "SH014;"; // FM: keine Stufen bekannt, unverändert
+                FilterWidth.Mode = keepMode; FilterWidth.Narrow = keepNar;
+                if (!fOk) Console.WriteLine("  " + wf.SetCommand("14") + wf.SetCommand("3") + wf.Display("14") + sf.SetCommand("-141") + sf.SetCommand("5000") + sf.Display("-0140") + sf.Display("+0060"));
+                Console.WriteLine("Filter: Bandbreite und IF-Shift " + (fOk ? "OK" : "FEHLER"));
+                ok &= fOk;
+            }
+            {
                 // Baken: Sendefolge der NCDXF/IARU-Baken (Quelle ncdxf.org/beacon, BeaconClock.js)
                 var t0 = new DateTime(2026, 12, 13, 14, 0, 0, DateTimeKind.Utc); // volle Stunde: 4U1UN auf 14,100 MHz, YV5B auf 18,110 MHz
                 bool bOk = BeaconSchedule.All.Length == 18 && BeaconSchedule.OnAir(0, t0).Call == "4U1UN" && BeaconSchedule.OnAir(1, t0).Call == "YV5B"

@@ -573,3 +573,18 @@ Peru¦Peru¦Pérou¦Perú¦Perù
 Venezuela¦Venezuela¦Venezuela¦Venezuela¦Venezuela
 Mt. Umunhum, Kalifornien¦Mt. Umunhum, California¦Mt. Umunhum, Californie¦Mt. Umunhum, California¦Mt. Umunhum, California
 Nowosibirsk¦Novosibirsk¦Novossibirsk¦Novosibirsk¦Novosibirsk
+# ---------- Live: Filter (Bandbreite, IF-Shift)
+Filter¦Filter¦Filtre¦Filtro¦Filtro
+Bandbreite¦Bandwidth¦Largeur de bande¦Ancho de banda¦Larghezza di banda
+Filter verschieben¦Shift filter¦Décaler le filtre¦Desplazar filtro¦Sposta filtro
+Standard¦Default¦Par défaut¦Predeterminado¦Predefinito
+Stufe {0}¦Step {0}¦Niveau {0}¦Paso {0}¦Livello {0}
+schmal¦narrow¦étroit¦estrecho¦stretto
+breit¦wide¦large¦ancho¦largo
+AM/FM: nur schmal (NAR) oder breit¦AM/FM: only narrow (NAR) or wide¦AM/FM : seulement étroit (NAR) ou large¦AM/FM: solo estrecho (NAR) o ancho¦AM/FM: solo stretto (NAR) o largo
+Schmalfilter ein/aus – wechselt zwischen schmalen und breiten Stufen¦Narrow filter on/off – switches between narrow and wide steps¦Filtre étroit marche/arrêt – alterne entre niveaux étroits et larges¦Filtro estrecho sí/no – cambia entre pasos estrechos y anchos¦Filtro stretto on/off – passa tra livelli stretti e larghi
+Schmaler (nächste Stufe des Geräts)¦Narrower (next step of the radio)¦Plus étroit (niveau suivant de l'appareil)¦Más estrecho (siguiente paso del equipo)¦Più stretto (livello successivo dell'apparato)
+Breiter (nächste Stufe des Geräts)¦Wider (next step of the radio)¦Plus large (niveau suivant de l'appareil)¦Más ancho (siguiente paso del equipo)¦Più largo (livello successivo dell'apparato)
+Grundeinstellung der Betriebsart¦Default for this mode¦Réglage par défaut du mode¦Ajuste predeterminado del modo¦Impostazione predefinita del modo
+Durchlassbereich verschieben, ±1200 Hz in 20-Hz-Schritten¦Shift the passband, ±1200 Hz in 20 Hz steps¦Décaler la bande passante, ±1200 Hz par pas de 20 Hz¦Desplazar la banda de paso, ±1200 Hz en pasos de 20 Hz¦Sposta la banda passante, ±1200 Hz a passi di 20 Hz
+Alle Länder¦All countries¦Tous les pays¦Todos los países¦Tutti i paesi

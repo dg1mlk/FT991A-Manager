@@ -1,5 +1,6 @@
-# Anleitung FT-991A Manager
-
+# Anleitung FT-991A Managernur seine festen Stufen. Neben den Knöpfen steht der Bereich, der gerade gilt.
+- **SSB:** schmal (NAR an) 200 – 1800 Hz, breit 1800 – 3200 Hz.
+- **CW, RTTY und DATA:** schmal 50 – 500 Hz, breit 500 – 3000 Hz.
 ## Überblick
 Der FT-991A Manager bedient und sichert den Yaesu FT-991A über das USB-Kabel (CAT-Schnittstelle).
 
@@ -70,6 +71,15 @@ Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
 - **Band-Knöpfe** (160 m bis 70 cm) springen ins Band – auf die dort zuletzt benutzte Frequenz und Betriebsart, beim ersten Mal auf einen üblichen Startwert (z. B. 40 m: 7,100 MHz LSB).
 - Aktuelle Betriebsart und aktuelles Band sind blau hervorgehoben.
 
+**Filter (unter „Frequenz und Betriebsart“):**
+- **Bandbreite:** **−** und **+** stellen die nächste Stufe des Geräts ein, **„Standard“** die Grundeinstellung der Betriebsart. Beliebige Werte nimmt das FT-991A nicht an, nur seine festen Stufen. Neben den Knöpfen steht der Bereich, der gerade gilt.
+- **SSB:** schmal (NAR an) 200 – 1800 Hz, breit 1800 – 3200 Hz.
+- **CW, RTTY und DATA:** schmal 50 – 500 Hz, breit 500 – 3000 Hz.
+- **NAR** schaltet zwischen schmalen und breiten Stufen um. Am Ende einer Reihe wechselt **−** bzw. **+** von selbst ins andere Filter.
+- **AM und FM** haben keine einstellbare Bandbreite, nur schmal (NAR, AM-N, FM-N) oder breit.
+- **IF-Shift** verschiebt den Durchlassbereich um bis zu ±1200 Hz in 20-Hz-Schritten. **„0“** stellt ihn zurück.
+- Feiner beschneiden lässt sich der Ton mit den Menüpunkten **LCUT/HCUT** (je Betriebsart, 50-Hz-Schritte) im Reiter Menü-Einstellungen.
+
 **Speicher (links):**
 - Ein Klick auf einen Kanal ruft ihn am Gerät auf.
 - „▲ Kanal“ und „▼ Kanal“ schalten weiter.
@@ -78,7 +88,7 @@ Im ersten Reiter bedienst du das Gerät während des Funkbetriebs vom PC aus.
 
 **Funktionen (rechts):**
 - **Senden:** RF PWR, MIC GAIN, PROC, MIC-EQ, VOX, MONI.
-- **Empfang und Filter:** AF GAIN, AGC, DNR (mit Stufe), DNF, NB, NOTCH, CONT, APF, NAR, IPO/AMP, ATT.
+- **Empfang und Filter:** AF GAIN, AGC, DNR (mit Stufe), DNF, NB, NOTCH, CONT, APF, NAR, WIDTH, IF SHIFT, IPO/AMP, ATT.
 - **FM/Relais:** SQL, Ton-Modus, Tonfrequenz, Ablage, METER, Tuner.
 - **CW:** KEYER, BK-IN, SPEED, PITCH.
 
@@ -142,6 +152,7 @@ Der Reiter listet Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de) – 
 
 **Filter:**
 - **Sprache:** Deutsch, Englisch, Französisch, Spanisch, Italienisch und weitere 16 Sprachen oder „Alle Sprachen“. Vorgewählt ist die Sprache der Oberfläche. Sendungen mit mehreren Sprachen zeigen diese in Klammern hinter dem Sender.
+- **Land:** das Land, von dem aus gesendet wird (Standort des Senders – viele Stationen senden auch über Relaissender in anderen Ländern). In Klammern steht, wie viele Sendungen in der gewählten Sprache von dort kommen.
 - **Band.**
 - **Suchen:** Sendername, Frequenz, Land (ITU-Kürzel wie `AUT`, `CHN`) oder Zielgebiet (z. B. `Eu`).
 - **„nur jetzt auf Sendung“.**

@@ -20,14 +20,20 @@ namespace Ft991aBackup
         public static Func<LiveController> Controller = () => null;
 
         /// <summary>Neuer Wert vom Gerät oder aus dem Live-Reiter – an alle Leisten verteilen (UI-Thread).</summary>
+        /// <summary>Jeder neue Wert (für Bedienblöcke außerhalb der Leisten, z. B. Filter).</summary>
+        public static event Action<string, string> Published;
+        public static event Action<bool> ConnectedChanged;
+
         public static void Publish(string key, string value)
         {
+            var p = Published; if (p != null) p(key, value);
             foreach (var s in Strips.ToArray()) s.Show(key, value);
         }
 
         /// <summary>Verbindung hergestellt bzw. getrennt.</summary>
         public static void SetConnected(bool on)
         {
+            var c = ConnectedChanged; if (c != null) c(on);
             foreach (var s in Strips.ToArray()) s.SetEnabled(on);
         }
 
@@ -57,7 +63,7 @@ namespace Ft991aBackup
                 if (f.Kind == LiveKind.Level)
                 {
                     it.Caption = new Label { Text = f.Label, AutoSize = true, Margin = new Padding(6, 10, 6, 0), Tag = "muted" };
-                    it.Slider = new MiniSlider { Min = f.Min, Max = f.Max, Width = 110, Margin = new Padding(0, 9, 4, 0) };
+                    it.Slider = new MiniSlider { Min = f.Min, Max = f.Max, Step = f.Step, Width = 110, Margin = new Padding(0, 9, 4, 0) };
                     it.ValueLabel = new Label { Text = "–", AutoSize = false, Width = 44, Margin = new Padding(0, 10, 10, 0) };
                     it.Slider.Changing += v => it.ValueLabel.Text = f.Display(v.ToString(CultureInfo.InvariantCulture));
                     it.Slider.Committed += v => Send(it, v.ToString(CultureInfo.InvariantCulture));

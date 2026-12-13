@@ -374,9 +374,12 @@ namespace Ft991aBackup
         {
             modeMenu.Renderer = new ToolStripProfessionalRenderer(new ThemedColorTable());
             modeMenu.Items.Clear();
+            modeMenu.BackColor = Theme.Current.Surface;
             foreach (var m in MemoryFields.ModeTexts)
             {
-                var it = new ToolStripMenuItem(m) { Checked = m == modeText };
+                bool cur = m == modeText;
+                var it = new ToolStripMenuItem(m) { Checked = cur, ForeColor = cur ? Theme.Current.Accent : Theme.Current.Text };
+                if (cur) it.Font = new Font(modeMenu.Font, FontStyle.Bold);
                 string mode = m;
                 it.Click += (s, e) => { var h = ModeSelected; if (h != null) h(mode); };
                 modeMenu.Items.Add(it);

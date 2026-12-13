@@ -21,6 +21,12 @@ namespace Ft991aBackup
         /// <summary>Auswahl: Wert → Anzeige.</summary>
         public string[][] Options;
         public int Min, Max, Digits;
+        /// <summary>Schrittweite für Regler und Mausrad (IF-Shift: 20 Hz).</summary>
+        public int Step = 1;
+        /// <summary>Mit Vorzeichen senden (IF-Shift: IS0+0120;).</summary>
+        public bool Signed;
+        /// <summary>Wert vor dem Senden auf eine gültige Stufe bringen (Bandbreite je Betriebsart).</summary>
+        public Func<int, int> Clamp;
         public Func<int, string> Format;
         /// <summary>Gelesenen Wert vereinheitlichen (z. B. AGC AUTO-FAST → AUTO).</summary>
         public Func<string, string> Normalize;
@@ -46,8 +52,11 @@ namespace Ft991aBackup
         {
             if (Kind == LiveKind.Level)
             {
-                int v = Math.Max(Min, Math.Min(Max, int.Parse(value, CultureInfo.InvariantCulture)));
-                value = v.ToString(new string('0', Digits), CultureInfo.InvariantCulture);
+                int v = Math.Max(Min, Math.Min(Max, int.Parse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture)));
+                if (Step > 1) v = (int)Math.Round(v / (double)Step) * Step;
+                if (Clamp != null) v = Clamp(v);
+                string digits = Math.Abs(v).ToString(new string('0', Digits), CultureInfo.InvariantCulture);
+                value = Signed ? (v < 0 ? "-" : "+") + digits : v.ToString(new string('0', Digits), CultureInfo.InvariantCulture);
             }
             return Prefix + value + ";";
         }
@@ -117,6 +126,10 @@ namespace Ft991aBackup
             Toggle(GRx, "CONT", "CONT", "Contour", "CO00", "0000", "0001"),
             Toggle(GRx, "APF", "APF", "Audio-Peak-Filter (CW)", "CO02", "0000", "0001"),
             Toggle(GRx, "NAR", "NAR", "schmales Filter", "NA0"),
+            new LiveFunc { Group = GRx, Key = "WIDTH", Label = "WIDTH", Hint = L.T("Bandbreite"), ReadCmd = "SH0", Prefix = "SH0", Kind = LiveKind.Level,
+                Min = 0, Max = 21, Digits = 2, Format = FilterWidth.Text, Clamp = FilterWidth.Clamp, SimDefault = "00" },
+            new LiveFunc { Group = GRx, Key = "SHIFT", Label = "IF SHIFT", Hint = L.T("Filter verschieben"), ReadCmd = "IS0", Prefix = "IS0", Kind = LiveKind.Level,
+                Min = -1200, Max = 1200, Digits = 4, Step = 20, Signed = true, Format = v => (v > 0 ? "+" : "") + v + " Hz", SimDefault = "+0000" },
             Choice(GRx, "AMP", "IPO / AMP", "Vorverstärker", "PA0", new[] { new[] { "0", "IPO" }, new[] { "1", "AMP1" }, new[] { "2", "AMP2" } }, "1"),
             Toggle(GRx, "ATT", "ATT", "Abschwächer", "RA0"),
 
