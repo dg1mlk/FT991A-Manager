@@ -28,6 +28,9 @@ namespace Ft991aBackup
             Check(d != null && d.TimeUtc.Day == 11 && d.Mode == "CW", "Spot von gestern / CW nach Bandplan");
             Check(SpotParser.Parse("DG1MLK de VE7CC-1 12-Dec-2026 2210Z >", now) == null, "Prompt ist kein Spot");
             Check(SpotParser.Parse("WWV de W0MU <18>:   SFI=150, A=5, K=1", now) == null, "WWV ist kein Spot");
+            var bad = SpotParser.Parse("DX de X1X:  14025.0  K1ABC  CW  2360Z", now);
+            Check(bad != null && bad.TimeUtc == now, "ungültige Uhrzeit 2360Z -> Empfangszeit");
+            Check(SpotParser.Parse("DX de X1X:  14025.0  K1ABC  CW  2500Z", now)?.TimeUtc == now, "ungültige Stunde 2500Z -> Empfangszeit");
 
             // --- Einstellregeln
             var p1 = BandPlan.Plan(a!);
@@ -46,6 +49,9 @@ namespace Ft991aBackup
             var rig = new RigControl(() => live);
             var gotStatus = new ManualResetEventSlim();
             live.StatusChanged += st => { rig.OnStatus(st); gotStatus.Set(); };
+            bool? verified = null; string verifiedWant = "";
+            var gotVerify = new ManualResetEventSlim();
+            live.Verified += (want, diff, okV) => { verified = okV; verifiedWant = want; gotVerify.Set(); };
             live.Start();
             try
             {
@@ -55,11 +61,30 @@ namespace Ft991aBackup
                 var until = DateTime.Now.AddSeconds(5);
                 while (DateTime.Now < until && !(sim.SimVfo && sim.SimFrequencyHz == 14074000 && sim.SimMode == 'C')) Thread.Sleep(50);
                 Check(sim.SimVfo && sim.SimFrequencyHz == 14074000 && sim.SimMode == 'C', "Gerät auf 14,074 MHz DATA-USB");
-                lock (sim.WrittenCommands) Check(sim.WrittenCommands.Contains("MA;") && sim.WrittenCommands.Contains("FA014074000;") && sim.WrittenCommands.Contains("MD0C;"), "Befehle MA, FA, MD gesendet");
+                lock (sim.WrittenCommands)
+                {
+                    int iMa = sim.WrittenCommands.IndexOf("MA;"), iFa = sim.WrittenCommands.IndexOf("FA014074000;"), iMd = sim.WrittenCommands.IndexOf("MD0C;");
+                    Check(iMa >= 0 && iFa == iMa + 1 && iMd == iFa + 1, "MA, FA, MD direkt hintereinander gesendet");
+                }
                 Check(!sim.WrittenCommands.Exists(x => x.StartsWith("VM") || x.StartsWith("MW") || x.StartsWith("AM")), "kein Speicher-Schreibbefehl");
+                Check(gotVerify.Wait(3000) && verified == true && verifiedWant == "FA014074000;MD0C;", "Rücklesen bestätigt Frequenz und Mode");
             }
             finally { live.Stop(); }
             Check(!rig.Tune(14074000, "USB"), "ohne Live-Betrieb wird nicht gesendet");
+
+            // --- Nach Stop/Start keine alten Befehle aus der vorigen Sitzung
+            int before;
+            lock (sim.WrittenCommands) before = sim.WrittenCommands.Count;
+            live.Enqueue("FA007000000;", "alt");
+            gotStatus.Reset();
+            live.Start();
+            try
+            {
+                Check(gotStatus.Wait(5000), "Live-Status nach Neustart");
+                Thread.Sleep(400);
+                lock (sim.WrittenCommands) Check(sim.WrittenCommands.Count == before && sim.SimFrequencyHz == 14074000, "kein alter Befehl nach Neustart gesendet");
+            }
+            finally { live.Stop(); }
 
             // --- Cluster-Anmeldung gegen lokalen Test-Server
             var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -100,6 +125,66 @@ namespace Ft991aBackup
             listener.Stop();
             Check(receivedCall == "DL0TST", "Anmeldung mit Rufzeichen (" + receivedCall + ")");
             Check(got != null && got.Call == "ZL2ABC" && got.Mode == "CW", "Spot korrekt zerlegt");
+            // --- Schnelles Neuverbinden: die alte Sitzung darf der neuen nichts mehr melden oder überschreiben
+            var srvA = new TcpListener(IPAddress.Loopback, 0); srvA.Start();
+            var srvB = new TcpListener(IPAddress.Loopback, 0); srvB.Start();
+            var aLoggedIn = new ManualResetEventSlim();
+            var releaseA = new ManualResetEventSlim();
+            string? bCommand = null;
+            var bGotCommand = new ManualResetEventSlim();
+            new Thread(() =>
+            {
+                try
+                {
+                    using (var cl = srvA.AcceptTcpClient())
+                    using (var ns = cl.GetStream())
+                    {
+                        ns.ReadTimeout = 5000;
+                        var p = Encoding.ASCII.GetBytes("login: "); ns.Write(p, 0, p.Length);
+                        ReadLineSkippingIac(ns); aLoggedIn.Set();
+                        releaseA.Wait(5000);
+                        // spätes Echo der alten Verbindung – muss ignoriert werden
+                        var sp = Encoding.ASCII.GetBytes("DX de OLD1:    14025.0  OLD1AA       CW                            2210Z\r\n");
+                        try { ns.Write(sp, 0, sp.Length); } catch { }
+                    }
+                }
+                catch { }
+            }) { IsBackground = true }.Start();
+            new Thread(() =>
+            {
+                try
+                {
+                    using (var cl = srvB.AcceptTcpClient())
+                    using (var ns = cl.GetStream())
+                    {
+                        ns.ReadTimeout = 5000;
+                        var p = Encoding.ASCII.GetBytes("login: "); ns.Write(p, 0, p.Length);
+                        ReadLineSkippingIac(ns);
+                        bCommand = ReadLineSkippingIac(ns); bGotCommand.Set();
+                        Thread.Sleep(1500);
+                    }
+                }
+                catch { }
+            }) { IsBackground = true }.Start();
+            var c2 = new DxClusterClient();
+            var calls = new System.Collections.Concurrent.ConcurrentBag<string>();
+            bool lastOk = false; string lastText = "";
+            var connectedB = new ManualResetEventSlim();
+            int portB = ((IPEndPoint)srvB.LocalEndpoint).Port;
+            c2.Spot += s => calls.Add(s.Call);
+            c2.State += (okS, text) => { lastOk = okS; lastText = text; if (okS && text.Contains(":" + portB)) connectedB.Set(); };
+            c2.Start("127.0.0.1", ((IPEndPoint)srvA.LocalEndpoint).Port, "dl0tst");
+            Check(aLoggedIn.Wait(8000), "erste Verbindung angemeldet");
+            c2.Start("127.0.0.1", portB, "dl0tst");   // sofort neu verbinden
+            releaseA.Set();
+            Check(connectedB.Wait(8000), "zweite Verbindung steht");
+            Thread.Sleep(300);
+            Check(c2.Send("sh/dx 5") && bGotCommand.Wait(3000) && bCommand == "sh/dx 5", "Befehl geht an die neue Verbindung");
+            Thread.Sleep(300);
+            Check(lastOk && lastText.Contains(":" + portB), "Status bleibt „verbunden“ (kein „Getrennt“ der alten Sitzung): " + lastText);
+            Check(!System.Linq.Enumerable.Contains(calls, "OLD1AA"), "Meldungen der alten Verbindung werden ignoriert");
+            c2.Stop(); srvA.Stop(); srvB.Stop();
+
             Check(DxClusterClient.TryParseAddress("dxc.ve7cc.net:23", out var h, out var pt) && h == "dxc.ve7cc.net" && pt == 23, "Adresse host:port");
             Check(!DxClusterClient.TryParseAddress("http://x y z", out _, out _), "ungültige Adresse");
             Check(DxClusterClient.IsValidCall("DG1MLK") && DxClusterClient.IsValidCall("dl1abc/p") && !DxClusterClient.IsValidCall("HALLO"), "Rufzeichen-Prüfung");

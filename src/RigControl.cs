@@ -56,10 +56,10 @@ namespace Ft991aBackup
             }
             char code = ModeCode(mode, hz);
             string what = FormatMHz(hz) + " MHz" + (code != '\0' ? " " + MemoryFields.ModeText(code) : "") + (string.IsNullOrEmpty(reason) ? "" : " (" + reason + ")");
-            if (last != null && last.Valid && last.State != '0')
-                l.Enqueue("MA;", L.F("Speicher → VFO-A (für {0})", what));
-            l.Enqueue("FA" + hz.ToString("D9") + ";", "QSY " + what);
-            if (code != '\0') l.Enqueue("MD0" + code + ";", L.T("Betriebsart") + " " + MemoryFields.ModeText(code));
+            // Als eine Einheit senden: der CAT-Thread schickt MA/FA/MD direkt hintereinander und liest danach zurück
+            bool fromMemory = last != null && last.Valid && last.State != '0';
+            string cmd = (fromMemory ? "MA;" : "") + "FA" + hz.ToString("D9") + ";" + (code != '\0' ? "MD0" + code + ";" : "");
+            l.Enqueue(cmd, (fromMemory ? L.F("Speicher → VFO-A (für {0})", what) : "QSY " + what));
             return true;
         }
 

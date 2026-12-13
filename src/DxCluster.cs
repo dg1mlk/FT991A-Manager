@@ -175,8 +175,14 @@ namespace Ft991aBackup
             if (hz < 100000 || hz > 470000000) return null;
 
             string t = m.Groups["time"].Value;
-            var time = date.AddHours(int.Parse(t.Substring(0, 2))).AddMinutes(int.Parse(t.Substring(2, 2)));
-            if (time > nowUtc.AddMinutes(10)) time = time.AddDays(-1); // Spot von gestern kurz vor Mitternacht
+            int hh = int.Parse(t.Substring(0, 2)), mm = int.Parse(t.Substring(2, 2));
+            DateTime time;
+            if (hh > 23 || mm > 59) time = nowUtc; // ungültige Uhrzeit (z. B. 2360Z): Empfangszeit statt „nächster Tag“
+            else
+            {
+                time = date.AddHours(hh).AddMinutes(mm);
+                if (time > nowUtc.AddMinutes(10)) time = time.AddDays(-1); // Spot von gestern kurz vor Mitternacht
+            }
 
             var s = new DxSpot
             {
@@ -206,9 +212,6 @@ namespace Ft991aBackup
         public event Action<bool, string>? State;
 
         private CancellationTokenSource? cts;
-        private TcpClient? tcp;
-        private NetworkStream? stream;
-        private readonly object sendLock = new object();
 
         public string Host { get; private set; } = "";
         public int Port { get; private set; }
@@ -236,35 +239,63 @@ namespace Ft991aBackup
         public void Start(string host, int port, string callsign)
         {
             Stop();
-            Host = host; Port = port; Callsign = callsign.Trim().ToUpperInvariant();
-            var c = new CancellationTokenSource();
-            cts = c;
-            Task.Run(() => RunAsync(c.Token));
+            var session = new Session(new CancellationTokenSource(), host, port, callsign.Trim().ToUpperInvariant());
+            Host = session.Host; Port = session.Port; Callsign = session.Callsign;
+            current = session;
+            cts = session.Cts;
+            Task.Run(() => RunAsync(session));
         }
 
         public void Stop()
         {
+            var s = current; current = null;
             var c = cts; cts = null;
             if (c != null) { c.Cancel(); }
-            try { tcp?.Close(); } catch { }
+            if (s != null) { try { s.Tcp?.Close(); } catch { } }
         }
 
-        /// <summary>Befehl an den Cluster senden (z. B. „sh/dx 30“).</summary>
+        /// <summary>Befehl an den Cluster senden (z. B. „sh/dx 30“) – nur an die aktuelle Verbindung.</summary>
         public bool Send(string command)
         {
-            var s = stream;
-            if (s == null) return false;
+            var s = current;
+            return s != null && Write(s, command);
+        }
+
+        /// <summary>
+        /// Eine Verbindungssitzung. Jede Sitzung hat eigene Verbindung, eigenen Stream und eigene Sperre,
+        /// damit eine alte (gerade beendete) Sitzung beim schnellen Neuverbinden nichts der neuen überschreibt.
+        /// </summary>
+        private sealed class Session
+        {
+            public readonly CancellationTokenSource Cts;
+            public readonly string Host, Callsign;
+            public readonly int Port;
+            public readonly object SendLock = new object();
+            public volatile TcpClient? Tcp;
+            public volatile NetworkStream? Stream;
+            public Session(CancellationTokenSource cts, string host, int port, string call) { Cts = cts; Host = host; Port = port; Callsign = call; }
+        }
+
+        private volatile Session? current;
+
+        private bool IsCurrent(Session s) { return ReferenceEquals(current, s) && !s.Cts.IsCancellationRequested; }
+
+        private static bool Write(Session s, string command)
+        {
+            var st = s.Stream;
+            if (st == null) return false;
             try
             {
                 byte[] b = Encoding.ASCII.GetBytes(command + "\r\n");
-                lock (sendLock) s.Write(b, 0, b.Length);
+                lock (s.SendLock) st.Write(b, 0, b.Length);
                 return true;
             }
             catch { return false; }
         }
 
-        private async Task RunAsync(CancellationToken ct)
+        private async Task RunAsync(Session session)
         {
+            var ct = session.Cts.Token;
             int[] backoff = { 5, 10, 30, 60, 120 };
             int attempt = 0;
             while (!ct.IsCancellationRequested)
@@ -272,38 +303,40 @@ namespace Ft991aBackup
                 bool hadSession = false;
                 try
                 {
-                    RaiseState(false, L.T("Verbinde mit ") + Host + ":" + Port + " …");
+                    RaiseState(session, false, L.T("Verbinde mit ") + session.Host + ":" + session.Port + " …");
                     using (var client = new TcpClient())
                     {
-                        tcp = client;
+                        session.Tcp = client;
                         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
                         {
                             timeout.CancelAfter(15000);
-                            await client.ConnectAsync(Host, Port, timeout.Token).ConfigureAwait(false);
+                            await client.ConnectAsync(session.Host, session.Port, timeout.Token).ConfigureAwait(false);
                         }
                         client.NoDelay = true;
-                        stream = client.GetStream();
+                        var stream = client.GetStream();
+                        session.Stream = stream;
                         hadSession = true;
                         attempt = 0;
-                        RaiseState(true, L.T("Verbunden mit ") + Host + ":" + Port);
-                        await ReadLoopAsync(stream, ct).ConfigureAwait(false);
+                        RaiseState(session, true, L.T("Verbunden mit ") + session.Host + ":" + session.Port);
+                        await ReadLoopAsync(session, stream, ct).ConfigureAwait(false);
                     }
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
                 catch (Exception ex)
                 {
-                    RaiseLine("*** " + ex.Message);
+                    RaiseLine(session, "*** " + ex.Message);
                 }
-                finally { stream = null; tcp = null; }
+                finally { session.Stream = null; session.Tcp = null; }
                 if (ct.IsCancellationRequested) break;
                 int wait = backoff[Math.Min(attempt++, backoff.Length - 1)];
-                RaiseState(false, L.F("{0} – neuer Versuch in {1} s", hadSession ? L.T("Verbindung getrennt") : L.T("Keine Verbindung"), wait));
+                RaiseState(session, false, L.F("{0} – neuer Versuch in {1} s", hadSession ? L.T("Verbindung getrennt") : L.T("Keine Verbindung"), wait));
                 try { await Task.Delay(wait * 1000, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
             }
-            RaiseState(false, L.T("Getrennt"));
+            // „Getrennt“ nur melden, wenn inzwischen keine neue Sitzung läuft
+            if (current == null || ReferenceEquals(current, session)) { var h = State; if (h != null) h(false, L.T("Getrennt")); }
         }
 
-        private async Task ReadLoopAsync(NetworkStream s, CancellationToken ct)
+        private async Task ReadLoopAsync(Session session, NetworkStream s, CancellationToken ct)
         {
             var buf = new byte[4096];
             var line = new StringBuilder();
@@ -321,7 +354,7 @@ namespace Ft991aBackup
                     // Manche Cluster schicken die Login-Aufforderung ohne Zeilenende oder gar nicht
                     if (!loggedIn && (DateTime.UtcNow > loginDeadline || IsLoginPrompt(line.ToString())))
                     {
-                        Login(); loggedIn = true; line.Clear();
+                        Login(session); loggedIn = true; line.Clear();
                     }
                     continue;
                 }
@@ -341,7 +374,7 @@ namespace Ft991aBackup
                     else if (iac == 2)
                     {
                         byte reply = verb == 253 ? (byte)252 : verb == 251 ? (byte)254 : (byte)0;
-                        if (reply != 0) lock (sendLock) { try { s.Write(new byte[] { 255, reply, b }, 0, 3); } catch { } }
+                        if (reply != 0) lock (session.SendLock) { try { s.Write(new byte[] { 255, reply, b }, 0, 3); } catch { } }
                         iac = 0; continue;
                     }
                     else if (iac == 3) { if (b == 240) iac = 0; continue; }
@@ -351,16 +384,16 @@ namespace Ft991aBackup
                     {
                         string text = line.ToString().TrimEnd('\r', '\a');
                         line.Clear();
-                        HandleLine(text);
-                        if (!loggedIn && IsLoginPrompt(text)) { Login(); loggedIn = true; }
-                        else if (loggedIn && !askedHistory && text.IndexOf(Callsign, StringComparison.OrdinalIgnoreCase) >= 0 && text.TrimEnd().EndsWith(">"))
+                        HandleLine(session, text);
+                        if (!loggedIn && IsLoginPrompt(text)) { Login(session); loggedIn = true; }
+                        else if (loggedIn && !askedHistory && text.IndexOf(session.Callsign, StringComparison.OrdinalIgnoreCase) >= 0 && text.TrimEnd().EndsWith(">"))
                         {
-                            askedHistory = true; Send("sh/dx 30");
+                            askedHistory = true; Write(session, "sh/dx 30");
                         }
                     }
                     else if (b >= 32 || b == '\t' || b == '\r') line.Append((char)b);
                 }
-                if (!loggedIn && IsLoginPrompt(line.ToString())) { Login(); loggedIn = true; line.Clear(); }
+                if (!loggedIn && IsLoginPrompt(line.ToString())) { Login(session); loggedIn = true; line.Clear(); }
             }
         }
 
@@ -370,21 +403,23 @@ namespace Ft991aBackup
             return t.Contains("login:") || t.Contains("call:") || t.Contains("callsign") || t.Contains("your call") || t.EndsWith("call?");
         }
 
-        private void Login()
+        private void Login(Session session)
         {
-            Send(Callsign);
-            RaiseLine("> " + Callsign);
+            Write(session, session.Callsign);
+            RaiseLine(session, "> " + session.Callsign);
         }
 
-        private void HandleLine(string text)
+        private void HandleLine(Session session, string text)
         {
-            RaiseLine(text);
+            if (!IsCurrent(session)) return; // Reste einer beendeten Sitzung nicht mehr anzeigen
+            RaiseLine(session, text);
             var spot = SpotParser.Parse(text, DateTime.UtcNow);
             if (spot != null) { var h = Spot; if (h != null) h(spot); }
         }
 
-        private void RaiseLine(string s) { var h = Line; if (h != null) h(s); }
-        private void RaiseState(bool ok, string s) { var h = State; if (h != null) h(ok, s); }
+        // Ereignisse nur von der aktuellen Sitzung weitergeben
+        private void RaiseLine(Session session, string s) { if (!IsCurrent(session)) return; var h = Line; if (h != null) h(s); }
+        private void RaiseState(Session session, bool ok, string s) { if (!IsCurrent(session)) return; var h = State; if (h != null) h(ok, s); }
 
         public void Dispose() { Stop(); }
     }

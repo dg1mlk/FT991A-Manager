@@ -173,6 +173,7 @@ namespace Ft991aBackup
         {
             if (Running) return;
             stop = false;
+            ClearQueue(); // Befehle aus einer früheren Sitzung nicht nachträglich senden
             thread = new Thread(Loop) { IsBackground = true, Name = "CAT-Live" };
             thread.Start();
         }
@@ -193,10 +194,47 @@ namespace Ft991aBackup
             var h = ValueChanged; if (h != null) h(f.Key, value);
         }
 
-        /// <summary>Beliebigen Set-Befehl senden (z. B. MC010;).</summary>
+        /// <summary>
+        /// Beliebigen Set-Befehl senden (z. B. MC010;). Mehrere Befehle („MA;FA…;MD0C;“) gehen als Einheit
+        /// ohne Unterbrechung hintereinander raus; nach FA/MD0 wird zurückgelesen.
+        /// </summary>
         public void Enqueue(string command, string text)
         {
+            if (!Running) return; // nichts für eine spätere Sitzung aufheben
             commands.Enqueue(command + "\u0001" + text);
+        }
+
+        /// <summary>Ergebnis einer Abstimmung nach dem Rücklesen: (gesendet, Abweichungen, ok). Aus dem CAT-Thread.</summary>
+        public event Action<string, string, bool> Verified;
+
+        private void ClearQueue()
+        {
+            string dummy;
+            while (commands.TryDequeue(out dummy)) { }
+        }
+
+        /// <summary>Nach FA/MD0 die Werte vom Gerät zurücklesen und vergleichen.</summary>
+        private void Verify(Ft991a radio, string[] sent)
+        {
+            string fa = sent.LastOrDefault(x => x.StartsWith("FA") && x.Length == 11);
+            string md = sent.LastOrDefault(x => x.StartsWith("MD0") && x.Length == 4);
+            if (fa == null && md == null) return;
+            Thread.Sleep(150); // dem Gerät Zeit zum Umschalten geben
+            var wrong = new List<string>();
+            if (fa != null)
+            {
+                string a = radio.QueryFast("FA;", "FA");
+                if (a == null || a.TrimEnd(';') != fa) wrong.Add((a ?? "–") + " ≠ " + fa + ";");
+            }
+            if (md != null)
+            {
+                string a = radio.QueryFast("MD0;", "MD0");
+                if (a == null || a.TrimEnd(';') != md) wrong.Add((a ?? "–") + " ≠ " + md + ";");
+            }
+            string want = string.Join(";", new[] { fa, md }.Where(x => x != null)) + ";";
+            if (wrong.Count == 0) log("✓ " + L.T("Gerät bestätigt") + "   (" + want + ")");
+            else log("⚠ " + L.T("Gerät meldet andere Werte") + ": " + string.Join(", ", wrong));
+            var h = Verified; if (h != null) h(want, string.Join(", ", wrong), wrong.Count == 0);
         }
 
         private void Loop()
@@ -216,8 +254,10 @@ namespace Ft991aBackup
                     while (commands.TryDequeue(out item))
                     {
                         var parts = item.Split('\u0001');
-                        radio.SendCommand(parts[0]);
+                        var sent = parts[0].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                        foreach (var cmd in sent) radio.SendCommand(cmd + ";");
                         log("→ " + parts[1] + "   (" + parts[0] + ")");
+                        Verify(radio, sent);
                     }
 
                     var st = radio.ReadIf();
@@ -258,6 +298,7 @@ namespace Ft991aBackup
             }
             finally
             {
+                ClearQueue();
                 if (radio != null) try { radio.Dispose(); } catch { }
                 if (stop) Raise(false, "pausiert");
             }
