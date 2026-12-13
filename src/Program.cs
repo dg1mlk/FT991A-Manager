@@ -63,8 +63,15 @@ namespace Ft991aBackup
                 Application.Run(f);
                 return 0;
             }
+            LoadRigSelection(); // Gerät aus settings.txt (fehlt die Zeile: FT-991A); Selbsttest und Snapshot bleiben beim FT-991A
             Application.Run(new MainForm(args.Length > 0 ? args[0] : null));
             return 0;
+        }
+
+        private static void LoadRigSelection()
+        {
+            try { if (File.Exists(MainForm.SettingsFile)) RigProfiles.Load(File.ReadAllLines(MainForm.SettingsFile)); }
+            catch { }
         }
 
         /// <summary>Sichern → Gerät verändern → Wiederherstellen → vergleichen (mit simuliertem Gerät).</summary>
@@ -403,6 +410,8 @@ namespace Ft991aBackup
             // DX-Cluster (Parser, Bandplan, Gerätesteuerung, Anmeldung) und digitale Decoder (synthetische Signale)
             ok &= DxSelfTest.Run(Console.Out);
             ok &= Digital.DigitalSelfTest.Run(Console.Out);
+            // Icom CI-V (IC-7300/IC-705): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation; FT-991A bleibt Standard
+            ok &= CivSelfTest.Run(Console.Out);
 
             Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FEHLGESCHLAGEN");
             return ok ? 0 : 1;

@@ -253,14 +253,20 @@ namespace Ft991aBackup
 
         private readonly ICatTransport io;
         private readonly Action<string> log;
+        private readonly RigProfile profile;
         private string originalAi;
         public string RadioId { get; private set; }
         public volatile bool CancelRequested;
 
-        public Ft991a(ICatTransport transport, Action<string> logger)
+        /// <summary>
+        /// CAT-Sitzung in der Zwischensprache des FT-991A. Bei Icom-Geräten ist transport eine CivCatBridge (CI-V);
+        /// profile = Gerät für Meldungen beim Verbinden (Standard: das aktive Gerät).
+        /// </summary>
+        public Ft991a(ICatTransport transport, Action<string> logger, RigProfile profile = null)
         {
             io = transport;
             log = logger ?? (s => { });
+            this.profile = profile ?? (transport is CivCatBridge ? RigProfiles.Current : RigProfiles.Ft991a);
         }
 
         // ---------------------------------------------------------------- Grundfunktionen
@@ -353,9 +359,9 @@ namespace Ft991aBackup
         {
             string id = Query("ID;", "ID");
             if (id == null)
-                throw new IOException(L.T("Keine Antwort vom Funkgerät. COM-Port (\"Enhanced COM Port\"), Baudrate (Menü 031 CAT RATE) und USB-Kabel prüfen."));
+                throw new IOException(profile.NoAnswerText);
             RadioId = id.Substring(2, id.Length - 3);
-            log(L.T("Verbunden, Geräte-ID ") + RadioId + (RadioId == Ft991aId ? L.T(" (FT-991A)") : L.T(" – ACHTUNG: kein FT-991A (erwartet 0670)")));
+            log(profile.ConnectedLog(RadioId));
 
             // Auto-Information abschalten, damit keine unaufgeforderten Meldungen dazwischenfunken
             string ai = Query("AI;", "AI");

@@ -102,8 +102,11 @@ namespace Ft991aBackup
 
         public const string GSend = "Senden", GRx = "Empfang und Filter", GFm = "FM, Relais und Anzeige", GCw = "CW";
 
-        /// <summary>Alle Funktionen; Befehle laut FT-991A CAT Operation Reference Manual.</summary>
-        public static readonly List<LiveFunc> All = new List<LiveFunc>
+        /// <summary>Funktionen des aktiven Geräts (RigProfiles.Current); beim FT-991A genau die Liste unten.</summary>
+        public static List<LiveFunc> All { get { return RigProfiles.Current.LiveFuncs; } }
+
+        /// <summary>Alle Funktionen des FT-991A; Befehle laut FT-991A CAT Operation Reference Manual.</summary>
+        public static readonly List<LiveFunc> Ft991a = new List<LiveFunc>
         {
             Level(GSend, "PWR", "RF PWR", "Sendeleistung", "PC", 5, 100, 3, v => v + " W", 50),
             Level(GSend, "MICG", "MIC GAIN", "Mikrofonverstärkung", "MG", 0, 100, 3, null, 30),
@@ -154,7 +157,7 @@ namespace Ft991aBackup
         static LiveFuncs()
         {
             // AGC: gelesen werden auch AUTO-FAST/-MID/-SLOW (4–6)
-            All.First(f => f.Key == "AGC").Normalize = v => v == "5" || v == "6" ? "4" : v;
+            Ft991a.First(f => f.Key == "AGC").Normalize = v => v == "5" || v == "6" ? "4" : v;
         }
 
         public static LiveFunc ByKey(string key) { return All.FirstOrDefault(f => f.Key == key); }

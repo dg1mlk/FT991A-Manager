@@ -53,10 +53,10 @@ namespace Ft991aBackup
             }
             if (!InRxRange(hz))
             {
-                Say(L.T("Frequenz außerhalb des Bereichs des FT-991A: ") + FormatMHz(hz) + " MHz");
+                Say(RigProfiles.Current.OutOfRangeText + FormatMHz(hz) + " MHz");
                 return false;
             }
-            char code = ModeCode(mode, hz);
+            char code = RigProfiles.Current.MapMode(ModeCode(mode, hz)); // FT-991A: unverändert
             string what = FormatMHz(hz) + " MHz" + (code != '\0' ? " " + MemoryFields.ModeText(code) : "") + (string.IsNullOrEmpty(reason) ? "" : " (" + reason + ")");
             // Als eine Einheit senden: der CAT-Thread schickt MA/MD/FA direkt hintereinander und liest danach zurück.
             // Reihenfolge wichtig: erst Betriebsart, dann Frequenz. Der FT-991A verschiebt beim Moduswechsel
@@ -123,10 +123,10 @@ namespace Ft991aBackup
             return Tune(f, mode, L.T("Betriebsart"));
         }
 
-        /// <summary>Empfangsbereiche des FT-991A: 30 kHz–56 MHz, 118–164 MHz, 420–470 MHz.</summary>
+        /// <summary>Empfangsbereich des aktiven Geräts (FT-991A: 30 kHz–56 MHz, 118–164 MHz, 420–470 MHz).</summary>
         public static bool InRxRange(long hz)
         {
-            return (hz >= 30000 && hz <= 56000000) || (hz >= 118000000 && hz <= 164000000) || (hz >= 420000000 && hz <= 470000000);
+            return RigProfiles.Current.InRxRange(hz);
         }
 
         /// <summary>

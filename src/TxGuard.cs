@@ -40,5 +40,87 @@ namespace Ft991aBackup
             }
             return kept.ToString();
         }
+
+        // ------------------------------------------------------------ CI-V (Icom IC-7300, IC-705)
+
+        /// <summary>
+        /// Sendesperre für CI-V: true, wenn der Rahmen zum Gerät darf. Verworfen werden
+        /// (1) alles, was Senden auslöst: 1C 00 01 (TX ein), 1C 01 02 (Tuner-Abstimmung, sendet einen Träger),
+        ///     17 (CW-Text senden), 28 (Sprachspeicher senden; nur 28 00 00 = Stopp geht durch), 16 46 01 (VOX ein);
+        /// (2) Speicher-/Menü-Schreibbefehle: 09 (VFO → Speicher), 0B (Speicher löschen), Schreiben mit 1A 00/1A 01/1A 02/1A 05;
+        /// (3) jeder Befehl, der nicht ausdrücklich freigegeben ist (Liste unten) – unbekannte Befehle gehen nie raus.
+        /// Ein Vorsatz 29 (bei anderen Icom-Geräten: Befehl für Haupt-/Neben-Empfänger; IC-7300/IC-705 kennen ihn laut
+        /// Reference Guide nicht) wird vorsorglich ausgepackt und der innere Befehl ebenso geprüft.
+        /// </summary>
+        public static bool AllowCiv(byte[] frame)
+        {
+            var f = CivFrame.Parse(frame);
+            string why = f == null ? "ungültig" : CivBlockReason(f.Payload);
+            if (why == null) return true;
+            BlockedCount++;
+            string hex = CivFrame.Hex(frame);
+            var h = Blocked;
+            if (h != null)
+            {
+                if (why == "tx") h(L.F("CI-V-Sendebefehl {0} gesperrt – das Programm schaltet das Gerät nicht auf Senden.", hex));
+                else if (why == "mem") h(L.F("CI-V-Schreibbefehl {0} gesperrt – das Programm schreibt keine Speicher oder Menüs.", hex));
+                else h(L.F("CI-V-Befehl {0} gesperrt (nicht freigegeben).", hex));
+            }
+            return false;
+        }
+
+        /// <summary>null = erlaubt; "tx" = Sendebefehl; "mem" = Schreibbefehl; "unbekannt" = nicht freigegeben.</summary>
+        public static string CivBlockReason(byte[] p)
+        {
+            if (p == null || p.Length == 0) return "unbekannt";
+            byte cmd = p[0];
+            int sub = p.Length > 1 ? p[1] : -1;
+            int len = p.Length;
+            // 29 00/01 <Befehl …> (andere Icom-Geräte) – vorsorglich den inneren Befehl prüfen
+            if (cmd == 0x29) return len >= 3 && (sub == 0x00 || sub == 0x01) ? CivBlockReason(Sub(p, 2)) : "unbekannt";
+
+            // (1) Senden
+            if (cmd == 0x1C && sub == 0x00 && len >= 3 && p[2] != 0x00) return "tx";        // 1C 00 01 = TX
+            if (cmd == 0x1C && sub == 0x01 && len >= 3 && p[2] == 0x02) return "tx";        // 1C 01 02 = Tuner abstimmen (sendet)
+            if (cmd == 0x1C && sub != 0x00 && sub != 0x01) return "tx";                      // übrige 1C-Befehle (z. B. Sendefrequenz-Monitor) nicht freigegeben
+            if (cmd == 0x17) return "tx";                                                    // CW-Text senden
+            if (cmd == 0x28) return len == 3 && sub == 0x00 && p[2] == 0x00 ? null : "tx";   // Sprachspeicher senden; 28 00 00 = Stopp
+            if (cmd == 0x16 && sub == 0x46 && len >= 3 && p[2] != 0x00) return "tx";        // VOX ein: Audio vom PC würde senden
+            if (cmd == 0x16 && sub == 0x47 && len >= 3 && p[2] != 0x00) return "tx";        // Break-in ein: CW-Tastung sendet ohne PTT
+
+            // (2) Speicher und Menüs schreiben
+            if (cmd == 0x09 || cmd == 0x0B) return "mem";
+            if (cmd == 0x1A && (sub == 0x00 || sub == 0x01 || sub == 0x02) && len > 4) return "mem"; // Speicher-/Bandstapel-/Keyer-Inhalt setzen
+            if (cmd == 0x1A && sub == 0x05 && len > 4) return "mem";                          // Menüeinstellung setzen (z. B. USB SEND, DATA VOX)
+
+            // (3) Freigabeliste – nur was der Live-Betrieb braucht
+            switch (cmd)
+            {
+                case 0x03: case 0x04: return len == 1 ? null : "unbekannt";       // Frequenz/Mode lesen
+                case 0x05: return len == 6 ? null : "unbekannt";                  // Frequenz setzen (5 Byte BCD)
+                case 0x06: return len == 2 || len == 3 ? null : "unbekannt";      // Mode (+ Filter) setzen
+                case 0x07: return len <= 2 ? null : "unbekannt";                  // VFO-Betrieb wählen (kein Speichern)
+                case 0x08: return len <= 3 ? null : "unbekannt";                  // Speicherkanal aufrufen (kein Speichern)
+                case 0x11: return len <= 2 ? null : "unbekannt";                  // Abschwächer
+                case 0x14: return sub >= 0x01 && sub <= 0x12 && (len == 2 || len == 4) ? null : "unbekannt"; // Pegel lesen/setzen
+                case 0x15: return len == 2 ? null : "unbekannt";                  // Messwerte nur lesen
+                case 0x16: return len == 2 || len == 3 ? null : "unbekannt";      // Funktionen ein/aus
+                case 0x19: return sub == 0x00 && len == 2 ? null : "unbekannt";   // Geräte-ID lesen
+                case 0x1A:
+                    if (sub == 0x03) return len <= 3 ? null : "unbekannt";       // ZF-Filterbreite
+                    if (sub == 0x06) return len == 2 || len == 4 ? null : "unbekannt"; // Datenmodus
+                    if (sub == 0x00 || sub == 0x01 || sub == 0x02 || sub == 0x05) return null; // nur lesen (Länge oben geprüft)
+                    return "unbekannt";
+                case 0x1C: return len <= 3 ? null : "unbekannt";                  // 1C 00 lesen/00, 1C 01 Tuner aus/ein/lesen
+                default: return "unbekannt";
+            }
+        }
+
+        private static byte[] Sub(byte[] p, int from)
+        {
+            var r = new byte[p.Length - from];
+            Array.Copy(p, from, r, 0, r.Length);
+            return r;
+        }
     }
 }

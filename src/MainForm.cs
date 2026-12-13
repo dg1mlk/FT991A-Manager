@@ -51,6 +51,9 @@ namespace Ft991aBackup
         private readonly ModernButton btnCancel = new ModernButton(L.T("✕  Abbrechen")) { Visible = false };
 
         private readonly FlowLayoutPanel connBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, Padding = new Padding(20, 6, 20, 6), WrapContents = false };
+        private readonly ModernCombo cbRig = new ModernCombo { Width = 96 };
+        private readonly TextBox txtCiv = new TextBox { Width = 38, Margin = new Padding(0, 9, 12, 0), BorderStyle = BorderStyle.FixedSingle, MaxLength = 3 };
+        private readonly Label lblCiv = new Label { Text = "CI-V", AutoSize = true, Margin = new Padding(0, 11, 6, 0) };
         private readonly ModernCombo cbPort = new ModernCombo { Width = 250 };
         private readonly ModernCombo cbBaud = new ModernCombo { Width = 80 };
         private readonly ModernCombo cbStop = new ModernCombo { Width = 50 };
@@ -122,6 +125,16 @@ namespace Ft991aBackup
         private bool dirty, loading, busy;
         private Ft991a current;
         private SimulatedRadio sim;
+        /// <summary>Simuliertes Icom-Gerät (CI-V), bleibt wie sim über mehrere Live-Sitzungen erhalten.</summary>
+        private ICatTransport civSim;
+
+        /// <summary>Übertragungsweg der Simulation für das aktive Gerät (FT-991A: wie bisher SimulatedRadio).</summary>
+        private ICatTransport SimTransport()
+        {
+            if (RigProfiles.Current.Protocol == RigProtocol.YaesuCat) { if (sim == null) sim = new SimulatedRadio(); return sim; }
+            if (civSim == null) civSim = RigProfiles.Current.CreateSimulation();
+            return civSim;
+        }
         private MemoryFields copied;
 
         private readonly Timer deviceTimer = new Timer { Interval = 900 };
@@ -279,10 +292,16 @@ namespace Ft991aBackup
             actionsRow.Controls.Add(tabBar);       // füllt den Rest
             actionsRow.Controls.Add(actionsRight); // zuletzt hinzugefügt = zuerst angedockt -> rechts
 
-            cbBaud.Items.AddRange(new object[] { "4800", "9600", "19200", "38400" });
+            cbBaud.Items.AddRange(RigProfiles.Current.Bauds); // FT-991A: 4800, 9600, 19200, 38400 wie bisher
             cbStop.Items.AddRange(new object[] { "1", "2" });
+            foreach (var rp in RigProfiles.All) cbRig.Items.Add(rp);
+            cbRig.SelectedItem = RigProfiles.Selected;
+            var icomNow = RigProfiles.Current as IcomProfile;
+            txtCiv.Text = icomNow != null ? icomNow.Address.ToString("X2") : "";
+            lblCiv.Visible = txtCiv.Visible = icomNow != null;
             connBar.Controls.AddRange(new Control[]
             {
+                Muted(L.T("Gerät"), new Padding(0, 9, 8, 0)), cbRig, lblCiv, txtCiv, Spacer(10),
                 Muted("Port", new Padding(0, 9, 8, 0)), cbPort, btnRefresh, Spacer(10),
                 Muted("Baud", new Padding(0, 9, 8, 0)), cbBaud,
                 Muted(L.T("Stoppbits"), new Padding(0, 9, 8, 0)), cbStop, chkSim, btnTest
@@ -427,6 +446,9 @@ namespace Ft991aBackup
                 ApplyTheme(); SaveSettings();
                 if (themeName == "radio") Log(L.T("Design „FT-991A“ – Display-Farbe ") + Theme.DisplayColorNames[displayColor] + L.T(" (wie Menü 006 DISPLAY COLOR am Gerät)."));
             };
+            cbRig.SelectionChangeCommitted += (s, e) => OnRigSelected();
+            txtCiv.Leave += (s, e) => OnCivAddressEntered();
+            txtCiv.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; OnCivAddressEntered(); } };
             chkSim.CheckedChanged += (s, e) => { cbPort.Enabled = cbBaud.Enabled = cbStop.Enabled = !chkSim.Checked; SetConn(null, null); };
             tabLive.Click += (s, e) => ShowPage(0);
             tabDx.Click += (s, e) => ShowPage(1);
@@ -632,7 +654,8 @@ namespace Ft991aBackup
                 cb.FlatAppearance.BorderColor = t.Border;
                 cb.FlatAppearance.CheckedBackColor = t.Accent;
             }
-            foreach (var c in new[] { cbPort, cbBaud, cbStop }) { c.BackColor = t.Surface2; c.ForeColor = t.Text; c.Invalidate(); }
+            foreach (var c in new[] { cbRig, cbPort, cbBaud, cbStop }) { c.BackColor = t.Surface2; c.ForeColor = t.Text; c.Invalidate(); }
+            txtCiv.BackColor = t.Surface2; txtCiv.ForeColor = t.Text; lblCiv.ForeColor = t.Muted;
             foreach (Control c in Descendants(this))
                 if (c is Panel && Equals(c.Tag, "card")) c.BackColor = t.Border;
             foreach (var b in Descendants(this).OfType<ModernButton>()) b.Invalidate();
@@ -1208,9 +1231,18 @@ namespace Ft991aBackup
 
         // ================================================================ Funkgerät
 
+        /// <summary>Menü-/Speichersicherung gibt es bisher nur für das FT-991A.</summary>
+        private bool BackupSupported()
+        {
+            if (RigProfiles.Current.SupportsBackup) return true;
+            MessageBox.Show(this, L.F("Lesen und Schreiben von Menüs und Speichern gibt es für das {0} noch nicht – nur den Live-Betrieb.", RigProfiles.Current.Name),
+                RigProfiles.Current.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return false;
+        }
+
         private void ReadFromRadio()
         {
-            if (busy || !ConfirmDiscard()) return;
+            if (busy || !BackupSupported() || !ConfirmDiscard()) return;
             bool menus, mems;
             if (!AskAreas(L.T("Aus Gerät lesen"), L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten."),
                           "Lesen", out menus, out mems)) return;
@@ -1233,7 +1265,7 @@ namespace Ft991aBackup
 
         private void WriteToRadio()
         {
-            if (busy) return;
+            if (busy || !BackupSupported()) return;
             gridMem.EndEdit(); gridMenu.EndEdit();
             var errors = new List<string>();
             var data = BuildDocument(errors);
@@ -1311,7 +1343,8 @@ namespace Ft991aBackup
             }
         }
 
-        private static readonly int[] Bauds = { 4800, 9600, 19200, 38400 };
+        /// <summary>Baudraten des aktiven Geräts (FT-991A: 4800, 9600, 19200, 38400).</summary>
+        private static int[] Bauds { get { return RigProfiles.Current.Bauds.Select(int.Parse).ToArray(); } }
 
         /// <summary>Öffnet den Port; antwortet das Gerät nicht, werden die anderen Baudraten probiert.</summary>
         private ICatTransport OpenWithAutoBaud(string port, int baud, StopBits stop, out int used)
@@ -1320,7 +1353,7 @@ namespace Ft991aBackup
             order.AddRange(Bauds.Where(b => b != baud));
             foreach (int b in order)
             {
-                SerialCatTransport t = new SerialCatTransport(port, b, stop);
+                ICatTransport t = RigProfiles.Current.OpenSerial(port, b, stop); // FT-991A: SerialCatTransport wie bisher
                 t.DiscardInput();
                 t.Send("ID;");
                 string a = t.ReadAnswer(700);
@@ -1387,17 +1420,22 @@ namespace Ft991aBackup
             if (busy || (live != null && live.Running)) return;
             var pi = cbPort.SelectedItem as PortItem;
             bool simulate = chkSim.Checked;
-            if (!simulate && pi == null) { Log(L.T("Live-Betrieb: kein COM-Port gefunden – ist der FT-991A per USB angeschlossen und eingeschaltet?")); return; }
+            if (!simulate && pi == null)
+            {
+                Log(RigProfiles.Current.Protocol == RigProtocol.YaesuCat ? L.T("Live-Betrieb: kein COM-Port gefunden – ist der FT-991A per USB angeschlossen und eingeschaltet?")
+                    : L.F("Live-Betrieb: kein COM-Port gefunden – ist das {0} per USB angeschlossen und eingeschaltet?", RigProfiles.Current.Name));
+                return;
+            }
             string port = pi == null ? null : pi.Name;
             int baud = int.Parse((string)cbBaud.SelectedItem ?? "4800");
             var stop = (string)cbStop.SelectedItem == "2" ? StopBits.Two : StopBits.One;
             live = new LiveController(() =>
             {
-                if (simulate) { if (sim == null) sim = new SimulatedRadio(); return sim; }
+                if (simulate) return SimTransport();
                 int used;
                 var t = OpenWithAutoBaud(port, baud, stop, out used);
                 if (used != baud) BeginInvoke(new Action(() => { cbBaud.SelectedIndex = cbBaud.Items.IndexOf(used.ToString()); SaveSettings(); }));
-                BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
+                BeginInvoke(new Action(() => SetConn(true, RigProfiles.Current.LiveText + port + "  ·  " + used + L.T(" Bd"))));
                 return t;
             }, Log);
             live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); tuning.ShowStatus(st); filter.ShowStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
@@ -1495,7 +1533,7 @@ namespace Ft991aBackup
                 {
                     ICatTransport t;
                     int used = baud;
-                    if (simulate) { if (sim == null) sim = new SimulatedRadio(); t = sim; }
+                    if (simulate) t = SimTransport();
                     else t = OpenWithAutoBaud(port, baud, stop, out used);
                     if (used != baud)
                     {
@@ -1507,7 +1545,8 @@ namespace Ft991aBackup
                         current = radio;
                         radio.Connect();
                         string id = radio.RadioId;
-                        BeginInvoke(new Action(() => SetConn(id == Ft991a.Ft991aId, (id == Ft991a.Ft991aId ? L.T("FT-991A verbunden") : L.T("Gerät-ID ") + id) +
+                        var rp = RigProfiles.Current;
+                        BeginInvoke(new Action(() => SetConn(rp.IsExpectedId(id), rp.ConnectedText(id) +
                             (simulate ? L.T(" (Simulation)") : "  ·  " + port + "  ·  " + used + " Bd"))));
                         work(radio);
                         try { var st = radio.ReadStatus(); BeginInvoke(new Action(() => ShowRadioStatus(st))); } catch { }
@@ -1586,6 +1625,7 @@ namespace Ft991aBackup
             busy = b;
             foreach (var btn in new Control[] { btnOpen, btnSave, btnSaveAs, btnRead, btnWrite, btnCsv, btnRefresh, btnTest, chkSim }) btn.Enabled = !b;
             cbPort.Enabled = cbBaud.Enabled = cbStop.Enabled = !b && !chkSim.Checked;
+            cbRig.Enabled = txtCiv.Enabled = !b;
             btnCancel.Visible = b;
             gridMem.ReadOnly = gridMenu.ReadOnly = b;
             if (!b)
@@ -1662,7 +1702,7 @@ namespace Ft991aBackup
 
             var enhanced = ports.FirstOrDefault(p => p.IsEnhanced);
             PortItem pick = null;
-            if (preferEnhanced && enhanced != null) pick = enhanced;
+            if (preferEnhanced && enhanced != null && RigProfiles.Current.PrefersEnhancedPort) pick = enhanced;
             if (pick == null && keep != null) pick = ports.FirstOrDefault(p => p.Name == keep);
             if (pick == null) pick = ports[0];
             cbPort.SelectedItem = pick;
@@ -1672,7 +1712,7 @@ namespace Ft991aBackup
 
         // ================================================================ Einstellungen merken
 
-        private static string SettingsFile
+        internal static string SettingsFile
         {
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FT991A-Backup", "settings.txt"); }
         }
@@ -1728,9 +1768,41 @@ namespace Ft991aBackup
                 {
                     p != null ? p.Name : "", (string)cbBaud.SelectedItem ?? "4800", (string)cbStop.SelectedItem ?? "1",
                     themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString(), waterfall.UserOff ? "1" : "0", scope.Mode.ToString(), scope.TimeBase.ToString()
-                });
+                }.Concat(RigProfiles.SettingsLines())); // angehängt: Gerät, CI-V-Adresse (ältere Versionen lesen nur die ersten Zeilen)
             }
             catch { }
+        }
+
+        /// <summary>Gerät gewählt: wird gespeichert und gilt nach einem Neustart (Live-Reiter und Funktionen hängen vom Gerät ab).</summary>
+        private void OnRigSelected()
+        {
+            var p = cbRig.SelectedItem as RigProfile;
+            if (p == null || p == RigProfiles.Selected) return;
+            RigProfiles.Selected = p;
+            SaveSettings();
+            if (p == RigProfiles.Current) { Log(L.F("Gerät: {0}.", p.Name)); return; }
+            Log(L.F("Gerät {0} gewählt – gilt nach einem Neustart des Programms.", p.Name));
+            MessageBox.Show(this, L.F("Gerät {0} gewählt – gilt nach einem Neustart des Programms.", p.Name), p.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>CI-V-Adresse übernehmen (hex, z. B. 94 oder A4); leer = Standard des Geräts.</summary>
+        private void OnCivAddressEntered()
+        {
+            var icom = RigProfiles.Current as IcomProfile;
+            if (icom == null) return;
+            int adr = txtCiv.Text.Trim().Length == 0 ? icom.DefaultAddress : RigProfiles.ParseAddress(txtCiv.Text);
+            if (adr < 0)
+            {
+                Log(L.F("Ungültige CI-V-Adresse „{0}“ – erlaubt sind 01 bis DF (hex), z. B. {1}.", txtCiv.Text, icom.DefaultAddress.ToString("X2")));
+                txtCiv.Text = icom.Address.ToString("X2");
+                return;
+            }
+            txtCiv.Text = ((byte)adr).ToString("X2");
+            if (adr == icom.Address) return;
+            icom.Address = (byte)adr;
+            civSim = null;
+            SaveSettings();
+            Log(L.F("CI-V-Adresse {0}h – gilt ab der nächsten Verbindung.", txtCiv.Text));
         }
     }
 }

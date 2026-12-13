@@ -158,7 +158,7 @@ namespace Ft991aBackup
             }
             if (c == "SM0") { answers.Enqueue("SM0" + rnd.Next(20, 140).ToString("000") + ";"); return; }
             if (c == "RM4" || c == "RM5" || c == "RM6") { answers.Enqueue(c + "000;"); return; } // Simulation sendet nie
-            foreach (var f in LiveFuncs.All)
+            foreach (var f in LiveFuncs.Ft991a) // die Simulation ist immer ein FT-991A
             {
                 if (f.Kind == LiveKind.Fixed) continue;
                 if (c == f.ReadCmd)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -14,70 +14,43 @@ namespace Ft991aBackup
     /// </summary>
     public static class FilterWidth
     {
-        // Index → Hz, 0 = nicht vorhanden; Index 0 = Grundeinstellung
-        private static readonly int[] SsbNarrow = { 1500, 200, 400, 600, 850, 1100, 1350, 1500, 1650, 1800 };
-        private static readonly int[] SsbWide = { 2400, 0, 0, 0, 0, 0, 0, 0, 0, 1800, 1950, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3200 };
-        private static readonly int[] CwNarrow = { 500, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500 };
-        private static readonly int[] CwWide = { 2400, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500, 800, 1200, 1400, 1700, 2000, 2400, 3000 };
-        private static readonly int[] DataNarrow = { 300, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500 };
-        private static readonly int[] DataWide = { 500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 500, 800, 1200, 1400, 1700, 2000, 2400, 3000 };
+        /// <summary>Stufentabelle des aktiven Geräts (FT-991A: Ft991aFilters, Werte unverändert).</summary>
+        private static IFilterTable T { get { return RigProfiles.Current.Filters; } }
 
         /// <summary>Aktuelle Betriebsart (MD-Code) und Schmalfilter – vom Live-Betrieb gesetzt, für die Anzeige der Hz-Werte.</summary>
         public static char Mode = '0';
         public static bool? Narrow;
 
-        /// <summary>"SSB", "CW", "DATA" oder null (keine einstellbare Bandbreite, z. B. AM/FM).</summary>
-        public static string Group(char mode)
-        {
-            switch (mode)
-            {
-                case '1': case '2': return "SSB";
-                case '3': case '7': return "CW";
-                case '6': case '9': case '8': case 'C': return "DATA";
-                default: return null;
-            }
-        }
+        /// <summary>Breitenstufen sind bekannt: beim FT-991A erst, wenn NAR gelesen ist; Geräte ohne NAR sofort.</summary>
+        public static bool NarrowKnown { get { return Narrow != null || !T.UsesNarrow; } }
+        public static bool NarrowValue { get { return Narrow ?? false; } }
+        /// <summary>Gerät hat Schmalfilter NAR (FT-991A) bzw. Stufe 00 = Grundeinstellung.</summary>
+        public static bool UsesNarrow { get { return T.UsesNarrow; } }
+        public static bool HasDefault { get { return T.HasDefault; } }
 
-        private static int[] Table(char mode, bool narrow)
-        {
-            switch (Group(mode))
-            {
-                case "SSB": return narrow ? SsbNarrow : SsbWide;
-                case "CW": return narrow ? CwNarrow : CwWide;
-                case "DATA": return narrow ? DataNarrow : DataWide;
-                default: return null;
-            }
-        }
+        /// <summary>"SSB", "CW", "DATA" oder null (keine einstellbare Bandbreite, z. B. AM/FM).</summary>
+        public static string Group(char mode) { return T.Group(mode); }
 
         /// <summary>Bandbreite in Hz für Stufe <paramref name="index"/>; -1 = gibt es in dieser Betriebsart nicht.</summary>
-        public static int Hz(char mode, bool narrow, int index)
-        {
-            var t = Table(mode, narrow);
-            return t != null && index >= 0 && index < t.Length && t[index] > 0 ? t[index] : -1;
-        }
+        public static int Hz(char mode, bool narrow, int index) { return T.Hz(mode, narrow, index); }
 
-        /// <summary>Einstellbare Stufen (ohne 00), aufsteigend nach Breite.</summary>
-        public static int[] Steps(char mode, bool narrow)
-        {
-            var t = Table(mode, narrow);
-            if (t == null) return new int[0];
-            return Enumerable.Range(1, t.Length - 1).Where(i => t[i] > 0).OrderBy(i => t[i]).ToArray();
-        }
+        /// <summary>Einstellbare Stufen (FT-991A ohne 00), aufsteigend nach Breite.</summary>
+        public static int[] Steps(char mode, bool narrow) { return T.Steps(mode, narrow); }
 
         /// <summary>Anzeige für den gelesenen Wert, z. B. "2400 Hz".</summary>
         public static string Text(int index)
         {
             if (Mode != '0' && Group(Mode) == null) return L.T("fest"); // AM/FM: keine einstellbare Bandbreite
-            if (Group(Mode) == null || Narrow == null) return index == 0 ? L.T("Standard") : L.F("Stufe {0}", index);
-            int hz = Hz(Mode, Narrow.Value, index);
+            if (Group(Mode) == null || !NarrowKnown) return index == 0 && HasDefault ? L.T("Standard") : L.F("Stufe {0}", index);
+            int hz = Hz(Mode, NarrowValue, index);
             return hz > 0 ? hz.ToString(CultureInfo.InvariantCulture) + " Hz" : L.F("Stufe {0}", index);
         }
 
         /// <summary>Vor dem Senden: auf eine gültige Stufe der aktuellen Betriebsart bringen (unbekannt = unverändert).</summary>
         public static int Clamp(int index)
         {
-            if (Group(Mode) == null || Narrow == null || index == 0) return index;
-            var steps = Steps(Mode, Narrow.Value);
+            if (Group(Mode) == null || !NarrowKnown || (index == 0 && HasDefault)) return index;
+            var steps = Steps(Mode, NarrowValue);
             if (steps.Contains(index)) return index;
             int lo = steps.Min(), hi = steps.Max();
             return index < lo ? lo : index > hi ? hi : steps.OrderBy(s => Math.Abs(s - index)).First();
@@ -86,9 +59,8 @@ namespace Ft991aBackup
         /// <summary>Bereich als Text, z. B. "1800 – 3200 Hz".</summary>
         public static string RangeText(char mode, bool narrow)
         {
-            var t = Table(mode, narrow);
-            if (t == null) return "";
-            var hz = Steps(mode, narrow).Select(i => t[i]).ToList();
+            var hz = Steps(mode, narrow).Select(i => Hz(mode, narrow, i)).Where(x => x > 0).ToList();
+            if (hz.Count == 0) return "";
             return hz.Min() + " – " + hz.Max() + " Hz";
         }
     }
@@ -129,6 +101,7 @@ namespace Ft991aBackup
             narrower.Click += (s, e) => StepWidth(-1);
             wider.Click += (s, e) => StepWidth(+1);
             standard.Click += (s, e) => { if (standard.Enabled) Send("WIDTH", "00"); };
+            standard.Visible = FilterWidth.HasDefault; // Icom: 00 ist eine echte Stufe (50 Hz), keine Grundeinstellung
             shift.Changing += v =>
             {
                 shiftText.Text = ShiftText(v);
@@ -172,8 +145,8 @@ namespace Ft991aBackup
         /// <summary>Eine Stufe schmaler/breiter; an den Enden von schmal auf breit (NAR) umschalten.</summary>
         private void StepWidth(int dir)
         {
-            if (FilterWidth.Group(FilterWidth.Mode) == null || FilterWidth.Narrow == null) return;
-            bool narrow = FilterWidth.Narrow.Value;
+            if (FilterWidth.Group(FilterWidth.Mode) == null || !FilterWidth.NarrowKnown) return;
+            bool narrow = FilterWidth.NarrowValue;
             var steps = FilterWidth.Steps(FilterWidth.Mode, narrow);
             int cur; int.TryParse(widthValue, out cur);
             int hz = FilterWidth.Hz(FilterWidth.Mode, narrow, cur);
@@ -182,6 +155,7 @@ namespace Ft991aBackup
             if (pos < 0) pos = steps.Length - 1;
             int next = pos + dir;
             if (next >= 0 && next < steps.Length) { Send("WIDTH", steps[next].ToString("00", CultureInfo.InvariantCulture)); return; }
+            if (!FilterWidth.UsesNarrow) return;
             if (dir > 0 && narrow) Send("NAR", "0");
             else if (dir < 0 && !narrow) Send("NAR", "1");
         }
@@ -210,9 +184,9 @@ namespace Ft991aBackup
         {
             var t = Theme.Current;
             bool adjustable = FilterWidth.Group(FilterWidth.Mode) != null;
-            bool known = adjustable && FilterWidth.Narrow != null;
+            bool known = adjustable && FilterWidth.NarrowKnown;
             narrower.Enabled = wider.Enabled = connected && known;
-            standard.Enabled = connected && known;
+            standard.Enabled = connected && known && FilterWidth.HasDefault;
             standard.ForeColor = standard.Enabled ? t.Accent : t.Muted;
             int idx;
             if (!connected) width.Text = "–";
@@ -220,6 +194,7 @@ namespace Ft991aBackup
             else width.Text = widthValue != null && int.TryParse(widthValue, out idx) ? FilterWidth.Text(idx) : "…";
             if (!connected) range.Text = "";
             else if (!adjustable) range.Text = FilterWidth.Mode == '0' ? "" : L.T("AM/FM: nur NAR");
+            else if (!FilterWidth.UsesNarrow) range.Text = FilterWidth.RangeText(FilterWidth.Mode, false);
             else range.Text = FilterWidth.Narrow == null ? "" : (FilterWidth.Narrow.Value ? L.T("schmal") : L.T("breit")) + " " + FilterWidth.RangeText(FilterWidth.Mode, FilterWidth.Narrow.Value);
             tip.SetToolTip(range, range.Text);
             shift.Enabled = shiftZero.Enabled = connected && shiftValue != null;
