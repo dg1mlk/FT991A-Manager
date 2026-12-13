@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [Unveröffentlicht]
 
 ### Neu
+- Digital: RTTY-Encoder (Baudot mit Buchstaben-/Ziffernumschaltung, weiche Tonübergänge), vorerst nur im Selbsttest.
 - Digital: FT4-Decoder im 7,5-Sekunden-Takt und FT4-Encoder (nur Selbsttest).
 - Digital: FT8-Decoder im 15-Sekunden-Takt (200–3000 Hz, mehrere Signale gleichzeitig, bis etwa -18 dB) mit Hinweis bei falsch gehender PC-Uhr. Verfahren nach ft8_lib (MIT-Lizenz).
 - Digital: Sende-Encoder für FT8 (GFSK) und WSPR, vorerst nur im Selbsttest – das Programm sendet weiterhin nicht.

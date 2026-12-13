@@ -39,6 +39,7 @@ internal static class DigitalSelfTest
         psk &= wsprList;
         psk &= TestFt8(log);
         psk &= TestWsprEncoder(log);
+        psk &= TestRttyEncoder(log);
         return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate && psk;
     }
 
@@ -129,6 +130,41 @@ internal static class DigitalSelfTest
             + $"Empfang {signals[0].Snr} dB {strong} (SNR {a?.Snr}, DT {a?.Dt}), {signals[1].Snr} dB {middle} (SNR {b?.Snr}, DT {b?.Dt}), {signals[2].Snr} dB {weak} (SNR {c2?.Snr})"
             + $"; {found.Count} Meldung(en) in {ms} ms; nur Rauschen {silent.Count})");
         foreach (var f in found) log.Write("  " + f.Line);
+        return ok;
+    }
+
+    /// <summary>RTTY: Encoder → Audio mit Rauschen → Decoder, Amateurfunk (45,45 Bd/170 Hz) und DWD-Format (50 Bd/450 Hz).</summary>
+    private static bool TestRttyEncoder(TextWriter log)
+    {
+        const int rate = 48000;
+        const string message = "RYRYRY CQ CQ DE DG0TEST DG0TEST PSE K\nUR RST 599 5NN 73 TU ?";
+        string Decode(int baudX100, int shift, int center)
+        {
+            var wave = RttyEncoder.Audio(message, rate, center + shift / 2.0, shift, baudX100 / 100.0, amplitude: 0.3);
+            var random = new Random(baudX100);
+            var pcm = new short[wave.Length + rate];
+            for (var i = 0; i < pcm.Length; i++)
+            {
+                var g = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+                var v = (i < wave.Length ? wave[i] : 0) + 0.08 * g;
+                pcm[i] = (short)Math.Clamp(v * 32767, -32768, 32767);
+            }
+            var engine = new DecoderEngine(new DecoderSelection("RTTY", baudX100, shift, center).Settings(rate));
+            var text = new StringBuilder();
+            engine.TextDecoded += value => text.Append(value);
+            for (var i = 0; i < pcm.Length; i += 1024) engine.Process(pcm[i..Math.Min(pcm.Length, i + 1024)]);
+            return text.ToString().Replace("\r", "");
+        }
+        var ham = Decode(4545, 170, 2040);
+        var dwd = Decode(5000, 450, 1900);
+        bool Contains(string s) => s.Contains("CQ CQ DE DG0TEST DG0TEST PSE K", StringComparison.Ordinal) &&
+                                   s.Contains("UR RST 599 5NN 73 TU ?", StringComparison.Ordinal);
+        var codes = RttyEncoder.Codes("A1 2");
+        bool shifts = codes.SequenceEqual([RttyEncoder.Ltrs, RttyEncoder.Ltrs, 3, RttyEncoder.Figs, 23, 4, RttyEncoder.Figs, 19]);
+        bool unsupported = RttyEncoder.Unsupported("ÄB+c") == "Ä+";
+        bool ok = Contains(ham) && Contains(dwd) && shifts && unsupported;
+        log.WriteLine($"Digital RTTY-Encoder: {(ok ? "OK" : "FEHLER")} (45,45 Bd/170 Hz {Contains(ham)}, 50 Bd/450 Hz {Contains(dwd)}, Umschaltung {shifts}, nicht sendbar {unsupported})");
+        if (!ok) log.WriteLine($"  Text 170 Hz: {ham.Replace('\n', '|')}\n  Text 450 Hz: {dwd.Replace('\n', '|')}");
         return ok;
     }
 
