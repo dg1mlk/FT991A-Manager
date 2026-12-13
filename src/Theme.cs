@@ -285,7 +285,7 @@ namespace Ft991aBackup
         public RadioDisplay()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-            Size = new Size(360, HeaderBoxHeight);
+            Size = new Size(290, HeaderBoxHeight); // reicht für „470.000.00“ plus VFO/MEM links und Betriebsart rechts
         }
 
         public void SetStatus(RadioStatus s, string mode)
