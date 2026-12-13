@@ -206,7 +206,7 @@ namespace Ft991aBackup
             header.Controls.Add(meter);
             header.Controls.Add(meterBars);
             header.Controls.Add(waterfall);
-            meter.StyleChanged += () => { PlaceHeader(); SaveSettings(); };
+            meter.MeterStyleChanged += () => { PlaceHeader(); SaveSettings(); };
             waterfall.UserOffChanged += SaveSettings;
             lblConn.AutoSize = true;
             lblConn.Font = new Font("Segoe UI Semibold", 9.5f);

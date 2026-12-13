@@ -15,6 +15,8 @@ namespace Ft991aBackup
     public class LiveWaterfall : Control
     {
         private const int FftSize = 4096, Hop = 2048, SpecH = 30, LabelH = 14;
+        // ruhige Darstellung: etwa 7 Wasserfallzeilen pro Sekunde, jede gemittelt über mehrere FFTs; Spektrumlinie zusätzlich geglättet
+        private const double LinesPerSecond = 7, TraceSmoothing = 0.3;
         private const double MaxHz = 3000;
 
         private Thread worker;
@@ -66,7 +68,7 @@ namespace Ft991aBackup
             running = true; message = null;
             cts = new CancellationTokenSource();
             var token = cts.Token;
-            worker = new Thread(() => Capture(dev.Id, token)) { IsBackground = true, Name = "NF-Wasserfall" };
+            worker = new Thread(() => RunCapture(dev, token)) { IsBackground = true, Name = "NF-Wasserfall" };
             worker.Start();
             Invalidate();
         }
@@ -81,33 +83,43 @@ namespace Ft991aBackup
             Invalidate();
         }
 
-        private void Capture(uint device, CancellationToken token)
+        private void RunCapture(AudioInputDevice device, CancellationToken token)
         {
             try
             {
-                using (var input = new DigitalAudioInput())
+                var ring = new float[FftSize];
+                var frame = new float[FftSize];
+                int pos = 0, filled = 0, sinceLast = 0, bins = 0, perLine = 3, frames = 0;
+                float[] acc = null;
+                var window = new double[FftSize];
+                for (int i = 0; i < FftSize; i++) window[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (FftSize - 1));
+                // gemeinsamer Eingang (src\Digital\SharedAudioInput): ein Aufnahmehandle für Decoder und Wasserfall
+                SharedAudioInput.Read(device, token, rate =>
                 {
-                    int rate = input.Start(device);
-                    var buf = new float[FftSize];
-                    int fill = 0, sinceLast = 0;
-                    var window = new double[FftSize];
-                    for (int i = 0; i < FftSize; i++) window[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (FftSize - 1));
-                    int bins = (int)(MaxHz * FftSize / rate);
-                    input.Read(token, samples =>
+                    bins = (int)(MaxHz * FftSize / rate);
+                    perLine = Math.Max(1, (int)Math.Round(rate / (double)Hop / LinesPerSecond));
+                }, samples =>
+                {
+                    foreach (var s in samples)
                     {
-                        foreach (var s in samples)
+                        ring[pos] = s / 32768f;
+                        pos = (pos + 1) % FftSize;
+                        if (filled < FftSize) filled++;
+                        if (filled == FftSize && ++sinceLast >= Hop && bins > 0)
                         {
-                            if (fill < FftSize) buf[fill++] = s / 32768f;
-                            else { Array.Copy(buf, 1, buf, 0, FftSize - 1); buf[FftSize - 1] = s / 32768f; }
-                            if (fill == FftSize && ++sinceLast >= Hop)
-                            {
-                                sinceLast = 0;
-                                var line = Spectrum(buf, window, bins);
-                                if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => AddLine(line)));
-                            }
+                            sinceLast = 0;
+                            for (int i = 0; i < FftSize; i++) frame[i] = ring[(pos + i) % FftSize];
+                            var spec = Spectrum(frame, window, bins);
+                            if (acc == null || acc.Length != spec.Length) { acc = new float[spec.Length]; frames = 0; }
+                            for (int i = 0; i < spec.Length; i++) acc[i] += spec[i];
+                            if (++frames < perLine) continue;
+                            var line = new float[acc.Length];
+                            for (int i = 0; i < acc.Length; i++) { line[i] = acc[i] / frames; acc[i] = 0; }
+                            frames = 0;
+                            if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(() => AddLine(line)));
                         }
-                    });
-                }
+                    }
+                });
             }
             catch (Exception ex)
             {
@@ -170,8 +182,9 @@ namespace Ft991aBackup
             }
             // Rauschboden langsam nachführen (unteres Viertel der Werte)
             var sorted = (float[])line.Clone(); Array.Sort(sorted);
-            floorDb += (sorted[sorted.Length / 4] - floorDb) * 0.05;
-            lastLine = line;
+            floorDb += (sorted[sorted.Length / 4] - floorDb) * 0.02;
+            if (lastLine == null || lastLine.Length != line.Length) lastLine = (float[])line.Clone();
+            else for (int x = 0; x < w; x++) lastLine[x] += (float)((line[x] - lastLine[x]) * TraceSmoothing);
 
             if (fall == null || fall.Width != w || fall.Height != h)
             {

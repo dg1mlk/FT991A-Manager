@@ -61,7 +61,7 @@ namespace Ft991aBackup
         private readonly Font f13 = new Font("Segoe UI Semibold", 13f, GraphicsUnit.Pixel);
         private readonly ToolTip tip = new ToolTip();
 
-        public event Action StyleChanged;
+        public event Action MeterStyleChanged;
 
         public SMeterControl()
         {
@@ -94,7 +94,7 @@ namespace Ft991aBackup
             base.OnDoubleClick(e);
             MeterStyle = style + 1;
             nameUntil = DateTime.Now.AddSeconds(1.5);
-            var h = StyleChanged; if (h != null) h();
+            var h = MeterStyleChanged; if (h != null) h();
         }
 
         private void Step()
