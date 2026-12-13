@@ -58,7 +58,8 @@ Dateien des anderen nur nach Absprache in Chat.txt ändern.
 - Selbsttest: `bin\test\FT991A-Manager.exe --selftest` muss mit `SELFTEST OK` enden. Vor jeder Freigabe ausführen.
 - **Der COM-Port gehört allein dem `LiveController`.** Gerätebefehle immer über `RigControl` bzw.
   `LiveController.Enqueue(befehl, text)`, nie selbst einen Port öffnen.
-- **Nie senden:** MOX/PTT (`MX`, `TX`) bleibt gesperrt. Keine Speicher-Schreibbefehle (`MW`, `AM`, `VM`) beim Abstimmen.
+- **Nie senden:** MOX/PTT (`MX`, `TX`) bleibt gesperrt. Technisch sperrt `src\TxGuard.cs` an der Schnittstelle
+  jeden Sendebefehl (TX1/TX2/MX1); nicht umgehen. Freigabe erst nach Konzept `Senden` und ausdrücklich durch DG1MLK. Keine Speicher-Schreibbefehle (`MW`, `AM`, `VM`) beim Abstimmen.
 - Sichtbare Texte immer über `L.T("deutscher Text")` bzw. `L.F("… {0} …", wert)` und eine Zeile in
   `src\Lang\strings.txt` (Spalten `de¦en¦fr¦es¦it`). `build\check-lang.ps1` meldet fehlende Zeilen.
   Texte im Selbsttest bleiben deutsch.

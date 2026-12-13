@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 
 ## [Unveröffentlicht]
 
+### Neu
+- Zentrale Sendesperre an der Schnittstelle: Befehle, die das Gerät auf Senden schalten würden, kommen nie beim FT-991A an (Vorbereitung für späteres Senden in den Digital-Betriebsarten).
+
 ## [0.0.06] – 2026-12-13
 
 ### Neu

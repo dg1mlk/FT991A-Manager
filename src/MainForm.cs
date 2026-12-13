@@ -151,6 +151,7 @@ namespace Ft991aBackup
             display.ModeSelected += m => rig.SetMode(m);
             display.Info += s => Log(s);
             rig.Info += s => Log(s);
+            TxGuard.Blocked += s => Log(s);
             dxPage = new DxClusterPage(rig);
             digitalPage = new Digital.DigitalPage(rig);
             kwPage = new KwSchedulePage(rig);

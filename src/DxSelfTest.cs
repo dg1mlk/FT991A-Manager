@@ -70,6 +70,16 @@ namespace Ft991aBackup
                     Check(iMa >= 0 && iMd == iMa + 1 && iFa == iMd + 1, "MA, MD, FA direkt hintereinander gesendet (Mode vor Frequenz)");
                 }
                 Check(!sim.WrittenCommands.Exists(x => x.StartsWith("VM") || x.StartsWith("MW") || x.StartsWith("AM")), "kein Speicher-Schreibbefehl");
+
+                // zentrale Sendesperre: TX1/TX2/MX1 erreichen das Gerät nie, Empfang (TX0/MX0) und Abfragen schon
+                int blockedBefore = TxGuard.BlockedCount;
+                Check(TxGuard.Filter("TX1;") == "" && TxGuard.Filter("TX2;") == "" && TxGuard.Filter("MX1;") == "", "Sendebefehle werden verworfen");
+                Check(TxGuard.Filter("TX0;") == "TX0;" && TxGuard.Filter("MX0;") == "MX0;" && TxGuard.Filter("TX;") == "TX;", "Empfang und Abfrage gehen durch");
+                Check(TxGuard.Filter("FA014074000;TX1;MD0C;") == "FA014074000;MD0C;", "Sendebefehl aus Befehlskette entfernt");
+                Check(TxGuard.Filter("FA014074000;") == "FA014074000;", "normale Befehle unverändert");
+                sim.Send("TX1;");
+                lock (sim.WrittenCommands) Check(!sim.WrittenCommands.Exists(x => x.StartsWith("TX1") || x.StartsWith("TX2") || x.StartsWith("MX1")), "kein Sendebefehl am Gerät angekommen");
+                Check(TxGuard.BlockedCount - blockedBefore == 5, "jeder gesperrte Sendebefehl gezählt");
                 Check(gotVerify.Wait(3000) && verified == true && verifiedWant == "FA014074000;MD0C;", "Rücklesen bestätigt Frequenz und Mode");
 
                 // CW-U -> USB: das Gerät verschiebt beim Moduswechsel um 700 Hz; die Frequenz muss trotzdem exakt stimmen

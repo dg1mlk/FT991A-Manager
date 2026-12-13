@@ -39,6 +39,8 @@ namespace Ft991aBackup
 
         public void Send(string command)
         {
+            command = TxGuard.Filter(command); // zentrale Sendesperre
+            if (command.Length == 0) return;
             port.Write(command);
         }
 
@@ -113,6 +115,8 @@ namespace Ft991aBackup
 
         public void Send(string command)
         {
+            command = TxGuard.Filter(command); // zentrale Sendesperre wie an der echten Schnittstelle
+            if (command.Length == 0) return;
             string c = command.TrimEnd(';');
             if (c == "ID") { answers.Enqueue("ID0670;"); return; }
             if (c == "AI") { answers.Enqueue("AI" + ai + ";"); return; }

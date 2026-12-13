@@ -599,3 +599,4 @@ Knöpfe für Betriebsart und Band ein-/ausblenden¦Show/hide mode and band butto
 Empfang¦Receive¦Réception¦Recepción¦Ricezione
 FM, CW und Anzeige¦FM, CW and display¦FM, CW et affichage¦FM, CW y pantalla¦FM, CW e display
 Klick: Tonfrequenz für den Decoder übernehmen¦Click to tune the decoder to this audio frequency¦Cliquer pour régler le décodeur sur cette fréquence audio¦Haz clic para ajustar el decodificador a esta frecuencia de audio¦Fai clic per impostare il decoder su questa frequenza audio
+Sendebefehl {0} gesperrt – das Programm schaltet das Gerät nicht auf Senden.¦Transmit command {0} blocked – the program never switches the radio to transmit.¦Commande d’émission {0} bloquée – le programme ne passe jamais l’appareil en émission.¦Comando de transmisión {0} bloqueado – el programa nunca pone el equipo en transmisión.¦Comando di trasmissione {0} bloccato – il programma non mette mai l’apparato in trasmissione.
