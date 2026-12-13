@@ -140,10 +140,11 @@ namespace Ft991aBackup
             }
             if (c == "MD0") { char m = ReadMode(); return m != '\0' ? "MD0" + m + ";" : null; }
             if (c.StartsWith("MD0") && c.Length == 4) return SetMode(c[3]) ? null : "?;";
-            if (c == "SM0") return Meter("SM0", 0x02);
-            if (c == "RM4") return Meter("RM4", 0x13); // ALC
-            if (c == "RM5") return Meter("RM5", 0x11); // Po
-            if (c == "RM6") return Meter("RM6", 0x12); // SWR
+            // Messwerte in die Skala des Programms umrechnen (S9 = 130 wie beim FT-991A, Po in Watt, SWR)
+            if (c == "SM0") return Meter("SM0", 0x02, IcomMeter.SRaw);
+            if (c == "RM4") return Meter("RM4", 0x13, IcomMeter.AlcRaw); // ALC
+            if (c == "RM5") return Meter("RM5", 0x11, v => IcomMeter.PoRaw(v, profile.MaxPowerWatts)); // Po
+            if (c == "RM6") return Meter("RM6", 0x12, IcomMeter.SwrRaw); // SWR
             if (c == "MA")
             {
                 // Speicher → VFO: bei Icom einfach VFO-Betrieb wählen (07); dabei wird nichts gespeichert
@@ -155,10 +156,15 @@ namespace Ft991aBackup
             {
                 int ch;
                 if (!int.TryParse(c.Substring(2), NumberStyles.None, CultureInfo.InvariantCulture, out ch) || ch < 1 || ch > 99) return "?;";
-                // 08 0001–0099: Speicherkanal aufrufen (nur lesen, kein Schreiben). // ungeprüft am Gerät
-                if (!Set(Cat(new byte[] { 0x08 }, Bcd.ToBcd(ch, 2)))) return "?;";
-                memoryMode = true; memoryChannel = ch.ToString("D3");
-                return null;
+                return SelectMemory(ch) ? null : "?;";
+            }
+            // Kanal ▲ / ▼ (FT-991A CH0/CH1): bei Icom den nächsten Kanal direkt aufrufen
+            if (c == "CH0" || c == "CH1")
+            {
+                int ch = int.Parse(memoryChannel, CultureInfo.InvariantCulture);
+                if (memoryMode) ch += c == "CH0" ? 1 : -1;
+                if (ch > 99) ch = 1; else if (ch < 1) ch = 99;
+                return SelectMemory(ch) ? null : "?;";
             }
             // Menü- und Speichersicherung für Icom gibt es noch nicht: ohne Busverkehr ablehnen
             if (c.StartsWith("EX") || c.StartsWith("MT")) return "?;";
@@ -225,12 +231,44 @@ namespace Ft991aBackup
             return "IF" + memoryChannel + hz.ToString("D9") + "+000000" + mode + (memoryMode ? "1" : "0") + "0000;";
         }
 
-        /// <summary>15 xx: Messwert 0000–0255 (2 Byte BCD) → Antwort prefix + 3 Ziffern.</summary>
-        private string Meter(string prefix, byte sub)
+        /// <summary>15 xx: Messwert 0000–0255 (2 Byte BCD), umgerechnet → Antwort prefix + 3 Ziffern.</summary>
+        private string Meter(string prefix, byte sub, Func<int, int> convert)
         {
             var d = Query(0x15, sub);
             int v = d != null && d.Length >= 2 ? Bcd.FromBcd(d, 0, 2) : -1;
-            return v >= 0 ? prefix + Math.Min(255, v).ToString("000", CultureInfo.InvariantCulture) + ";" : null;
+            if (v < 0) return null;
+            v = Math.Max(0, Math.Min(255, convert(v)));
+            return prefix + v.ToString("000", CultureInfo.InvariantCulture) + ";";
+        }
+
+        /// <summary>
+        /// Speicherkanal aufrufen: 08 (Speicherbetrieb) und 08 &lt;Kanal 2 Byte BCD&gt;. Es wird nichts gespeichert.
+        /// IC-705: Kanal innerhalb der eingestellten Speichergruppe. // ungeprüft am Gerät
+        /// </summary>
+        private bool SelectMemory(int ch)
+        {
+            if (!Set(0x08)) return false;
+            if (!Set(Cat(new byte[] { 0x08 }, Bcd.ToBcd(ch, 2)))) return false;
+            memoryMode = true; memoryChannel = ch.ToString("D3");
+            return true;
+        }
+
+        // ------------------------------------------------------------ Rohzugriff für Sicherung/Wiederherstellung (IcomBackup)
+
+        /// <summary>Abfrage mit beliebiger Payload: Daten nach der Payload, oder null (NG/keine Antwort). ng = Gerät meldet NG.</summary>
+        public byte[] RawQuery(byte[] payload, out bool ng)
+        {
+            byte[] data;
+            var r = Exchange(payload, true, out data);
+            ng = r == Result.Ng;
+            return r == Result.Data ? data : null;
+        }
+
+        /// <summary>Set-Befehl mit beliebiger Payload; true bei OK (FB). Läuft wie alles durch TxGuard.</summary>
+        public bool RawSet(byte[] payload)
+        {
+            byte[] data;
+            return Exchange(payload, false, out data) == Result.Ok;
         }
 
         // ------------------------------------------------------------ Live-Funktionen
@@ -281,11 +319,33 @@ namespace Ft991aBackup
             ByteFunc("PA0", new byte[] { 0x16, 0x02 }, "0", 0x00, "1", 0x01, "2", 0x02),    // Vorverstärker OFF/P.AMP1/P.AMP2
             ByteFunc("GT0", new byte[] { 0x16, 0x12 }, "1", 0x01, "2", 0x02, "3", 0x03),    // AGC FAST/MID/SLOW
             ByteFunc("RA0", new byte[] { 0x11 }, "0", 0x00, "1", 0x20),                     // Abschwächer aus / 20 dB // ungeprüft am Gerät (IC-705)
-            new CivFunc // ZF-Filterbreite 1A 03 (1 Byte BCD 00–40) // ungeprüft am Gerät
+            new CivFunc // Sendeleistung 14 0A (0000–0255 = 0–100 % der Höchstleistung) → Watt
+            {
+                Prefix = "PC",
+                Read = b => { var d = b.Query(0x14, 0x0A); int v = d != null && d.Length >= 2 ? Bcd.FromBcd(d, 0, 2) : -1; return v >= 0 ? "PC" + ((int)Math.Round(v * b.profile.MaxPowerWatts / 255.0)).ToString("000", CultureInfo.InvariantCulture) + ";" : null; },
+                Write = (b, s) =>
+                {
+                    int w; if (!int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out w) || w > b.profile.MaxPowerWatts) return false;
+                    int raw = (int)Math.Round(w * 255.0 / b.profile.MaxPowerWatts);
+                    return b.Set(Cat(new byte[] { 0x14, 0x0A }, Bcd.ToBcd(Math.Min(255, raw), 2)));
+                }
+            },
+            new CivFunc // IF-Shift = PBT innen (14 07) und außen (14 08) gemeinsam verschoben; 0128 = Mitte, 25 Hz je Schritt (wie Hamlib) // ungeprüft am Gerät
+            {
+                Prefix = "IS0",
+                Read = b => { var d = b.Query(0x14, 0x07); int v = d != null && d.Length >= 2 ? Bcd.FromBcd(d, 0, 2) : -1; if (v < 0) return null; int hz = (v - 128) * 25; return "IS0" + (hz < 0 ? "-" : "+") + Math.Abs(hz).ToString("0000", CultureInfo.InvariantCulture) + ";"; },
+                Write = (b, s) =>
+                {
+                    int hz; if (!int.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out hz)) return false;
+                    var v = Bcd.ToBcd(Math.Max(0, Math.Min(255, 128 + (int)Math.Round(hz / 25.0))), 2);
+                    return b.Set(Cat(new byte[] { 0x14, 0x07 }, v)) && b.Set(Cat(new byte[] { 0x14, 0x08 }, v));
+                }
+            },
+            new CivFunc // ZF-Filterbreite 1A 03 (1 Byte BCD; SSB/CW 00–40, RTTY 00–31, AM 00–49) // ungeprüft am Gerät
             {
                 Prefix = "SH0",
                 Read = b => { var d = b.Query(0x1A, 0x03); int v = d != null && d.Length >= 1 ? Bcd.FromBcd(d, 0, 1) : -1; return v >= 0 ? "SH0" + v.ToString("00", CultureInfo.InvariantCulture) + ";" : d != null ? "?;" : null; },
-                Write = (b, s) => { int v; return int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out v) && v <= 40 && b.Set(0x1A, 0x03, Bcd.ToBcd(v, 1)[0]); }
+                Write = (b, s) => { int v; return int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out v) && v <= 49 && b.Set(0x1A, 0x03, Bcd.ToBcd(v, 1)[0]); }
             },
             new CivFunc // Filter FIL1–3: steht in 04 (Mode, Filter); gesetzt mit 06 <aktueller Mode> <Filter>
             {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace Ft991aBackup
@@ -88,10 +89,18 @@ namespace Ft991aBackup
             if (cmd == 0x16 && sub == 0x46 && len >= 3 && p[2] != 0x00) return "tx";        // VOX ein: Audio vom PC würde senden
             if (cmd == 0x16 && sub == 0x47 && len >= 3 && p[2] != 0x00) return "tx";        // Break-in ein: CW-Tastung sendet ohne PTT
 
-            // (2) Speicher und Menüs schreiben
-            if (cmd == 0x09 || cmd == 0x0B) return "mem";
-            if (cmd == 0x1A && (sub == 0x00 || sub == 0x01 || sub == 0x02) && len > 4) return "mem"; // Speicher-/Bandstapel-/Keyer-Inhalt setzen
-            if (cmd == 0x1A && sub == 0x05 && len > 4) return "mem";                          // Menüeinstellung setzen (z. B. USB SEND, DATA VOX)
+            // (2) Speicher und Menüs schreiben: nie beim Abstimmen; 1A 00 und 1A 05 nur während einer Wiederherstellung (BeginCivRestore)
+            if (cmd == 0x09 || cmd == 0x0B) return "mem";                                    // VFO → Speicher, Speicher löschen: nie
+            if (cmd == 0x1A && sub == 0x00 && len == 5) return "mem";                         // IC-7300: 1A 00 cccc FF = Kanal löschen: nie
+            if (cmd == 0x1A && sub == 0x00 && len > 6)                                       // Speicherinhalt setzen (lesen: 1A 00 + 2 bzw. 4 Byte Adresse)
+                return restoreDepth > 0 && !(len == 7 && p[6] == 0xFF) ? null : "mem";       // IC-705: 1A 00 gggg cccc FF = löschen: nie
+            if (cmd == 0x1A && (sub == 0x01 || sub == 0x02) && len > 4) return "mem";         // Bandstapel-/Keyer-Inhalt setzen
+            if (cmd == 0x1A && sub == 0x05 && len > 4)                                        // Menüeinstellung setzen
+            {
+                int item = Bcd.FromBcd(p, 2, 2);
+                if (restoreDepth == 0) return "mem";
+                return restoreDenied != null && restoreDenied.Contains(item) ? "tx" : null;    // USB SEND/Keying, CI-V … nie
+            }
 
             // (3) Freigabeliste – nur was der Live-Betrieb braucht
             switch (cmd)
@@ -109,10 +118,36 @@ namespace Ft991aBackup
                 case 0x1A:
                     if (sub == 0x03) return len <= 3 ? null : "unbekannt";       // ZF-Filterbreite
                     if (sub == 0x06) return len == 2 || len == 4 ? null : "unbekannt"; // Datenmodus
-                    if (sub == 0x00 || sub == 0x01 || sub == 0x02 || sub == 0x05) return null; // nur lesen (Länge oben geprüft)
+                    if (sub == 0x00) return len == 4 || len == 6 || restoreDepth > 0 ? null : "unbekannt"; // Speicher lesen (2 bzw. 4 Byte Adresse)
+                    if (sub == 0x01 || sub == 0x02 || sub == 0x05) return null; // nur lesen (Länge oben geprüft)
                     return "unbekannt";
                 case 0x1C: return len <= 3 ? null : "unbekannt";                  // 1C 00 lesen/00, 1C 01 Tuner aus/ein/lesen
                 default: return "unbekannt";
+            }
+        }
+
+        private static int restoreDepth;
+        private static ISet<int> restoreDenied;
+
+        /// <summary>
+        /// Während der Wiederherstellung (Sicherung zurückspielen) Speicherinhalte (1A 00) und Menüeinstellungen (1A 05) zulassen –
+        /// außer den Menünummern in denied (Verbindung und Sendetastung). Sendebefehle bleiben immer gesperrt.
+        /// </summary>
+        public static IDisposable BeginCivRestore(ISet<int> denied)
+        {
+            restoreDenied = denied;
+            restoreDepth++;
+            return new RestoreScope();
+        }
+
+        private sealed class RestoreScope : IDisposable
+        {
+            private bool done;
+            public void Dispose()
+            {
+                if (done) return;
+                done = true;
+                if (--restoreDepth <= 0) { restoreDepth = 0; restoreDenied = null; }
             }
         }
 

@@ -14,7 +14,7 @@ namespace Ft991aBackup
     {
         // ================================================================ Steuerelemente
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 84, Padding = new Padding(20, 10, 20, 0) };
-        private readonly Label lblTitle = new Label { Text = "FT-991A", AutoSize = true, Font = new Font("Segoe UI Semibold", 17f), Location = new Point(18, 22) };
+        private readonly Label lblTitle = new Label { Text = RigProfiles.Brand("FT-991A"), AutoSize = true, Font = new Font("Segoe UI Semibold", 17f), Location = new Point(18, 22) };
         private readonly Label lblSubtitle = new Label { Text = "Manager", UseMnemonic = false, AutoSize = true, Padding = Padding.Empty, Margin = Padding.Empty };
         /// <summary>Herkunft unter „Manager“, Klick öffnet die Programmseite auf dg1mlk.de.</summary>
         private readonly Label lblBy = new Label { Text = "by dg1mlk.de", UseMnemonic = false, AutoSize = true, Cursor = Cursors.Hand, Padding = Padding.Empty, Margin = Padding.Empty };
@@ -141,7 +141,7 @@ namespace Ft991aBackup
 
         public MainForm(string fileToOpen)
         {
-            Text = L.T("FT-991A Backup & Editor");
+            Text = RigProfiles.Brand(L.T("FT-991A Backup & Editor"));
             Width = 1180; Height = 820; MinimumSize = new Size(900, 600);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9.5f);
@@ -1138,7 +1138,7 @@ namespace Ft991aBackup
         private void OpenFileDialogAndLoad()
         {
             if (busy || !ConfirmDiscard()) return;
-            using (var dlg = new OpenFileDialog { Filter = L.T("FT-991A-Sicherung (*.json)|*.json"), InitialDirectory = DefaultFolder })
+            using (var dlg = new OpenFileDialog { Filter = RigProfiles.Brand(L.T("FT-991A-Sicherung (*.json)|*.json")), InitialDirectory = DefaultFolder })
                 if (dlg.ShowDialog(this) == DialogResult.OK) OpenFile(dlg.FileName);
         }
 
@@ -1147,6 +1147,8 @@ namespace Ft991aBackup
             try
             {
                 var data = BackupData.Load(file);
+                if (data.RadioId != null && data.RadioId.StartsWith("IC-"))
+                    throw new InvalidDataException(L.F("Das ist eine Sicherung von „{0}“. Sie wird mit „Ins Gerät schreiben“ zurückgespielt (Gerät {0} wählen); die Tabellen zeigen nur FT-991A-Daten.", data.RadioId));
                 LoadDocument(data, "Datei", file);
                 Log(L.F("Geöffnet: {0} ({1} Menüpunkte, {2} Kanäle)", file, data.Menus.Count, data.Memories.Count));
             }
@@ -1169,8 +1171,8 @@ namespace Ft991aBackup
             {
                 using (var dlg = new SaveFileDialog
                 {
-                    Filter = L.T("FT-991A-Sicherung (*.json)|*.json"), InitialDirectory = DefaultFolder,
-                    FileName = currentFile != null ? Path.GetFileName(currentFile) : "FT-991A_" + DateTime.Now.ToString("yyyy-MM-dd_HHmm") + ".json"
+                    Filter = RigProfiles.Brand(L.T("FT-991A-Sicherung (*.json)|*.json")), InitialDirectory = DefaultFolder,
+                    FileName = currentFile != null ? Path.GetFileName(currentFile) : RigProfiles.Current.Name + "_" + DateTime.Now.ToString("yyyy-MM-dd_HHmm") + ".json"
                 })
                 {
                     if (dlg.ShowDialog(this) != DialogResult.OK) return false;
@@ -1231,18 +1233,88 @@ namespace Ft991aBackup
 
         // ================================================================ Funkgerät
 
-        /// <summary>Menü-/Speichersicherung gibt es bisher nur für das FT-991A.</summary>
-        private bool BackupSupported()
+        /// <summary>Icom: Sicherung über CI-V (Bridge aus der laufenden Sitzung).</summary>
+        private IcomBackup IcomBackupFor(Ft991a radio)
         {
-            if (RigProfiles.Current.SupportsBackup) return true;
-            MessageBox.Show(this, L.F("Lesen und Schreiben von Menüs und Speichern gibt es für das {0} noch nicht – nur den Live-Betrieb.", RigProfiles.Current.Name),
-                RigProfiles.Current.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return false;
+            var b = radio.Transport as CivCatBridge;
+            var p = RigProfiles.Current as IcomProfile;
+            if (b == null || p == null) throw new InvalidOperationException(L.T("Kein CI-V-Gerät verbunden."));
+            return new IcomBackup(b, p, Log, () => radio.CancelRequested);
+        }
+
+        /// <summary>
+        /// Icom: aus dem Gerät lesen und direkt als Datei speichern. Die Tabellen „Speicher“/„Menüs“ zeigen das Format
+        /// des FT-991A; Icom-Kanäle dort zu bearbeiten ist noch nicht umgesetzt.
+        /// </summary>
+        private void ReadFromIcom()
+        {
+            bool menus, mems;
+            if (!AskAreas(L.T("Aus Gerät lesen"), RigProfiles.Brand(L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten.")),
+                          "Lesen", out menus, out mems)) return;
+            BackupData result = null;
+            RunRadio("Lesen", radio => { result = IcomBackupFor(radio).Backup(menus, mems, SetProgress); }, () =>
+            {
+                if (result == null) return;
+                using (var dlg = new SaveFileDialog
+                {
+                    Filter = RigProfiles.Brand(L.T("FT-991A-Sicherung (*.json)|*.json")), InitialDirectory = DefaultFolder,
+                    FileName = RigProfiles.Current.Name + "_" + DateTime.Now.ToString("yyyy-MM-dd_HHmm") + ".json"
+                })
+                {
+                    if (dlg.ShowDialog(this) != DialogResult.OK) { Log(L.T("Sicherung nicht gespeichert.")); return; }
+                    result.Save(dlg.FileName);
+                    Log(L.F("Sicherung gespeichert: {0} ({1} Menüpunkte, {2} Kanäle)", dlg.FileName, result.Menus.Count, result.Memories.Count));
+                }
+            });
+        }
+
+        /// <summary>Icom: Sicherungsdatei auswählen und ins Gerät zurückspielen (vorher automatische Sicherung).</summary>
+        private void WriteToIcom()
+        {
+            BackupData data;
+            using (var dlg = new OpenFileDialog { Filter = RigProfiles.Brand(L.T("FT-991A-Sicherung (*.json)|*.json")), InitialDirectory = DefaultFolder })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try { data = BackupData.Load(dlg.FileName); }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, L.T("Datei kann nicht geöffnet werden"), MessageBoxButtons.OK, MessageBoxIcon.Error); return; }
+            }
+            if (data.RadioId != RigProfiles.Current.Id)
+            {
+                MessageBox.Show(this, L.F("Die Datei ist eine Sicherung von „{0}“, gewählt ist {1}.", data.RadioId, RigProfiles.Current.Name), L.T("Anderes Gerät"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            bool menus, mems;
+            if (!AskAreas(L.T("Ins Gerät schreiben"),
+                    RigProfiles.Brand(L.T("Was soll in den FT-991A geschrieben werden?\n\nVorher wird der aktuelle Gerätezustand automatisch gesichert (Dokumente\\FT991A-Backup\\Automatisch). Geschrieben werden nur Werte, die sich im Gerät unterscheiden.")),
+                    "Schreiben", out menus, out mems, data.Menus.Count, data.Memories.Count)) return;
+            RunRadio("Schreiben", radio =>
+            {
+                var ib = IcomBackupFor(radio);
+                Log(L.T("Sichere aktuellen Gerätezustand vorab …"));
+                var before = ib.Backup(menus, mems, SetProgress);
+                string dir = Path.Combine(DefaultFolder, "Automatisch");
+                Directory.CreateDirectory(dir);
+                string safety = Path.Combine(dir, "vor-Schreiben_" + RigProfiles.Current.Name + "_" + DateTime.Now.ToString("yyyy-MM-dd_HHmmss") + ".json");
+                before.Save(safety);
+                Log(L.T("Vorab-Sicherung gespeichert: ") + safety);
+                if (menus)
+                {
+                    var rm = ib.RestoreMenus(data, null, SetProgress);
+                    Log(L.F("Menüs: {0} geschrieben, {1} unverändert, {2} übersprungen, {3} Fehler", rm.Written, rm.Unchanged, rm.Skipped, rm.Failed));
+                }
+                if (mems)
+                {
+                    var rs = ib.RestoreMemories(data, SetProgress);
+                    Log(L.F("Kanäle: {0} geschrieben, {1} unverändert, {2} Fehler", rs.Written, rs.Unchanged, rs.Failed));
+                }
+            });
         }
 
         private void ReadFromRadio()
         {
-            if (busy || !BackupSupported() || !ConfirmDiscard()) return;
+            if (busy) return;
+            if (RigProfiles.Current.Protocol == RigProtocol.IcomCiv) { ReadFromIcom(); return; }
+            if (!ConfirmDiscard()) return;
             bool menus, mems;
             if (!AskAreas(L.T("Aus Gerät lesen"), L.T("Was soll aus dem FT-991A gelesen werden?\nDauer: etwa 1–2 Minuten."),
                           "Lesen", out menus, out mems)) return;
@@ -1265,7 +1337,8 @@ namespace Ft991aBackup
 
         private void WriteToRadio()
         {
-            if (busy || !BackupSupported()) return;
+            if (busy) return;
+            if (RigProfiles.Current.Protocol == RigProtocol.IcomCiv) { WriteToIcom(); return; }
             gridMem.EndEdit(); gridMenu.EndEdit();
             var errors = new List<string>();
             var data = BuildDocument(errors);
@@ -1473,7 +1546,7 @@ namespace Ft991aBackup
             var t = Theme.Current;
             using (var f = new Form
             {
-                Text = L.T("Verbindung zum FT-991A"), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+                Text = RigProfiles.Brand(L.T("Verbindung zum FT-991A")), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
                 StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(820, 150), BackColor = t.Surface, ForeColor = t.Text, Font = Font,
                 ShowInTaskbar = false
             })
@@ -1515,7 +1588,7 @@ namespace Ft991aBackup
             bool simulate = chkSim.Checked;
             if (!simulate && string.IsNullOrEmpty(port))
             {
-                MessageBox.Show(this, L.T("Kein COM-Port gefunden. Ist der FT-991A per USB angeschlossen und eingeschaltet? (Oder „Simulation“ einschalten.)"));
+                MessageBox.Show(this, RigProfiles.Brand(L.T("Kein COM-Port gefunden. Ist der FT-991A per USB angeschlossen und eingeschaltet? (Oder „Simulation“ einschalten.)")));
                 return;
             }
             if (!simulate && pi.IsStandard &&

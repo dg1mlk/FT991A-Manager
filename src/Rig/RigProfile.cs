@@ -109,6 +109,16 @@ namespace Ft991aBackup
         /// <summary>In den Einstellungen gewähltes Gerät (gilt nach dem nächsten Start).</summary>
         public static RigProfile Selected = Ft991a;
 
+        /// <summary>
+        /// Sichtbarer Text mit Gerätenamen: beim FT-991A unverändert, sonst „FT-991A“ durch IC-7300/IC-705 ersetzt
+        /// (nach der Übersetzung, damit alle Sprachen gleich behandelt werden).
+        /// </summary>
+        public static string Brand(string text)
+        {
+            if (text == null || Current == Ft991a) return text;
+            return text.Replace("FT-991A", Current.Name);
+        }
+
         public static RigProfile ById(string id)
         {
             return All.FirstOrDefault(p => string.Equals(p.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
@@ -206,6 +216,8 @@ namespace Ft991aBackup
         }
 
         public bool IsIc705 { get { return id == "IC-705"; } }
+        /// <summary>Höchste Sendeleistung (IC-7300: 100 W, IC-705: 10 W) – für die Leistung in Watt (14 0A, 15 11).</summary>
+        public double MaxPowerWatts { get { return IsIc705 ? 10 : 100; } }
         public override string Id { get { return id; } }
         public override RigProtocol Protocol { get { return RigProtocol.IcomCiv; } }
 
@@ -220,7 +232,7 @@ namespace Ft991aBackup
         }
 
         public override string OutOfRangeText { get { return L.F("Frequenz außerhalb des Bereichs des {0}: ", Name); } }
-        public override List<LiveFunc> LiveFuncs { get { return funcs ?? (funcs = IcomLiveFuncs.Create()); } }
+        public override List<LiveFunc> LiveFuncs { get { return funcs ?? (funcs = IcomLiveFuncs.Create((int)MaxPowerWatts)); } }
         public override IFilterTable Filters { get { return IcomFilters.Instance; } }
         public override string[] Bauds { get { return bauds; } }
 
@@ -229,7 +241,7 @@ namespace Ft991aBackup
             return new CivCatBridge(new SerialCivPort(port, baud, stop), this);
         }
 
-        public override ICatTransport CreateSimulation() { return new CivCatBridge(new SimulatedCivRadio(Address), this); }
+        public override ICatTransport CreateSimulation() { return new CivCatBridge(new SimulatedCivRadio(Address, IsIc705 ? 4 : 2), this); }
 
         /// <summary>FM-N/AM-N gibt es als eigene Betriebsart nicht (Filter FIL1–3), C4FM gar nicht.</summary>
         public override char MapMode(char code)
@@ -253,7 +265,8 @@ namespace Ft991aBackup
         {
             get { return L.F("Keine Antwort vom Funkgerät. COM-Port, Baudrate (CI-V USB Baud Rate), CI-V-Adresse ({0}h) und USB-Kabel prüfen.", Address.ToString("X2")); }
         }
-        public override bool SupportsBackup { get { return false; } }
+        /// <summary>Sicherung als Datei über IcomBackup (1A 00/1A 05); die Tabellen „Speicher“/„Menüs“ bleiben FT-991A.</summary>
+        public override bool SupportsBackup { get { return true; } }
     }
 
     /// <summary>Bandbreiten des FT-991A (SH0nn laut CAT Operation Reference Manual) – unverändert aus FilterWidth übernommen.</summary>
@@ -308,7 +321,7 @@ namespace Ft991aBackup
 
     /// <summary>
     /// ZF-Filterbreite Icom (CI-V 1A 03): SSB/CW/Daten 00–40 = 50–500 Hz in 50-Hz-Schritten, dann 600–3600 Hz in 100-Hz-Schritten;
-    /// RTTY 00–31 = 50–2700 Hz. AM/FM: hier nicht einstellbar (FIL1–3 über die Funktion „FIL“).
+    /// RTTY 00–31 = 50–2700 Hz; AM 00–49 = 200 Hz–10 kHz in 200-Hz-Schritten. FM: fest (FIL1–3 über die Funktion „FIL“).
     /// // ungeprüft am Gerät
     /// </summary>
     public sealed class IcomFilters : IFilterTable
@@ -325,16 +338,19 @@ namespace Ft991aBackup
                 case '1': case '2': case '8': case 'C': return "SSB";
                 case '3': case '7': return "CW";
                 case '6': case '9': return "RTTY";
+                case '5': return "AM";
                 default: return null;
             }
         }
 
-        public static int MaxIndex(string group) { return group == "RTTY" ? 31 : group != null ? 40 : -1; }
+        public static int MaxIndex(string group) { return group == "RTTY" ? 31 : group == "AM" ? 49 : group != null ? 40 : -1; }
 
         public int Hz(char mode, bool narrow, int index)
         {
-            int max = MaxIndex(Group(mode));
+            string g = Group(mode);
+            int max = MaxIndex(g);
             if (index < 0 || index > max) return -1;
+            if (g == "AM") return (index + 1) * 200;
             return index <= 9 ? (index + 1) * 50 : 600 + (index - 10) * 100;
         }
 
@@ -366,11 +382,13 @@ namespace Ft991aBackup
 
         private static string[][] OnOff(string off, string on) { return new[] { new[] { off, "OFF" }, new[] { on, "ON" } }; }
 
-        public static List<LiveFunc> Create()
+        public static List<LiveFunc> Create(int maxWatts)
         {
-            string rx = LiveFuncs.GRx, fm = LiveFuncs.GFm;
+            string rx = LiveFuncs.GRx, fm = LiveFuncs.GFm, tx = LiveFuncs.GSend;
             return new List<LiveFunc>
             {
+                new LiveFunc { Group = tx, Key = "PWR", Label = "RF PWR", Hint = L.T("Sendeleistung"), ReadCmd = "PC", Prefix = "PC", Kind = LiveKind.Level,
+                    Min = 1, Max = maxWatts, Digits = 3, Format = v => v + " W", SimDefault = (maxWatts / 2).ToString("000", CultureInfo.InvariantCulture) },
                 Level(rx, "AF", "AF GAIN", "Lautstärke", "AG0", 255, 3, Pct, 80),
                 Level(rx, "RFG", "RF GAIN", "HF-Verstärkung", "RG0", 255, 3, Pct, 255),
                 Choice(rx, "AGC", "AGC", "Regelzeit", "GT0", new[] { new[] { "1", "FAST" }, new[] { "2", "MID" }, new[] { "3", "SLOW" } }, "2"),
@@ -382,7 +400,9 @@ namespace Ft991aBackup
                 Choice(rx, "NOTCH", "NOTCH", "manueller Notch", "BP00", OnOff("000", "001"), "000"),
                 Choice(rx, "FIL", "FIL", "Filter 1–3 der Betriebsart", "FL0", new[] { new[] { "1", "FIL1" }, new[] { "2", "FIL2" }, new[] { "3", "FIL3" } }, "1"),
                 new LiveFunc { Group = rx, Key = "WIDTH", Label = "WIDTH", Hint = L.T("Bandbreite"), ReadCmd = "SH0", Prefix = "SH0", Kind = LiveKind.Level,
-                    Min = 0, Max = 40, Digits = 2, Format = FilterWidth.Text, Clamp = FilterWidth.Clamp, SimDefault = "34" },
+                    Min = 0, Max = 49, Digits = 2, Format = FilterWidth.Text, Clamp = FilterWidth.Clamp, SimDefault = "34" },
+                new LiveFunc { Group = rx, Key = "SHIFT", Label = "IF SHIFT", Hint = L.T("Filter verschieben (PBT)"), ReadCmd = "IS0", Prefix = "IS0", Kind = LiveKind.Level,
+                    Min = -1200, Max = 1200, Digits = 4, Step = 25, Signed = true, Format = v => (v > 0 ? "+" : "") + v + " Hz", SimDefault = "+0000" },
                 Choice(rx, "AMP", "P.AMP", "Vorverstärker", "PA0", new[] { new[] { "0", "OFF" }, new[] { "1", "AMP1" }, new[] { "2", "AMP2" } }, "1"),
                 Choice(rx, "ATT", "ATT", "Abschwächer", "RA0", OnOff("0", "1"), "0"),
                 Level(fm, "SQL", "SQL", "Rauschsperre", "SQ0", 255, 3, Pct, 0),

@@ -256,6 +256,8 @@ namespace Ft991aBackup
         private readonly RigProfile profile;
         private string originalAi;
         public string RadioId { get; private set; }
+        /// <summary>Übertragungsweg (bei Icom die CivCatBridge – für Sicherung und Wiederherstellung über CI-V).</summary>
+        public ICatTransport Transport { get { return io; } }
         public volatile bool CancelRequested;
 
         /// <summary>

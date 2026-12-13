@@ -169,7 +169,7 @@ internal sealed class DigitalPage : Panel
             entries.FirstOrDefault(d => previous?.Name == d.Name) ??
             (usbInputs.Length == 1 ? usbInputs[0] : null);
         status.Text = entries.Length == 0 ? L.T("Windows meldet keine Audioeingänge.")
-            : devices.SelectedItem is null ? L.T("Audioeingang auswählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“.")
+            : devices.SelectedItem is null ? RigProfiles.Brand(L.T("Audioeingang auswählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“."))
             : L.T("Audioeingang ausgewählt. Empfang starten, um das Signal zu analysieren.");
         UpdateButtons();
     }

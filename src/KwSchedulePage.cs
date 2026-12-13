@@ -98,7 +98,7 @@ namespace Ft991aBackup
             Controls.Add(stateRow);
             Controls.Add(top);
 
-            hint.Text = "  " + L.T("Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen") + "   ·   " + L.T("Zeiten in UTC und Ortszeit") + "   ·   " + L.T("Daten: EiBi (www.eibispace.de)");
+            hint.Text = "  " + RigProfiles.Brand(L.T("Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen")) + "   ·   " + L.T("Zeiten in UTC und Ortszeit") + "   ·   " + L.T("Daten: EiBi (www.eibispace.de)");
 
             header.Paint += PaintHeader;
             list.SelectedIndexChanged += (s, e) => ShowDetail(list.SelectedItem as Broadcast);

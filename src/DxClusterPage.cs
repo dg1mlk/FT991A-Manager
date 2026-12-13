@@ -110,7 +110,7 @@ namespace Ft991aBackup
             Controls.Add(filters);
             Controls.Add(top);
 
-            hint.Text = L.T("  Klick auf eine Meldung = Frequenz und Betriebsart am FT-991A einstellen");
+            hint.Text = RigProfiles.Brand(L.T("  Klick auf eine Meldung = Frequenz und Betriebsart am FT-991A einstellen"));
 
             list.DrawItem += DrawSpot;
             list.MouseClick += (s, e) => { int i = list.IndexFromPoint(e.Location); if (i >= 0) TuneTo((DxSpot)list.Items[i]); };

@@ -31,6 +31,7 @@ namespace Ft991aBackup
                 Guard();
                 Profiles();
                 Bridge();
+                Backup();
             }
             catch (Exception ex) { ok = false; o.WriteLine("  CI-V FEHLER: " + ex); }
             finally
@@ -110,7 +111,7 @@ namespace Ft991aBackup
                 new[] { 0x09 }, new[] { 0x0B }, new[] { 0x1A, 0x00, 0x00, 0x01, 0x01 }, new[] { 0x1A, 0x05, 0x00, 0x78, 0x01 }, new[] { 0x1A, 0x01, 0x03, 0x01, 0x00 },
             };
             foreach (var x in mem) Check(!allow(x) && TxGuard.CivBlockReason(B(x)) == "mem", "Schreibbefehl verworfen: " + CivFrame.Hex(B(x)));
-            var unknown = new[] { new[] { 0x24, 0x00, 0x00, 0x01 }, new[] { 0x25, 0x00 }, new[] { 0x27, 0x10, 0x01 }, new[] { 0x05, 0x00 }, new[] { 0x19, 0x01 } };
+            var unknown = new[] { new[] { 0x1A, 0x00, 0x00 }, new[] { 0x24, 0x00, 0x00, 0x01 }, new[] { 0x25, 0x00 }, new[] { 0x27, 0x10, 0x01 }, new[] { 0x05, 0x00 }, new[] { 0x19, 0x01 } };
             foreach (var x in unknown) Check(!allow(x), "nicht freigegebener Befehl verworfen: " + CivFrame.Hex(B(x)));
             Check(!TxGuard.AllowCiv(B(0xFE, 0xFE, 0x94, 0xE0, 0x1C, 0x00, 0x01)), "Rahmen ohne FD verworfen");
             int blocked = TxGuard.BlockedCount - before;
@@ -142,7 +143,13 @@ namespace Ft991aBackup
                 && RigProfiles.Ic705.InRxRange(145500000) && RigProfiles.Ic705.InRxRange(433500000) && !RigProfiles.Ic705.InRxRange(300000000), "Empfangsbereiche");
             var fi = IcomFilters.Instance;
             Check(fi.Hz('2', false, 0) == 50 && fi.Hz('2', false, 9) == 500 && fi.Hz('2', false, 10) == 600 && fi.Hz('C', false, 34) == 3000 && fi.Hz('3', false, 40) == 3600
-                && fi.Hz('2', false, 41) == -1 && fi.Hz('6', false, 31) == 2700 && fi.Hz('6', false, 32) == -1 && fi.Group('4') == null && fi.Steps('2', false).Length == 41, "Icom Filterbreiten 1A 03");
+                && fi.Hz('2', false, 41) == -1 && fi.Hz('6', false, 31) == 2700 && fi.Hz('6', false, 32) == -1 && fi.Group('4') == null && fi.Steps('2', false).Length == 41
+                && fi.Hz('5', false, 0) == 200 && fi.Hz('5', false, 49) == 10000 && fi.Hz('5', false, 50) == -1, "Icom Filterbreiten 1A 03");
+            // Messwerte: Icom-Skala → Programmskala (S9 = 130, Watt, SWR)
+            Check(IcomMeter.SRaw(120) == 130 && IcomMeter.SRaw(0) == 0 && IcomMeter.SRaw(241) == 255 && MeterCal.SText(IcomMeter.SRaw(67)) == "S5"
+                && Math.Abs(MeterCal.PoWatts(IcomMeter.PoRaw(213, 100)) - 100) < 1.5 && Math.Abs(MeterCal.PoWatts(IcomMeter.PoRaw(143, 10)) - 5) < 0.5 && IcomMeter.PoRaw(0, 100) == 0
+                && Math.Abs(MeterCal.SwrValue(IcomMeter.SwrRaw(48)) - 1.5) < 0.05 && Math.Abs(MeterCal.SwrValue(IcomMeter.SwrRaw(80)) - 2.0) < 0.05
+                && MeterCal.SText(MeterCal.RawFromSDb(-12)) == "S7", "S-Meter/Po/SWR umgerechnet");
 
             // settings.txt: ältere Datei (10 Zeilen) → FT-991A; angehängte Zeilen → Gerät und Adresse
             var old = new[] { "COM4", "4800", "1", "radio", "0", "", "0", "0", "0", "0" };
@@ -153,6 +160,53 @@ namespace Ft991aBackup
             RigProfiles.Load(old.Concat(new[] { "unbekannt" }).ToArray());
             Check(RigProfiles.Current == RigProfiles.Ft991a, "unbekanntes Gerät → FT-991A");
             RigProfiles.Ic705.Address = 0xA4;
+        }
+
+        private static void Backup()
+        {
+            // IC-7300: Menüs und Speicher lesen, Datei, Gerät verstellen, zurückspielen
+            var sim = new SimulatedCivRadio(0x94, 2);
+            var bridge = new CivCatBridge(sim, RigProfiles.Ic7300);
+            var ib = new IcomBackup(bridge, RigProfiles.Ic7300, s => { });
+            var data = ib.Backup(true, true, (a, b) => { });
+            Check(data.RadioId == "IC-7300" && data.Menus.Count == 120 && data.Memories.Count == 3, "IC-7300 Sicherung: " + data.Menus.Count + " Menüs, " + data.Memories.Count + " Kanäle");
+            var p1 = data.Memories.FirstOrDefault(m => m.Channel == "100");
+            var c5 = data.Memories.FirstOrDefault(m => m.Channel == "005");
+            Check(p1 != null && p1.Label == "P1" && p1.Frequency == "14.060000" && p1.Mode == "CW-U" && p1.Name == "QRP CW"
+                && c5 != null && c5.Frequency == "145.500000" && c5.Mode == "FM" && c5.Name == "S20", "Speicherkanäle entschlüsselt");
+            string file = Path.Combine(Path.GetTempPath(), "ic7300_selftest.json");
+            data.Save(file);
+            var loaded = BackupData.Load(file);
+            Check(loaded.RadioId == "IC-7300" && loaded.Menus.Count == 120 && loaded.Memories.Count == 3 && loaded.Memories[0].Raw == data.Memories[0].Raw, "Sicherungsdatei IC-7300");
+
+            sim.Menus[11] = new byte[] { 0x00 };          // verstellt
+            sim.Menus[75] = new byte[] { 0x01 };          // CI-V-Einstellung (gesperrt): darf nicht zurückgeschrieben werden
+            sim.Menus[78] = new byte[] { 0x02 };          // USB SEND = RTS: darf nicht zurückgeschrieben werden
+            sim.Memories["0005"] = sim.MakeMemory(145600000, CivMode.Fm, "XXX");
+            sim.Memories.Remove("0001");
+            sim.Written.Clear();
+            var rm = ib.RestoreMenus(loaded, null, (a, b) => { });
+            var rs = ib.RestoreMemories(loaded, (a, b) => { });
+            Check(rm.Written == 1 && rm.Failed == 0 && rm.Skipped == ib.DeniedMenus.Count(n => loaded.Menus.ContainsKey(n.ToString("0000"))), "Menüs zurückgeschrieben: " + rm.Written + "/" + rm.Skipped + "/" + rm.Failed);
+            Check(sim.Menus[11][0] == (byte)(11 % 3) && sim.Menus[75][0] == 0x01 && sim.Menus[78][0] == 0x02, "gesperrte Menüs (CI-V, USB SEND) nicht geschrieben");
+            Check(rs.Written == 2 && rs.Unchanged == 1 && rs.Failed == 0 && Same(sim.Memories["0005"], IcomBackup.FromHex(c5.Raw)) && sim.Memories.ContainsKey("0001"), "Kanäle zurückgeschrieben");
+            Check(!sim.Written.Any(w => w.StartsWith("0B") || w.StartsWith("09") || w.EndsWith(" FF")), "kein Kanal gelöscht");
+            Check(!TxGuard.AllowCiv(CivFrame.Build(0x94, 0xE0, 0x1A, 0x05, 0x00, 0x10, 0x01)) && !TxGuard.AllowCiv(CivFrame.Build(0x94, 0xE0, B(new[] { 0x1A, 0x00, 0x00, 0x01 }.Concat(sim.Memories["0001"].Select(x => (int)x)).ToArray()))),
+                "nach der Wiederherstellung wieder gesperrt");
+            using (TxGuard.BeginCivRestore(ib.DeniedMenus))
+                Check(!TxGuard.AllowCiv(CivFrame.Build(0x94, 0xE0, 0x1C, 0x00, 0x01)) && !TxGuard.AllowCiv(CivFrame.Build(0x94, 0xE0, 0x1A, 0x00, 0x00, 0x01, 0xFF))
+                    && !TxGuard.AllowCiv(CivFrame.Build(0x94, 0xE0, 0x09)), "auch beim Wiederherstellen: kein Senden, kein Löschen");
+            try { File.Delete(file); } catch { }
+
+            // IC-705: Gruppe + Kanal (4 Byte Adresse)
+            var sim5 = new SimulatedCivRadio(0xA4, 4);
+            var ib5 = new IcomBackup(new CivCatBridge(sim5, RigProfiles.Ic705), RigProfiles.Ic705, s => { });
+            var d5 = ib5.Backup(false, true, (a, b) => { });
+            var g2 = d5.Memories.FirstOrDefault(m => m.Channel == "02-05");
+            Check(d5.Memories.Count == 3 && g2 != null && g2.Frequency == "145.500000" && g2.Name == "S20" && d5.Memories.Any(m => m.Channel == "99-99"), "IC-705 Speichergruppen");
+            sim5.Memories["00020005"] = sim5.MakeMemory(145600000, CivMode.Fm, "neu");
+            var r5 = ib5.RestoreMemories(d5, (a, b) => { });
+            Check(r5.Written == 1 && r5.Unchanged == 2 && IcomBackup.ToHex(sim5.Memories["00020005"]) == g2.Raw, "IC-705 Kanal zurückgeschrieben");
         }
 
         private static void Bridge()
@@ -195,15 +249,28 @@ namespace Ft991aBackup
                     string b = r.QueryFast(f.ReadCmd + ";", f.Prefix);
                     string gotv = b == null ? null : b.Substring(f.Prefix.Length).TrimEnd(';');
                     string exp = f.Kind == LiveKind.Level ? int.Parse(want).ToString(new string('0', f.Digits)) : want;
-                    Check(a != null && a != "?;" && gotv == exp, "Live-Funktion " + f.Key + ": " + a + " -> " + b);
+                    Check(a != null && a != "?;" && gotv != null && f.Display(gotv) == f.Display(exp), "Live-Funktion " + f.Key + ": " + a + " -> " + b);
                 }
-                Check(sim.Written.Contains("11 20") && sim.Written.Contains("14 01 01 27") && sim.Written.Contains("1A 03 20") && sim.Written.Contains("06 01 03"), "Live-Befehle als CI-V");
+                Check(sim.Written.Contains("11 20") && sim.Written.Contains("14 01 01 27") && sim.Written.Contains("1A 03 24") && sim.Written.Contains("06 01 03")
+                    && sim.Written.Contains("14 0A 01 28") && sim.Written.Contains("14 07 01 28") && sim.Written.Contains("14 08 01 28"), "Live-Befehle als CI-V");
+                r.SendCommand("IS0-0100;");
+                Check(sim.Written.Contains("14 07 01 24") && sim.Written.Contains("14 08 01 24") && r.QueryFast("IS0;", "IS0") == "IS0-0100;", "IF-Shift über PBT 14 07/14 08");
+                r.SendCommand("PC010;");
+                Check(sim.Written.Contains("14 0A 00 26") && r.QueryFast("PC;", "PC") == "PC010;", "Sendeleistung 10 W = 14 0A 0026");
+                r.SendCommand("MD05;"); r.SendCommand("SH049;");
+                Check(sim.Mode == CivMode.Am && sim.Width == 49 && r.QueryFast("SH0;", "SH0") == "SH049;", "AM-Filterbreite 1A 03 49");
+                r.SendCommand("MD02;");
 
                 // Speicherkanal aufrufen (08) und zurück auf VFO (07) – nichts wird gespeichert
                 r.SendCommand("MC005;");
                 Check(sim.MemoryMode && r.ReadIf().State == '1', "Speicherkanal 08 0005");
                 r.SendCommand("MA;");
                 Check(!sim.MemoryMode && r.ReadIf().State == '0', "VFO-Betrieb 07");
+                r.SendCommand("MC099;"); r.SendCommand("CH0;");
+                Check(sim.MemoryMode && sim.FrequencyHz == 7001000 && r.ReadIf().Channel == "001", "Kanal ▲ (99 → 1)");
+                r.SendCommand("CH1;");
+                Check(sim.FrequencyHz == 7099000 && r.ReadIf().Channel == "099", "Kanal ▼ (1 → 99)");
+                r.SendCommand("MA;");
 
                 // Sendesperre in der Zwischensprache und keine Sicherungsbefehle über CI-V
                 int n = sim.Received.Count;
