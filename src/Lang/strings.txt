@@ -361,3 +361,9 @@ Klassisch¦Classic¦Classique¦Clásico¦Classico
 Dunkel¦Dark¦Sombre¦Oscuro¦Scuro
 Doppelskala S/PO¦Dual scale S/PO¦Double échelle S/PO¦Doble escala S/PO¦Doppia scala S/PO
 Kantenzeiger¦Edgewise meter¦Galvanomètre horizontal¦Medidor horizontal¦Strumento orizzontale
+Balken¦Bars¦Barres¦Barras¦Barre
+Audio aus¦Audio off¦Audio coupé¦Audio apagado¦Audio spento
+kein USB-Audio¦no USB audio¦pas d'audio USB¦sin audio USB¦nessun audio USB
+Klick: NF-Wasserfall ein/aus¦Click: audio waterfall on/off¦Clic : cascade audio marche/arrêt¦Clic: cascada de audio sí/no¦Clic: cascata audio on/off
+Audiofehler¦Audio error¦Erreur audio¦Error de audio¦Errore audio
+NF-Spektrum¦Audio spectrum¦Spectre audio¦Espectro de audio¦Spettro audio

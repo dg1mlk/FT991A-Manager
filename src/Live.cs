@@ -277,7 +277,7 @@ namespace Ft991aBackup
                     if (sm != null && sm.Length >= 7 && int.TryParse(sm.Substring(3, 3), out smv)) st.SMeter = smv;
                     // Messinstrument: Ausgangsleistung immer, SWR nur beim Senden (beides reine Lesebefehle)
                     st.PoRaw = ReadMeter(radio, "RM5");
-                    if (st.PoRaw > 8) st.SwrRaw = ReadMeter(radio, "RM6");
+                    if (st.PoRaw > 8) { st.SwrRaw = ReadMeter(radio, "RM6"); st.AlcRaw = ReadMeter(radio, "RM4"); }
                     st.PowerW = lastPower;
                     var sh = StatusChanged; if (sh != null) sh(st);
 

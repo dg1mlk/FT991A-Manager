@@ -19,6 +19,8 @@ namespace Ft991aBackup
         private readonly ModernButton btnTheme = new ModernButton("☾  Dunkel", ButtonKind.Ghost);
         private readonly RadioDisplay display = new RadioDisplay { Anchor = AnchorStyles.Top | AnchorStyles.Right };
         private readonly SMeterControl meter = new SMeterControl();
+        private readonly MeterBarsControl meterBars = new MeterBarsControl();
+        private readonly LiveWaterfall waterfall = new LiveWaterfall();
         private string themeName = "radio"; // einziges Design: FT-991A
         private int displayColor = 0;
 
@@ -202,7 +204,10 @@ namespace Ft991aBackup
             header.Controls.Add(lblConn);
             header.Controls.Add(display);
             header.Controls.Add(meter);
-            meter.StyleChanged += SaveSettings;
+            header.Controls.Add(meterBars);
+            header.Controls.Add(waterfall);
+            meter.StyleChanged += () => { PlaceHeader(); SaveSettings(); };
+            waterfall.UserOffChanged += SaveSettings;
             lblConn.AutoSize = true;
             lblConn.Font = new Font("Segoe UI Semibold", 9.5f);
             header.Resize += (s, e) => PlaceHeader();
@@ -622,7 +627,19 @@ namespace Ft991aBackup
             display.Location = new Point(lblConn.Left - display.Width - 20, (header.Height - display.Height) / 2);
             // S-Meter zwischen Titel und Display, nur wenn genug Platz ist
             meter.Location = new Point(lblSubtitle.Right + 28, (header.Height - meter.Height) / 2);
-            meter.Visible = meter.Right <= display.Left - 16;
+            int room = display.Left - 16;
+            bool showMeter = meter.Right <= room;
+            meter.Visible = showMeter;
+            int x = meter.Right + 12;
+            meterBars.Location = new Point(x, meter.Top);
+            bool showBars = showMeter && meter.MeterStyle != SMeterControl.BarStyle && meterBars.Right <= room;
+            meterBars.Visible = showBars;
+            if (showBars) x = meterBars.Right + 12;
+            waterfall.Location = new Point(x, meter.Top);
+            // Wasserfall nutzt den restlichen Platz (180–480 px)
+            int wfw = Math.Min(480, room - x);
+            if (wfw >= 180) waterfall.Width = wfw;
+            waterfall.Visible = showMeter && wfw >= 180;
         }
 
         /// <summary>Zustand des Geräts in der Display-Anzeige zeigen; im FT-991A-Design die Display-Farbe übernehmen.</summary>
@@ -1244,17 +1261,18 @@ namespace Ft991aBackup
                 BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
                 return t;
             }, Log);
-            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw); })); };
+            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
             live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => livePage.ShowValue(k, v))); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
                 livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : L.T("Live-Betrieb: ") + L.T(text)));
                 if (!ok && text != "pausiert") SetConn(false, L.T(text));
-                if (!ok) meter.SetValues(false, -1, -1, -1);
+                if (!ok) { meter.SetValues(false, -1, -1, -1); meterBars.SetValues(false, -1, -1, -1); }
                 if (simulate && ok) SetConn(true, L.T("Simulation live"));
             })); };
             livePage.Controller = live;
             live.Start();
+            if (!waterfall.UserOff) waterfall.Start();
         }
 
         private void StopLive()
@@ -1264,6 +1282,8 @@ namespace Ft991aBackup
             livePage.SetLive(false, null);
             display.SetStatus(null, "");
             meter.SetValues(false, -1, -1, -1);
+            meterBars.SetValues(false, -1, -1, -1);
+            waterfall.Stop();
             Log(L.T("Live-Betrieb pausiert – der COM-Port ist frei (z. B. für WSJT-X)."));
         }
 
@@ -1400,6 +1420,8 @@ namespace Ft991aBackup
             SetConn(true, "FT-991A live  ·  COM4  ·  4800 Bd");
             ShowRadioStatus(new RadioStatus { Valid = true, Channel = "010", FrequencyHz = 145600000, Mode = '4', State = '1', SMeter = 120, PowerW = 50 });
             meter.SetValues(true, 150, 0, -1);
+            meterBars.SetValues(true, 0, -1, -1);
+            waterfall.Demo();
             dxPage.DemoSpots();
             var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };
             rig.OnStatus(st);
@@ -1510,6 +1532,7 @@ namespace Ft991aBackup
                 themeName = "radio";
                 if (lines.Length >= 5) int.TryParse(lines[4], out displayColor);
                 int ms; if (lines.Length >= 7 && int.TryParse(lines[6], out ms)) meter.MeterStyle = ms;
+                waterfall.UserOff = lines.Length >= 8 && lines[7] == "1";
                 if (lines.Length >= 6 && lines[5].Length > 0)
                 {
                     livePage.Favorites = lines[5].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(k => LiveFuncs.ByKey(k) != null).ToList();
@@ -1548,7 +1571,7 @@ namespace Ft991aBackup
                 File.WriteAllLines(SettingsFile, new[]
                 {
                     p != null ? p.Name : "", (string)cbBaud.SelectedItem ?? "4800", (string)cbStop.SelectedItem ?? "1",
-                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString()
+                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString(), waterfall.UserOff ? "1" : "0"
                 });
             }
             catch { }

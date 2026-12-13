@@ -48,11 +48,12 @@ namespace Ft991aBackup
     /// Beim Senden (PO &gt; 0) zeigt Ansicht C die Leistung, die anderen SWR/PO als Text.</summary>
     public class SMeterControl : Control
     {
-        public static readonly string[] StyleNames = { "Klassisch", "Dunkel", "Doppelskala S/PO", "Kantenzeiger" };
+        public static readonly string[] StyleNames = { "Klassisch", "Dunkel", "Doppelskala S/PO", "Kantenzeiger", "Balken" };
+        public const int BarStyle = 4;
 
         private int style = 1;
         private double shownS = -0.03, shownP, targetS = -0.03, targetP;
-        private int sRaw = -1, poRaw = -1, swrRaw = -1;
+        private int sRaw = -1, poRaw = -1, swrRaw = -1, alcRaw = -1;
         private bool active;
         private readonly Timer anim = new Timer { Interval = 40 };
         private DateTime nameUntil = DateTime.MinValue;
@@ -75,15 +76,15 @@ namespace Ft991aBackup
         public int MeterStyle
         {
             get { return style; }
-            set { style = ((value % 4) + 4) % 4; Invalidate(); }
+            set { style = ((value % StyleNames.Length) + StyleNames.Length) % StyleNames.Length; Invalidate(); }
         }
 
         public bool Transmitting { get { return poRaw > 8; } }
 
         /// <summary>Neue Messwerte (Rohwerte 0–255, −1 = unbekannt). active = false: Zeiger fällt auf Ruhestellung.</summary>
-        public void SetValues(bool live, int s, int po, int swr)
+        public void SetValues(bool live, int s, int po, int swr, int alc = -1)
         {
-            active = live; sRaw = s; poRaw = po; swrRaw = swr;
+            active = live; sRaw = s; poRaw = po; swrRaw = swr; alcRaw = alc;
             targetS = live && s >= 0 && !Transmitting ? MeterCal.SPos(s) : -0.03;
             targetP = live && Transmitting ? Math.Min(1.03, MeterCal.PoWatts(po) / 100.0) : 0;
         }
@@ -152,6 +153,7 @@ namespace Ft991aBackup
                     case 0: PaintClassic(g); break;
                     case 2: PaintDual(g); break;
                     case 3: PaintEdge(g); break;
+                    case BarStyle: MeterBars.PaintRows(g, f11, 200, active, true, sRaw, poRaw, swrRaw, alcRaw, shownS); break;
                     default: PaintDark(g); break;
                 }
                 if (nameShown)
@@ -259,6 +261,104 @@ namespace Ft991aBackup
             if (tx != null) Center(g, tx, f11, ink, 100, 60);
             float x = px(Math.Max(-0.03, Math.Min(1.02, shownS)));
             using (var p = new Pen(Color.FromArgb(255, 77, 61), 2f)) g.DrawLine(p, x, 12, x, 68);
+        }
+    }
+
+    /// <summary>Balkenanzeigen S / PO / SWR / ALC (logisch W × 80). Wird vom S-Meter (Ansicht „Balken“) und vom Block daneben benutzt.</summary>
+    public static class MeterBars
+    {
+        private static readonly Color Face = Color.FromArgb(12, 16, 23), Track = Color.FromArgb(36, 40, 47), Ink = Color.FromArgb(174, 182, 194),
+            Text = Color.FromArgb(232, 234, 237), Blue = Color.FromArgb(59, 139, 235), Red = Color.FromArgb(229, 83, 75),
+            Green = Color.FromArgb(63, 185, 80), Amber = Color.FromArgb(210, 153, 34), Dim = Color.FromArgb(93, 100, 112);
+
+        public static void PaintRows(Graphics g, Font f, float w, bool active, bool withS, int sRaw, int poRaw, int swrRaw, int alcRaw, double sPos)
+        {
+            g.Clear(Face);
+            bool tx = active && poRaw > 8;
+            float x0 = 34, x1 = w - 48;
+            using (var sfR = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
+            using (var sfL = new StringFormat { LineAlignment = StringAlignment.Center })
+            using (var sfC = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                Action<string, float, double, Color, string> row = (label, y, frac, col, value) =>
+                {
+                    using (var b = new SolidBrush(Ink)) g.DrawString(label, f, b, 4, y + 5, sfL);
+                    using (var b = new SolidBrush(Track)) g.FillRectangle(b, x0, y, x1 - x0, 10);
+                    if (frac > 0) using (var b = new SolidBrush(col)) g.FillRectangle(b, x0, y, (float)((x1 - x0) * Math.Min(1, frac)), 10);
+                    using (var b = new SolidBrush(value == "–" ? Dim : Text)) g.DrawString(value, f, b, w - 4, y + 5, sfR);
+                };
+                float y = 6;
+                if (withS)
+                {
+                    double p = Math.Max(0, Math.Min(1, sPos));
+                    using (var b = new SolidBrush(Ink)) g.DrawString("S", f, b, 4, y + 5, sfL);
+                    using (var b = new SolidBrush(Track)) g.FillRectangle(b, x0, y, x1 - x0, 10);
+                    float split = x0 + (x1 - x0) * 0.6f;
+                    if (active && !tx && p > 0)
+                    {
+                        using (var b = new SolidBrush(Blue)) g.FillRectangle(b, x0, y, (float)((x1 - x0) * Math.Min(p, 0.6)), 10);
+                        if (p > 0.6) using (var b = new SolidBrush(Red)) g.FillRectangle(b, split, y, (float)((x1 - x0) * (p - 0.6)), 10);
+                    }
+                    string[] lab = { "1", "3", "5", "7", "9", "+20", "+60" };
+                    double[] pos = { 0, 0.15, 0.3, 0.45, 0.6, 0.7333, 1 };
+                    for (int i = 0; i < lab.Length; i++)
+                        using (var b = new SolidBrush(pos[i] > 0.6 ? Red : Dim)) g.DrawString(lab[i], f, b, x0 + (x1 - x0) * (float)pos[i], y + 18, sfC);
+                    using (var b = new SolidBrush(active && !tx && sRaw >= 0 ? Text : Dim))
+                        g.DrawString(active && !tx && sRaw >= 0 ? MeterCal.SText(sRaw) : "–", f, b, w - 4, y + 5, sfR);
+                    y = 32;
+                }
+                else y = 8;
+                float step = withS ? 15 : 23;
+                double watts = tx ? MeterCal.PoWatts(poRaw) : 0;
+                row("PO", y, watts / 100, Blue, tx ? Math.Round(watts) + " W" : "–");
+                double swr = tx && swrRaw >= 0 ? MeterCal.SwrValue(swrRaw) : 1;
+                row("SWR", y + step, tx && swrRaw >= 0 ? (swr - 1) / 2 : 0, swr < 1.5 ? Green : swr < 3 ? Amber : Red, tx && swrRaw >= 0 ? swr.ToString("0.0") : "–");
+                double alc = tx && alcRaw >= 0 ? Math.Min(1, alcRaw / 64.0) : 0;
+                row("ALC", y + 2 * step, alc, alc < 0.5 ? Blue : Amber, tx && alcRaw >= 0 ? (int)Math.Round(alc * 100) + " %" : "–");
+            }
+        }
+    }
+
+    /// <summary>Block mit PO / SWR / ALC neben den analogen S-Meter-Ansichten.</summary>
+    public class MeterBarsControl : Control
+    {
+        private bool active; private int poRaw = -1, swrRaw = -1, alcRaw = -1;
+        private readonly Font f11 = new Font("Segoe UI", 11f, GraphicsUnit.Pixel);
+
+        public MeterBarsControl()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Size = new Size(170, 76);
+        }
+
+        public void SetValues(bool live, int po, int swr, int alc)
+        {
+            if (live == active && po == poRaw && swr == swrRaw && alc == alcRaw) return;
+            active = live; poRaw = po; swrRaw = swr; alcRaw = alc; Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            g.Clear(Parent != null ? Parent.BackColor : Color.Black);
+            float k = Height / 80f, w = Width / k;
+            g.ScaleTransform(k, k);
+            using (var face = new GraphicsPath())
+            {
+                face.AddArc(0, 0, 12, 12, 180, 90); face.AddArc(w - 12, 0, 12, 12, 270, 90);
+                face.AddArc(w - 12, 68, 12, 12, 0, 90); face.AddArc(0, 68, 12, 12, 90, 90); face.CloseFigure();
+                g.SetClip(face);
+                MeterBars.PaintRows(g, f11, w, active, false, -1, poRaw, swrRaw, alcRaw, 0);
+                g.ResetClip();
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) f11.Dispose();
+            base.Dispose(disposing);
         }
     }
 }

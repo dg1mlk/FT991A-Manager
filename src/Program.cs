@@ -33,6 +33,7 @@ namespace Ft991aBackup
                 // Entwickler-Hilfe: Fenster mit Datei laden und als Bild speichern
                 MainForm.NoAutoConnect = true;
                 var f = new MainForm(args[1]);
+                int snapW; if (int.TryParse(Environment.GetEnvironmentVariable("FT991A_SNAPSHOT_WIDTH"), out snapW)) f.Width = snapW;
                 if (args.Length > 5) { f.SetThemeForSnapshot(args[5]); f.DemoLive(); }
                 f.Shown += (s, e) =>
                 {
@@ -151,13 +152,30 @@ namespace Ft991aBackup
                 && Math.Abs(MeterCal.PoWatts(100) - 26) < 1e-9 && Math.Abs(MeterCal.SwrValue(65) - 1.5) < 1e-9;
             using (var m = new SMeterControl())
             using (var bmp = new System.Drawing.Bitmap(m.Width, m.Height))
-                for (int s = 0; s < 4; s++)
+                for (int s = 0; s < SMeterControl.StyleNames.Length; s++)
                 {
                     m.MeterStyle = s;
                     m.SetValues(true, 150, s == 2 ? 120 : 0, s == 2 ? 30 : -1);
                     m.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, m.Width, m.Height));
                 }
-            Console.WriteLine("S-Meter: " + (meterOk ? "OK" : "FEHLER"));
+            // NF-Wasserfall: 1000-Hz-Ton muss im richtigen FFT-Bin liegen; Balken und Wasserfall zeichnen
+            {
+                var tone = new float[4096]; var win = new double[4096];
+                for (int i = 0; i < tone.Length; i++) { tone[i] = (float)(0.5 * Math.Sin(2 * Math.PI * 1000 * i / 44100.0)); win[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / 4095); }
+                var spec = LiveWaterfall.Spectrum(tone, win, 278);
+                int peak = Array.IndexOf(spec, spec.Max());
+                meterOk &= Math.Abs(peak * 44100.0 / 4096 - 1000) < 15;
+                using (var wf = new LiveWaterfall()) using (var mb = new MeterBarsControl())
+                using (var bmp = new System.Drawing.Bitmap(wf.Width, wf.Height))
+                {
+                    wf.Demo();
+                    wf.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, wf.Width, wf.Height));
+                    mb.SetValues(true, 120, 30, 20);
+                    mb.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, mb.Width, mb.Height));
+                    wf.Stop();
+                }
+            }
+            Console.WriteLine("S-Meter/Balken/Wasserfall: " + (meterOk ? "OK" : "FEHLER"));
             ok &= meterOk;
 
             // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
