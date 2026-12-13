@@ -40,6 +40,8 @@ namespace Ft991aBackup
         private readonly TextBox command = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Consolas", 9.5f) };
         private readonly Panel consoleCard = new Panel { Dock = DockStyle.Right, Width = 380, Padding = new Padding(1) };
         private readonly Timer refreshTimer = new Timer { Interval = 30000 };
+        private readonly Timer spotTimer = new Timer { Interval = 400 };
+        private long shownFrequency = -1;
         private readonly List<Control> cards = new List<Control>();
         private string tunedKey = "";
 
@@ -129,7 +131,16 @@ namespace Ft991aBackup
             };
             refreshTimer.Tick += (s, e) => { if (recentOnly.Checked) ApplyFilter(); else list.Invalidate(); };
             refreshTimer.Start();
-            rig.StatusChanged += st => list.Invalidate();
+            // Neue Spots sammeln und höchstens alle 400 ms in die Liste übernehmen (bei Spot-Schwall kein Dauerneuaufbau)
+            spotTimer.Tick += (s, e) => { spotTimer.Stop(); ApplyFilter(); };
+            // Nur neu zeichnen, wenn sich die Gerätefrequenz geändert hat (Status kommt mehrmals pro Sekunde)
+            rig.StatusChanged += st =>
+            {
+                long f = st != null && st.Valid ? st.FrequencyHz : 0;
+                if (f == shownFrequency) return;
+                shownFrequency = f;
+                list.Invalidate();
+            };
 
             client.Spot += sp => BeginInvokeSafe(() => AddSpot(sp));
             client.Line += l => BeginInvokeSafe(() => AppendConsole(l));
@@ -192,7 +203,7 @@ namespace Ft991aBackup
             spots.RemoveAll(x => x.Key == sp.Key);
             spots.Insert(0, sp);
             if (spots.Count > MaxSpots) spots.RemoveRange(MaxSpots, spots.Count - MaxSpots);
-            ApplyFilter();
+            if (!spotTimer.Enabled) spotTimer.Start();
         }
 
         private bool Matches(DxSpot s)
@@ -212,14 +223,22 @@ namespace Ft991aBackup
 
         private void ApplyFilter()
         {
+            var wanted = spots.OrderByDescending(x => x.TimeUtc).ThenByDescending(x => x.ReceivedUtc).Where(Matches).ToList();
+            // Unverändert? Dann nichts anfassen – das war die Hauptursache für das Flimmern
+            if (wanted.Count == list.Items.Count)
+            {
+                bool same = true;
+                for (int i = 0; i < wanted.Count && same; i++) same = ReferenceEquals(wanted[i], list.Items[i]);
+                if (same) return;
+            }
             var selected = list.SelectedItem as DxSpot;
-            int top = list.TopIndex;
+            // Oben sichtbarer Spot bleibt oben sichtbar, auch wenn neue Spots davor eingefügt werden
+            var topSpot = list.TopIndex > 0 && list.TopIndex < list.Items.Count ? list.Items[list.TopIndex] as DxSpot : null;
             list.BeginUpdate();
             list.Items.Clear();
-            foreach (var s in spots.OrderByDescending(x => x.TimeUtc).ThenByDescending(x => x.ReceivedUtc))
-                if (Matches(s)) list.Items.Add(s);
-            if (selected != null && list.Items.Contains(selected)) list.SelectedItem = selected;
-            if (top > 0 && top < list.Items.Count) list.TopIndex = top;
+            list.Items.AddRange(wanted.Cast<object>().ToArray());
+            if (selected != null) { int i = wanted.IndexOf(selected); if (i >= 0) list.SelectedIndex = i; }
+            if (topSpot != null) { int i = wanted.IndexOf(topSpot); if (i > 0) list.TopIndex = i; }
             list.EndUpdate();
         }
 
@@ -411,7 +430,7 @@ namespace Ft991aBackup
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { client.Dispose(); refreshTimer.Dispose(); }
+            if (disposing) { client.Dispose(); refreshTimer.Dispose(); spotTimer.Dispose(); }
             base.Dispose(disposing);
         }
     }

@@ -73,6 +73,9 @@ namespace Ft991aBackup
         public readonly SortedDictionary<string, string> Menus = new SortedDictionary<string, string>();
         public readonly SortedDictionary<string, string> Memories = new SortedDictionary<string, string>();
         public readonly List<string> WrittenCommands = new List<string>();
+
+        /// <summary>Ablage der Anzeige im CW-Betrieb (CW-U +700 Hz, CW-L −700 Hz), sonst 0.</summary>
+        private static long CwShift(char mode) { return mode == '3' ? 700 : mode == '7' ? -700 : 0; }
         private readonly Queue<string> answers = new Queue<string>();
         private string ai = "1";
         private string simChannel = "001";
@@ -142,7 +145,13 @@ namespace Ft991aBackup
                 SimFrequencyHz = hz; SimVfo = true; WrittenCommands.Add(command); return;
             }
             if (c == "MD0") { answers.Enqueue("MD0" + SimMode + ";"); return; }
-            if (c.StartsWith("MD0") && c.Length == 4) { SimMode = c[3]; WrittenCommands.Add(command); return; }
+            if (c.StartsWith("MD0") && c.Length == 4)
+            {
+                // wie das echte Gerät: Wechsel von/zu CW verschiebt die VFO-Frequenz um die CW-Ablage (700 Hz)
+                char nm = c[3];
+                SimFrequencyHz += CwShift(nm) - CwShift(SimMode);
+                SimMode = nm; WrittenCommands.Add(command); return;
+            }
             if (c == "SM0") { answers.Enqueue("SM0" + rnd.Next(20, 140).ToString("000") + ";"); return; }
             foreach (var f in LiveFuncs.All)
             {

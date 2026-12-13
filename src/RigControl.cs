@@ -56,9 +56,11 @@ namespace Ft991aBackup
             }
             char code = ModeCode(mode, hz);
             string what = FormatMHz(hz) + " MHz" + (code != '\0' ? " " + MemoryFields.ModeText(code) : "") + (string.IsNullOrEmpty(reason) ? "" : " (" + reason + ")");
-            // Als eine Einheit senden: der CAT-Thread schickt MA/FA/MD direkt hintereinander und liest danach zurück
+            // Als eine Einheit senden: der CAT-Thread schickt MA/MD/FA direkt hintereinander und liest danach zurück.
+            // Reihenfolge wichtig: erst Betriebsart, dann Frequenz. Der FT-991A verschiebt beim Moduswechsel
+            // (z. B. CW-U -> USB) die VFO-Frequenz um die CW-Ablage (~700 Hz) – mit FA zuletzt bleibt die Frequenz exakt.
             bool fromMemory = last != null && last.Valid && last.State != '0';
-            string cmd = (fromMemory ? "MA;" : "") + "FA" + hz.ToString("D9") + ";" + (code != '\0' ? "MD0" + code + ";" : "");
+            string cmd = (fromMemory ? "MA;" : "") + (code != '\0' ? "MD0" + code + ";" : "") + "FA" + hz.ToString("D9") + ";";
             l.Enqueue(cmd, (fromMemory ? L.F("Speicher → VFO-A (für {0})", what) : "QSY " + what));
             return true;
         }

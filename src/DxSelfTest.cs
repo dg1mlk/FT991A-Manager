@@ -64,16 +64,25 @@ namespace Ft991aBackup
                 lock (sim.WrittenCommands)
                 {
                     int iMa = sim.WrittenCommands.IndexOf("MA;"), iFa = sim.WrittenCommands.IndexOf("FA014074000;"), iMd = sim.WrittenCommands.IndexOf("MD0C;");
-                    Check(iMa >= 0 && iFa == iMa + 1 && iMd == iFa + 1, "MA, FA, MD direkt hintereinander gesendet");
+                    Check(iMa >= 0 && iMd == iMa + 1 && iFa == iMd + 1, "MA, MD, FA direkt hintereinander gesendet (Mode vor Frequenz)");
                 }
                 Check(!sim.WrittenCommands.Exists(x => x.StartsWith("VM") || x.StartsWith("MW") || x.StartsWith("AM")), "kein Speicher-Schreibbefehl");
                 Check(gotVerify.Wait(3000) && verified == true && verifiedWant == "FA014074000;MD0C;", "Rücklesen bestätigt Frequenz und Mode");
+
+                // CW-U -> USB: das Gerät verschiebt beim Moduswechsel um 700 Hz; die Frequenz muss trotzdem exakt stimmen
+                foreach (var step in new[] { Tuple.Create(14025000L, "CW-U", '3'), Tuple.Create(14257000L, "USB", '2') })
+                {
+                    gotVerify.Reset(); verified = null;
+                    Check(rig.Tune(step.Item1, step.Item2, "Test"), "Tune " + step.Item2 + " angenommen");
+                    Check(gotVerify.Wait(3000) && verified == true, "Rücklesen bestätigt " + step.Item2 + " (" + verifiedWant + ")");
+                    Check(sim.SimFrequencyHz == step.Item1 && sim.SimMode == step.Item3, "Gerät exakt auf " + step.Item1 + " Hz " + step.Item2 + " (ist " + sim.SimFrequencyHz + ")");
+                }
             }
             finally { live.Stop(); }
             Check(!rig.Tune(14074000, "USB"), "ohne Live-Betrieb wird nicht gesendet");
 
             // --- Nach Stop/Start keine alten Befehle aus der vorigen Sitzung
-            int before;
+            int before; long freqBefore = sim.SimFrequencyHz;
             lock (sim.WrittenCommands) before = sim.WrittenCommands.Count;
             live.Enqueue("FA007000000;", "alt");
             gotStatus.Reset();
@@ -82,7 +91,7 @@ namespace Ft991aBackup
             {
                 Check(gotStatus.Wait(5000), "Live-Status nach Neustart");
                 Thread.Sleep(400);
-                lock (sim.WrittenCommands) Check(sim.WrittenCommands.Count == before && sim.SimFrequencyHz == 14074000, "kein alter Befehl nach Neustart gesendet");
+                lock (sim.WrittenCommands) Check(sim.WrittenCommands.Count == before && sim.SimFrequencyHz == freqBefore, "kein alter Befehl nach Neustart gesendet");
             }
             finally { live.Stop(); }
 

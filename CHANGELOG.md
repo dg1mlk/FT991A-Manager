@@ -8,6 +8,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Reiter **DX-Cluster**: Verbindung zu einem DX-Cluster (Telnet, Adresse und Rufzeichen selbst eingeben), Meldungen nach Band, Betriebsart und Rufzeichen filtern. Ein Klick auf eine Meldung stellt Frequenz und Betriebsart am FT-991A ein (FT8/FT4 auf die übliche Dial-Frequenz, PSK 1 kHz tiefer, SSB unter 10 MHz in LSB). Aus dem Speicherbetrieb wird dafür zuerst in den VFO gewechselt; es wird kein Speicherkanal überschrieben.
 - Reiter **Digital** (übernommen aus dem Shortwave Decoder): Empfang über die USB-Soundkarte des FT-991A mit Spektrum, automatischer Erkennung und Decodern für CW, RTTY, Wetterfax, SSTV und WSPR.
 - **Oberfläche in 5 Sprachen**: Deutsch, English, Français, Español, Italiano. Umschalten über den Knopf 🌐 oben rechts (wirksam nach Neustart); ohne eigene Wahl gilt die Sprache des Setups bzw. von Windows. Auch das Setup gibt es in diesen 5 Sprachen.
+- DX-Meldung anklicken stellt die Frequenz jetzt exakt ein, auch beim Wechsel von CW nach SSB (vorher 700 Hz daneben, weil das Gerät beim Moduswechsel die CW-Ablage verrechnet).
+- DX-Liste flimmert nicht mehr: sie wird nur noch bei echten Änderungen neu aufgebaut, neue Spots werden gesammelt übernommen.
 - Nach dem Einstellen per DX-Meldung liest das Programm Frequenz und Betriebsart vom Gerät zurück und meldet im Protokoll „✓ Gerät bestätigt“ oder eine Abweichung.
 - Selbsttest prüft zusätzlich DX-Cluster-Auswertung, Gerätesteuerung, die digitalen Decoder und die Übersetzungen.
 
