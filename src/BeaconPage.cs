@@ -104,7 +104,6 @@ namespace Ft991aBackup
         private readonly Panel card = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1) };
         private readonly FlowLayoutPanel locatorBox = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 200, WrapContents = false, FlowDirection = FlowDirection.RightToLeft };
         private readonly TextBox locator = new TextBox { Width = 76, BorderStyle = BorderStyle.FixedSingle, CharacterCasing = CharacterCasing.Upper, MaxLength = 6 };
-        private readonly LiveFuncStrip radioStrip = new LiveFuncStrip("ATT", "AMP", "DNR", "DNRL");
         private readonly Timer tick = new Timer { Interval = 250 };
         private long lastSecond = -1;
 
@@ -144,7 +143,6 @@ namespace Ft991aBackup
             body.Controls.Add(card);
             Controls.Add(body);
             Controls.Add(nowPanel);
-            Controls.Add(radioStrip);
             Controls.Add(bandBar);
 
             hint.Text = "  " + L.T("Jede Bake: Rufzeichen und Strich mit 100 W, dann Striche mit 10 W, 1 W und 0,1 W – je 10 Sekunden, alle 3 Minuten")
@@ -311,7 +309,6 @@ namespace Ft991aBackup
             locator.BackColor = t.Surface2; locator.ForeColor = t.Text;
             foreach (Control c in Controls) ColorMuted(c, t);
             Theme.ApplyScrollbars(list, t.IsDark);
-            radioStrip.ApplyTheme();
             foreach (var b in bandButtons) b.Invalidate();
             header.Invalidate(); list.Invalidate(); nowPanel.Invalidate();
         }
@@ -326,7 +323,6 @@ namespace Ft991aBackup
         public void Demo()
         {
             fixedTime = new DateTime(2026, 12, 13, 14, 0, 34, DateTimeKind.Utc);
-            radioStrip.Demo();
             SelectBand(0, false);
         }
 

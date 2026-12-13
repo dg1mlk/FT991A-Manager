@@ -15,18 +15,20 @@ namespace Ft991aBackup
         // ================================================================ Steuerelemente
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 84, Padding = new Padding(20, 10, 20, 0) };
         private readonly Label lblTitle = new Label { Text = "FT-991A", AutoSize = true, Font = new Font("Segoe UI Semibold", 17f), Location = new Point(18, 22) };
-        private readonly Label lblSubtitle = new Label { Text = "Manager", UseMnemonic = false, AutoSize = true, Font = new Font("Segoe UI", 11f) };
+        private readonly Label lblSubtitle = new Label { Text = "Manager", UseMnemonic = false, AutoSize = true, Padding = Padding.Empty, Margin = Padding.Empty };
         /// <summary>Herkunft unter „Manager“, Klick öffnet die Programmseite auf dg1mlk.de.</summary>
-        private readonly Label lblBy = new Label { Text = "by dg1mlk.de ↗", UseMnemonic = false, AutoSize = true, Font = new Font("Segoe UI", 8.5f), Cursor = Cursors.Hand };
+        private readonly Label lblBy = new Label { Text = "by dg1mlk.de", UseMnemonic = false, AutoSize = true, Cursor = Cursors.Hand, Padding = Padding.Empty, Margin = Padding.Empty };
         private readonly ModernButton btnTheme = new ModernButton("☾  Dunkel", ButtonKind.Ghost);
         private readonly RadioDisplay display = new RadioDisplay { Anchor = AnchorStyles.Top | AnchorStyles.Right };
         private readonly SMeterControl meter = new SMeterControl();
         private readonly MeterBarsControl meterBars = new MeterBarsControl();
         private readonly LiveWaterfall waterfall = new LiveWaterfall();
+        private readonly AudioScope scope = new AudioScope();
         private string themeName = "radio"; // einziges Design: FT-991A
         private int displayColor = 0;
 
         // Reiterzeile: links die Reiter, rechts Verbindung/Sprache/Info (die Dateiknöpfe stehen in den Reitern Speicherkanäle und Menü)
+        private readonly ReceiverBar receiverBar = new ReceiverBar();
         private readonly Panel actionsRow = new Panel { Dock = DockStyle.Top, Height = 48 };
         // Datei- und Geräteknöpfe: nur in den Reitern Speicherkanäle und Menü-Einstellungen (wandert beim Reiterwechsel mit)
         private readonly FlowLayoutPanel actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 10), WrapContents = false };
@@ -235,9 +237,7 @@ namespace Ft991aBackup
 
         private void BuildHeader()
         {
-            lblSubtitle.Location = new Point(lblTitle.Left + 104, 22);
             mutedLabels.Add(lblSubtitle);
-            lblBy.Location = new Point(lblSubtitle.Left + 1, 43);
             lblBy.Click += (s, e) => Shell.Open(AppInfo.WebUrl);
             lblBy.MouseEnter += (s, e) => lblBy.Font = new Font(lblBy.Font, FontStyle.Underline);
             lblBy.MouseLeave += (s, e) => lblBy.Font = new Font(lblBy.Font, FontStyle.Regular);
@@ -251,6 +251,9 @@ namespace Ft991aBackup
             header.Controls.Add(meter);
             header.Controls.Add(meterBars);
             header.Controls.Add(waterfall);
+            header.Controls.Add(scope);
+            waterfall.Scope = scope;
+            scope.ModeChanged += SaveSettings;
             meter.MeterStyleChanged += () => { PlaceHeader(); SaveSettings(); };
             waterfall.UserOffChanged += SaveSettings;
             lblConn.AutoSize = true;
@@ -399,6 +402,7 @@ namespace Ft991aBackup
             Controls.Add(statusBar);
             Controls.Add(tabLine);
             Controls.Add(actionsRow);
+            Controls.Add(receiverBar);
             Controls.Add(header);
         }
 
@@ -598,6 +602,7 @@ namespace Ft991aBackup
             BackColor = t.Bg;
             ForeColor = t.Text;
             header.BackColor = t.RadioStyle ? t.Bg : t.Surface;
+            receiverBar.ApplyTheme(header.BackColor);
             actionsRight.BackColor = actionsRow.BackColor = t.Bg;
             actions.BackColor = t.Bg;
             connBar.BackColor = t.Surface;
@@ -681,8 +686,45 @@ namespace Ft991aBackup
             }
         }
 
+        /// <summary>
+        /// Titel zweizeilig: „FT-991A“ groß, darunter „Manager by dg1mlk.de“ klein und genau so breit
+        /// (Schriftgröße der zweiten Zeile wird passend gewählt, „by dg1mlk.de“ endet bündig mit dem Titel).
+        /// </summary>
+        private void PlaceTitle()
+        {
+            // zweite Zeile in fester, gut lesbarer Größe; „FT-991A“ wird so groß gewählt, dass es genau so breit ist
+            if (lblSubtitle.Font.Size != 9f) { lblSubtitle.Font = new Font("Segoe UI", 9f); lblBy.Font = new Font("Segoe UI", 9f, lblBy.Font.Style); }
+            int gap = TextRenderer.MeasureText(" ", lblSubtitle.Font, Size.Empty, TextFormatFlags.NoPadding).Width;
+            int lineW = Ink(lblSubtitle) + gap + Ink(lblBy);
+            string family = lblTitle.Font.FontFamily.Name;
+            float size = 14f;
+            for (float s = 14f; s <= 30f; s += 0.5f)
+            {
+                using (var f = new Font(family, s))
+                    if (TextRenderer.MeasureText(lblTitle.Text, f, Size.Empty, TextFormatFlags.NoPadding).Width > lineW) break;
+                size = s;
+            }
+            if (lblTitle.Font.Size != size) lblTitle.Font = new Font(family, size);
+            int titleH = TextRenderer.MeasureText(lblTitle.Text, lblTitle.Font, Size.Empty, TextFormatFlags.NoPadding).Height;
+            int subH = lblSubtitle.PreferredSize.Height;
+            int top = Math.Max(0, (header.Height - titleH - subH) / 2);
+            int left = 20;
+            // Labels zeichnen mit etwas Innenabstand: Position so verschieben, dass die Schrift selbst bündig sitzt
+            int padT = (lblTitle.PreferredSize.Width - Ink(lblTitle)) / 2, padS = (lblSubtitle.PreferredSize.Width - Ink(lblSubtitle)) / 2;
+            int padB = (lblBy.PreferredSize.Width - Ink(lblBy)) / 2;
+            lblTitle.Location = new Point(left - padT, top - (lblTitle.PreferredSize.Height - titleH) / 2);
+            lblSubtitle.Location = new Point(left - padS, top + titleH);
+            lblBy.Location = new Point(left + lineW - Ink(lblBy) - padB, top + titleH);
+        }
+
+        private static int Ink(Label l)
+        {
+            return TextRenderer.MeasureText(l.Text, l.Font, Size.Empty, TextFormatFlags.NoPadding).Width;
+        }
+
         private void PlaceHeader()
         {
+            PlaceTitle();
             lblConn.Location = new Point(header.Width - lblConn.Width - 22, (header.Height - lblConn.Height) / 2);
             display.Location = new Point(lblConn.Left - display.Width - 20, (header.Height - display.Height) / 2);
             // S-Meter zwischen Titel und Display, nur wenn genug Platz ist
@@ -696,10 +738,17 @@ namespace Ft991aBackup
             meterBars.Visible = showBars;
             if (showBars) x = meterBars.Right + 12;
             waterfall.Location = new Point(x, meter.Top);
-            // Wasserfall nutzt den restlichen Platz (150–480 px)
-            int wfw = Math.Min(480, room - x);
+            // Wasserfall und Audio-Scope teilen den Platz 3 : 1 (zusammen höchstens 640 px); zu eng: nur der Wasserfall
+            int avail = Math.Min(640, room - x);
+            int scw = (avail - 12) / 4;
+            bool showScope = showMeter && scw >= 70 && avail - 12 - scw >= 150;
+            if (showScope) scope.Width = scw;
+            scope.Visible = showScope;
+            int scopeRoom = showScope ? scope.Width + 12 : 0;
+            int wfw = showScope ? avail - scopeRoom : Math.Min(480, avail);
             if (wfw >= 150) waterfall.Width = wfw;
             waterfall.Visible = showMeter && wfw >= 150;
+            if (showScope) scope.Location = new Point(waterfall.Right + 12, meter.Top);
         }
 
         /// <summary>Zustand des Geräts in der Display-Anzeige zeigen; im FT-991A-Design die Display-Farbe übernehmen.</summary>
@@ -1393,6 +1442,8 @@ namespace Ft991aBackup
                 f.Controls.Add(connBar);
                 f.Controls.Add(hint);
                 f.Controls.Add(bottom);
+                // so breit, dass „Verbindung prüfen“ ganz sichtbar ist (abhängig von Sprache und Bildschirmskalierung)
+                f.ClientSize = new Size(Math.Max(f.ClientSize.Width, connBar.GetPreferredSize(Size.Empty).Width + 24), f.ClientSize.Height);
                 f.FormClosing += (s, e) => f.Controls.Remove(connBar); // Steuerelemente nicht mit dem Dialog entsorgen
                 f.ShowDialog(this);
             }
@@ -1504,10 +1555,12 @@ namespace Ft991aBackup
             meter.SetValues(true, 150, 0, -1);
             meterBars.SetValues(true, 0, -1, -1);
             waterfall.Demo();
+            scope.Demo();
             dxPage.DemoSpots();
             kwPage.Demo();
             beaconPage.Demo();
             digitalPage.Demo();
+            receiverBar.Demo();
             tuning.Demo(145600000, "FM");
             filter.Demo();
             var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };
@@ -1622,6 +1675,7 @@ namespace Ft991aBackup
                 if (lines.Length >= 5) int.TryParse(lines[4], out displayColor);
                 int ms; if (lines.Length >= 7 && int.TryParse(lines[6], out ms)) meter.MeterStyle = ms;
                 waterfall.UserOff = lines.Length >= 8 && lines[7] == "1";
+                int sm; if (lines.Length >= 9 && int.TryParse(lines[8], out sm)) scope.Mode = sm;
                 if (lines.Length >= 6 && lines[5].Length > 0)
                 {
                     livePage.Favorites = lines[5].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(k => LiveFuncs.ByKey(k) != null).ToList();
@@ -1660,7 +1714,7 @@ namespace Ft991aBackup
                 File.WriteAllLines(SettingsFile, new[]
                 {
                     p != null ? p.Name : "", (string)cbBaud.SelectedItem ?? "4800", (string)cbStop.SelectedItem ?? "1",
-                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString(), waterfall.UserOff ? "1" : "0"
+                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString(), waterfall.UserOff ? "1" : "0", scope.Mode.ToString()
                 });
             }
             catch { }

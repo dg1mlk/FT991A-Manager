@@ -1,8 +1,8 @@
 # Änderungen
 
-Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01, 0.0.02, … aufsteigend.
+Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01 … 0.0.06, danach 0.0.7, 0.0.8, … aufsteigend.
 
-## [Unveröffentlicht]
+## [0.0.7] – 2026-12-13
 
 ### Neu
 - Digital: Bei WSPR, FT8 und FT4 prüft das Programm die PC-Uhr über einen Zeitserver (PTB bzw. pool.ntp.org). Nur bei mehr als 0,5 s Abweichung erscheint ein Hinweis mit „Zeit korrigieren“; die Korrektur gilt für das Programm, die Windows-Uhr bleibt unverändert.
@@ -15,6 +15,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Digital: WSPR-Meldungen als Liste (Unterreiter „WSPR“) mit Rufzeichen, Locator, Leistung, Entfernung und Richtung vom eigenen Locator.
 - Digital: PSK31-Decoder mit Frequenznachführung und Takterkennung – Signal im Spektrum anklicken, der Text erscheint im Unterreiter „Text“.
 - Zentrale Sendesperre an der Schnittstelle: Befehle, die das Gerät auf Senden schalten würden, kommen nie beim FT-991A an (Vorbereitung für späteres Senden in den Digital-Betriebsarten).
+- Kopfbereich: neue Empfängerleiste unter Display und S-Meter mit AF GAIN, Rauschsperre, Stumm, ATT, IPO/AMP, DNR und DNR-Stufe – in jedem Reiter erreichbar. Die einzelnen Leisten in DX-Cluster, Digital, KW-Hörplan und Baken entfallen.
+- Kopfbereich: Audio-Scope neben dem NF-Spektrum (Aufteilung 3 : 1). Doppelklick wechselt zwischen Oszilloskop, NF-Kurve und NF-Pegel mit Spitzenwert; die Ansicht wird gespeichert.
+- Kopfbereich: Programmname zweizeilig und schmaler – „FT-991A“ groß, darunter „Manager by dg1mlk.de“ in gleicher Breite.
+- KW-Hörplan: Spalte „WebSDR“ – ein Klick öffnet den WebSDR der Universität Twente auf der Frequenz der Sendung.
+
+### Geändert
+- Ein/Aus-Schalter (ATT, DNR usw.) zeigen nur ihren Namen, blau = ein. IPO/AMP zeigt nur die aktive Stufe (IPO, AMP1, AMP2).
+- Frequenzanzeige: der kleine Signalbalken unter der Betriebsart entfällt, das S-Meter zeigt die Signalstärke.
+- Versionsnummern ab jetzt ohne führende Null: auf 0.0.06 folgt 0.0.7.
+
+### Behoben
+- Verbindungsdialog: „Verbindung prüfen“ war je nach Bildschirmskalierung abgeschnitten.
 
 ## [0.0.06] – 2026-12-13
 

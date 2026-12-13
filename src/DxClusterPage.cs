@@ -35,8 +35,6 @@ namespace Ft991aBackup
         private readonly CheckBox recentOnly = new CheckBox { Text = L.T("nur letzte 30 min"), AutoSize = true, Checked = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
         private readonly ListBox list = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 26, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font("Segoe UI", 9.5f) };
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 26 };
-        /// <summary>Empfangseinstellungen direkt beim DXen: Abschwächer, Vorverstärker, Rauschminderung (wie im KW-Hörplan).</summary>
-        private readonly LiveFuncStrip radioStrip = new LiveFuncStrip("ATT", "AMP", "DNR", "DNRL");
         private readonly Label hint = new Label { Dock = DockStyle.Bottom, Height = 26, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly TextBox console = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, Font = new Font("Consolas", 9f), WordWrap = false };
         private readonly TextBox command = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Consolas", 9.5f) };
@@ -109,7 +107,6 @@ namespace Ft991aBackup
             body.Controls.Add(consoleCard);
 
             Controls.Add(body);
-            Controls.Add(radioStrip);
             Controls.Add(filters);
             Controls.Add(top);
 
@@ -350,7 +347,6 @@ namespace Ft991aBackup
         {
             var t = Theme.Current;
             BackColor = t.Bg; ForeColor = t.Text;
-            radioStrip.ApplyTheme();
             foreach (var c in cards)
             {
                 c.BackColor = t.Border;
@@ -419,7 +415,6 @@ namespace Ft991aBackup
         /// <summary>Beispiel-Meldungen für Screenshots (ohne Netzwerk).</summary>
         public void DemoSpots()
         {
-            radioStrip.Demo();
             loadingSettings = true; // Demo (Bildschirmfotos) darf die gespeicherten Nutzereinstellungen nie überschreiben
             var now = DateTime.UtcNow;
             string[] lines =

@@ -33,6 +33,8 @@ namespace Ft991aBackup
         /// <summary>Vom Nutzer per Klick abgeschaltet (wird gespeichert).</summary>
         public bool UserOff;
         public event Action UserOffChanged;
+        /// <summary>Audio-Scope neben dem Wasserfall; bekommt dieselben Samples und Spektrumzeilen.</summary>
+        public AudioScope Scope;
 
         public LiveWaterfall()
         {
@@ -80,6 +82,7 @@ namespace Ft991aBackup
             try { cts.Cancel(); } catch { }
             message = L.T("Audio aus");
             lastLine = null;
+            if (Scope != null) Scope.Clear();
             Invalidate();
         }
 
@@ -100,6 +103,13 @@ namespace Ft991aBackup
                     perLine = Math.Max(1, (int)Math.Round(rate / (double)Hop / LinesPerSecond));
                 }, samples =>
                 {
+                    var scope = Scope;
+                    if (scope != null)
+                    {
+                        var block = new float[samples.Length];
+                        for (int i = 0; i < block.Length; i++) block[i] = samples[i] / 32768f;
+                        scope.AddSamples(block, block.Length);
+                    }
                     foreach (var s in samples)
                     {
                         ring[pos] = s / 32768f;
@@ -171,6 +181,7 @@ namespace Ft991aBackup
         internal void AddLine(float[] db)
         {
             if (!running) return;
+            if (Scope != null) Scope.AddSpectrum(db);
             int w = Math.Max(1, Width - 2), h = Math.Max(1, Height - SpecH - LabelH - 2);
             var line = new float[w];
             for (int x = 0; x < w; x++)

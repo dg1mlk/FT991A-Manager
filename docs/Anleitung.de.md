@@ -51,6 +51,8 @@ Oben im Fenster zeigt das Programm laufend den Zustand des Geräts:
 - **S-Meter:** vier Ansichten (klassisch beleuchtet, dunkel mit Zahlenwert, Doppelskala S/PO, Kantenzeiger) und „Balken“. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert. Beim Senden zeigt es Ausgangsleistung und SWR.
 - **PO, SWR und ALC** als Balken.
 - **NF-Spektrum mit Wasserfall** (0–3 kHz aus dem USB-Audio). Ein Klick schaltet es ein oder aus.
+- **Audio-Scope** rechts daneben: Oszilloskop, NF-Kurve oder NF-Pegel mit Spitzenwert. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert.
+- **Empfängerleiste** darunter: AF GAIN, Rauschsperre (SQL), **Stumm**, ATT, IPO/AMP, DNR und DNR-Stufe – in jedem Reiter erreichbar. Schalter sind blau, wenn sie eingeschaltet sind; IPO/AMP zeigt die aktive Stufe.
 
 **Frequenz und Betriebsart direkt in der Anzeige:**
 - **Klick auf die Frequenz** öffnet ein Eingabefeld. Eingabe z. B. `7074` (kHz), `7,074` oder `145.500` (MHz), `14.230,5` (kHz) oder mit Einheit (`7074 kHz`). **Enter** stellt ein, **Esc** bricht ab.
@@ -116,7 +118,7 @@ Beides wird sofort gespeichert. Das Programm belegt nichts vor.
 - Filter nach Band, Betriebsart (CW, SSB, FT8, FT4, RTTY, PSK, Digital, FM) und Rufzeichen; „nur letzte 30 min“ blendet ältere aus.
 - Rechts die **Cluster-Konsole** für eigene Befehle, z. B. `sh/dx 50`.
 
-**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich direkt im Reiter schalten, wie im Live-Betrieb und im KW-Hörplan.
+**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe stehen in der Empfängerleiste oben im Fenster.
 
 **Klick auf eine Meldung** stellt den FT-991A ein (Live-Betrieb muss laufen):
 - FT8/FT4 auf die übliche Dial-Frequenz in DATA-USB.
@@ -136,7 +138,7 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 **Vorbereitung:**
 1. **Audioeingang** wählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“. „Aktualisieren“ liest die Liste neu.
 2. **„Empfang starten“**.
-3. Unter „Empfänger“ lassen sich AF GAIN und Rauschsperre (SQL) einstellen, „Stumm“ schaltet den Lautsprecher ab.
+3. In der Empfängerleiste oben lassen sich AF GAIN und Rauschsperre (SQL) einstellen, „Stumm“ schaltet den Lautsprecher ab.
 
 **Anzeige:**
 - **Spektrum und Wasserfall** des Empfangstons. Ein **Klick ins Spektrum** übernimmt die angeklickte Tonfrequenz für den Decoder (CW-Ton, RTTY-Mitte, PSK31-Ton, in der Automatik als Suchhilfe). Die gelbe Linie zeigt die Stelle.
@@ -172,7 +174,9 @@ Der Reiter listet Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de) – 
 
 **Entfernung und Richtung:** Trägst du rechts unten unter **„Mein Locator“** deinen QTH-Locator ein (4 oder 6 Zeichen, z. B. `JO31` oder `JO31NE`), zeigt die Zeile zusätzlich die Entfernung zum Sender und die Richtung in Grad. Der Locator wird nur auf deinem PC gespeichert.
 
-**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich direkt im Reiter schalten. Es ist derselbe Stand wie im Live-Betrieb.
+**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe stehen in der Empfängerleiste oben im Fenster.
+
+**WebSDR:** Ein Klick auf „Twente ↗“ in der letzten Spalte öffnet den WebSDR der Universität Twente im Browser, gleich auf der Frequenz der Sendung – praktisch zum Vergleichen mit dem eigenen Empfang.
 
 **Aktuell halten:**
 - Ein Sendeplan liegt dem Programm bei.
@@ -198,7 +202,7 @@ Der Reiter zeigt die 18 Kurzwellenbaken des internationalen Bakenprojekts von NC
 
 **Tipp:** Hörst du von einer Bake nur den ersten Strich (100 W), ist das Band in diese Richtung schwach offen. Hörst du auch den 0,1-W-Strich, sind die Bedingungen sehr gut.
 
-**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich auch hier direkt schalten.
+**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe stehen in der Empfängerleiste oben im Fenster.
 
 ## Speicherkanäle
 Der Reiter zeigt alle 117 Speicherkanäle des FT-991A in einer Tabelle.

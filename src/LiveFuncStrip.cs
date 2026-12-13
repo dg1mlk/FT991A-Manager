@@ -114,8 +114,11 @@ namespace Ft991aBackup
             if (it.Button != null)
             {
                 string shown = value == null ? "–" : it.Func.Display(value);
-                it.Button.Text = it.Func.Label + "  " + shown;
-                bool on = value != null && (it.Func.IsOn(value) || (it.Func.Options.Length > 2 && value != it.Func.Options[0][0]));
+                bool active = value != null && (it.Func.IsOn(value) || (it.Func.Options.Length > 2 && value != it.Func.Options[0][0]));
+                // Ein/Aus: nur der Name, der Zustand steckt in der Farbe (blau = ein)
+                // mehrstufige Auswahl (IPO/AMP1/AMP2): nur die aktive Stufe
+                it.Button.Text = it.Func.Options.Length > 2 && value != null ? shown : it.Func.Label;
+                bool on = active;
                 it.Button.Kind = on ? ButtonKind.Primary : ButtonKind.Normal;
                 it.Button.Invalidate();
             }

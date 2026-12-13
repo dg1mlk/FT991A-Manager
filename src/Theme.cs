@@ -468,18 +468,12 @@ namespace Ft991aBackup
 
             // rechts: Mode
             bool meter = on && status.SMeter >= 0;
-            TextRenderer.DrawText(g, on ? modeText + " ▾" : "", tag, new Rectangle(Width - 60, meter ? 6 + dy : 0, 58, meter ? 18 : Height), acc,
+            TextRenderer.DrawText(g, on ? modeText + " ▾" : "", tag, new Rectangle(Width - 60, meter ? 10 + dy : 0, 58, meter ? 18 : Height), acc,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            if (meter)
-            {
-                // S-Meter (SM0, 0–255) als kleiner Balken, darunter die Sendeleistung
-                var bar = new RectangleF(Width - 54, 27 + dy, 44, 5);
-                using (var b = new SolidBrush(Theme.Mix(panel, acc, 0.25f))) g.FillRectangle(b, bar);
-                using (var b = new SolidBrush(acc)) g.FillRectangle(b, bar.X, bar.Y, bar.Width * Math.Min(1f, status.SMeter / 255f), bar.Height);
-                if (status.PowerW > 0)
-                    TextRenderer.DrawText(g, status.PowerW + " W", small, new Rectangle(Width - 58, 33 + dy, 52, 14), Color.FromArgb(150, 158, 168),
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
-            }
+            // unter der Betriebsart die Sendeleistung (Signalstärke zeigt das S-Meter im Kopfbereich)
+            if (meter && status.PowerW > 0)
+                TextRenderer.DrawText(g, status.PowerW + " W", small, new Rectangle(Width - 58, 31 + dy, 52, 14), Color.FromArgb(150, 158, 168),
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
         }
 
         private static string FormatFreq(long hz)

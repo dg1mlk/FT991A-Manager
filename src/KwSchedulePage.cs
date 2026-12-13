@@ -42,13 +42,12 @@ namespace Ft991aBackup
         private readonly ToolTip rowTip = new ToolTip { InitialDelay = 600, AutoPopDelay = 15000 };
         private int tipIndex = -1;
         private readonly Timer minuteTimer = new Timer { Interval = 30000 };
-        /// <summary>Empfangseinstellungen direkt beim Hören: Abschwächer, Vorverstärker, Rauschminderung.</summary>
-        private readonly LiveFuncStrip radioStrip = new LiveFuncStrip("ATT", "AMP", "DNR", "DNRL");
+        private readonly FlowLayoutPanel stateRow = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 30, WrapContents = false };
         private string tunedKey = "";
         private long shownFrequency = -1;
 
-        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel
-        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0 };
+        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel, WebSDR
+        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0, 0 };
 
         public KwSchedulePage(RigControl rigControl)
         {
@@ -77,8 +76,8 @@ namespace Ft991aBackup
             search.Margin = new Padding(0, 6, 8, 0); top.Controls.Add(search);
             top.Controls.Add(onlyNow);
             refresh.Margin = new Padding(16, 1, 0, 0); top.Controls.Add(refresh);
-            state.Margin = new Padding(24, 12, 0, 0);
-            radioStrip.Controls.Add(state); // in der zweiten Zeile ist Platz; oben wäre der Text abgeschnitten
+            state.Margin = new Padding(0, 6, 0, 0);
+            stateRow.Controls.Add(state); // eigene Zeile: oben wäre der Text abgeschnitten
 
             var inner = new Panel { Dock = DockStyle.Fill };
             locator.Text = ShortwaveInfo.MyLocator;
@@ -96,7 +95,7 @@ namespace Ft991aBackup
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0) };
             body.Controls.Add(card);
             Controls.Add(body);
-            Controls.Add(radioStrip);
+            Controls.Add(stateRow);
             Controls.Add(top);
 
             hint.Text = "  " + L.T("Klick auf eine Sendung = Frequenz in AM am FT-991A einstellen") + "   ·   " + L.T("Zeiten in UTC und Ortszeit") + "   ·   " + L.T("Daten: EiBi (www.eibispace.de)");
@@ -106,6 +105,7 @@ namespace Ft991aBackup
             list.MouseMove += (s, e) =>
             {
                 int i = list.IndexFromPoint(e.Location);
+                list.Cursor = i >= 0 && OnWebSdr(e.X) ? Cursors.Hand : Cursors.Default;
                 if (i == tipIndex) return;
                 tipIndex = i;
                 if (i < 0) { rowTip.SetToolTip(list, ""); return; }
@@ -122,7 +122,12 @@ namespace Ft991aBackup
                 if (okLoc) { ShortwaveInfo.MyLocator = locator.Text; ShowDetail(list.SelectedItem as Broadcast); }
             };
             list.DrawItem += DrawRow;
-            list.MouseClick += (s, e) => { int i = list.IndexFromPoint(e.Location); if (i >= 0) TuneTo((Broadcast)list.Items[i]); };
+            list.MouseClick += (s, e) =>
+            {
+                int i = list.IndexFromPoint(e.Location);
+                if (i < 0) return;
+                if (OnWebSdr(e.X)) Shell.Open(WebSdrUrl((Broadcast)list.Items[i])); else TuneTo((Broadcast)list.Items[i]);
+            };
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && list.SelectedItem is Broadcast b) TuneTo(b); };
             list.Resize += (s, e) => { header.Invalidate(); list.Invalidate(); };
             bandFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
@@ -295,11 +300,23 @@ namespace Ft991aBackup
 
         // ------------------------------------------------------------ Darstellung
 
+        /// <summary>WebSDR der Universität Twente (0–29 MHz), direkt auf die Frequenz der Sendung in AM.</summary>
+        public static string WebSdrUrl(Broadcast b)
+        {
+            return "http://websdr.ewi.utwente.nl:8901/?tune=" + b.Khz.ToString("0.##", CultureInfo.InvariantCulture) + "am";
+        }
+
+        private bool OnWebSdr(int mouseX)
+        {
+            return mouseX >= Columns(list.ClientSize.Width)[9];
+        }
+
         private static int[] Columns(int width)
         {
             var x = (int[])ColX.Clone();
             // Sender bekommt den Rest; Tage, Land, Ziel rechts
-            x[8] = Math.Max(x[5] + 200, width - 150);
+            x[9] = Math.Max(x[5] + 290, width - 90);
+            x[8] = x[9] - 150;
             x[7] = x[8] - 130;
             x[6] = x[7] - 80;
             return x;
@@ -309,7 +326,7 @@ namespace Ft991aBackup
         {
             var t = Theme.Current;
             e.Graphics.Clear(t.Header);
-            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Tage"), L.T("Land"), L.T("Ziel") };
+            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Tage"), L.T("Land"), L.T("Ziel"), "WebSDR" };
             var x = Columns(list.ClientSize.Width);
             using (var f = new Font("Segoe UI Semibold", 8.5f))
                 for (int i = 0; i < titles.Length; i++)
@@ -353,6 +370,7 @@ namespace Ft991aBackup
             cell(6, DaysText(b.Days), t.Muted, null);
             cell(7, ShortwaveInfo.CountryName(b.Itu), t.Muted, null);
             cell(8, ShortwaveInfo.TargetName(b.Target), t.Muted, null);
+            cell(9, "Twente ↗", t.Accent, null);
         }
 
         private static string LocalText(Broadcast b, DateTime utc)
@@ -401,7 +419,7 @@ namespace Ft991aBackup
         public void ApplyTheme()
         {
             var t = Theme.Current;
-            radioStrip.ApplyTheme(); // zuerst: färbt alle Elemente der Leiste, auch die Statuszeile
+            stateRow.BackColor = Theme.Current.Bg;
             BackColor = t.Bg; ForeColor = t.Text;
             card.BackColor = t.Border;
             foreach (Control inner in card.Controls) inner.BackColor = t.Surface;
@@ -434,7 +452,6 @@ namespace Ft991aBackup
             txCountry.Clear();
             FillCountries();
             source = "EiBi B26";
-            radioStrip.Demo();
             ApplyFilter();
             var first = list.Items.Cast<Broadcast>().FirstOrDefault(b => b.OnAir(DateTime.UtcNow)) ?? list.Items.Cast<Broadcast>().FirstOrDefault();
             if (first != null) tunedKey = first.Key;

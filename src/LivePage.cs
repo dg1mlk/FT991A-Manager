@@ -376,7 +376,7 @@ namespace Ft991aBackup
         {
             if (f.Kind == LiveKind.Fixed || IsSwitch(f)) return f.Label;
             string shown = value == null ? "…" : f.Display(value);
-            return f.Key == "TFREQ" ? shown : f.Label + "  " + shown; // Tonfrequenz: „67,0 Hz“ sagt genug
+            return f.Key == "TFREQ" || f.Key == "AMP" ? shown : f.Label + "  " + shown; // „67,0 Hz“ bzw. „IPO“/„AMP1“ sagt genug
         }
 
         private static int ChipWidth(ModernButton b)

@@ -18,8 +18,6 @@ internal sealed class DigitalPage : Panel
 {
     private readonly RigControl rig;
     private readonly DigitalModeBar modeBar;
-    private readonly LiveFuncStrip receiver = new("AF", "SQL");
-    private readonly ModernButton mute = new(L.T("Stumm")) { Enabled = false, Margin = new Padding(0, 3, 0, 0) };
     private readonly DigitalSpectrum spectrum = new();
     private readonly ModernCombo devices = new() { Width = 235, AccessibleName = L.T("Audioeingang") };
     private readonly ModernButton refresh = new(L.T("Aktualisieren"));
@@ -50,8 +48,6 @@ internal sealed class DigitalPage : Panel
     private ReceptionSession? capture;
     private DecoderSelection selection = new("AUTO");
     private AutoDetectionResult? detection;
-    private int? audioLevel;
-    private int? previousAudioLevel;
     private (long FrequencyHz, char Mode)? lastTuning;
     private bool fax;
     private int imageRows;
@@ -68,10 +64,6 @@ internal sealed class DigitalPage : Panel
             if (modeBar.Mode != preset.Mode) modeBar.Mode = preset.Mode;
             SelectDecoder(DecoderSelection.FromPreset(preset));
         };
-        receiver.Controls.Add(mute);
-        mute.Click += (_, _) => ToggleMute();
-        LiveFuncStrip.Published += OnReceiverValue;
-        LiveFuncStrip.ConnectedChanged += OnReceiverConnection;
         Dock = DockStyle.Fill;
         Visible = false;
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, WrapContents = false };
@@ -87,7 +79,7 @@ internal sealed class DigitalPage : Panel
         resultText.Click += (_, _) => ShowResult(false);
         resultImage.Click += (_, _) => ShowResult(true);
         var resultPanel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        resultPanel.Controls.AddRange([wsprView, image, text, resultTabs, status, mode, receiver, clockBar]);
+        resultPanel.Controls.AddRange([wsprView, image, text, resultTabs, status, mode, clockBar]);
         clockBar.Controls.AddRange([clockText, clockFix]);
         new ToolTip().SetToolTip(clockFix, L.T("Stellt die Programmzeit nach einem Zeitserver (PTB bzw. pool.ntp.org). Die Windows-Uhr bleibt unverändert."));
         clockFix.Click += async (_, _) => await FixClock();
@@ -386,36 +378,6 @@ internal sealed class DigitalPage : Panel
         if (!DigitalPresets.IsDecodable(selection.Mode)) mode.Text += "  ·  " + L.T("nur Abstimmen");
     }
 
-    private void OnReceiverValue(string key, string value)
-    {
-        if (key != "AF" || !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int level) || audioLevel == level) return;
-        audioLevel = level;
-        if (level > 0) previousAudioLevel = level;
-        UpdateMute();
-    }
-
-    private void OnReceiverConnection(bool connected)
-    {
-        if (!connected) audioLevel = previousAudioLevel = null;
-        UpdateMute();
-    }
-
-    private void ToggleMute()
-    {
-        var controller = LiveFuncStrip.Controller();
-        if (controller is not { Running: true } || audioLevel is null || previousAudioLevel is null) return;
-        int level = audioLevel == 0 ? previousAudioLevel.Value : 0;
-        controller.Set(LiveFuncs.ByKey("AF"), level.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private void UpdateMute()
-    {
-        mute.Enabled = audioLevel.HasValue && previousAudioLevel.HasValue && LiveFuncStrip.Controller() is { Running: true };
-        mute.Text = audioLevel == 0 ? L.T("Ton wieder einschalten") : L.T("Stumm");
-        mute.Kind = audioLevel == 0 ? ButtonKind.Primary : ButtonKind.Normal;
-        mute.Invalidate();
-    }
-
     private void ReadResults()
     {
         if (capture is not { } running) return;
@@ -643,7 +605,6 @@ internal sealed class DigitalPage : Panel
         Theme.ApplyScrollbars(devices, theme.IsDark);
         Theme.ApplyScrollbars(text, theme.IsDark);
         modeBar.ApplyTheme();
-        receiver.ApplyTheme();
     }
 
     protected override void Dispose(bool disposing)
@@ -651,8 +612,6 @@ internal sealed class DigitalPage : Panel
         if (disposing)
         {
             rig.StatusChanged -= OnRadioStatus;
-            LiveFuncStrip.Published -= OnReceiverValue;
-            LiveFuncStrip.ConnectedChanged -= OnReceiverConnection;
             timer.Dispose();
             if (capture is { } running)
             {
