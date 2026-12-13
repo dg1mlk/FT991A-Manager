@@ -73,8 +73,8 @@ namespace Ft991aBackup
             new[] { "065", "OTHER SHIFT (SSB)", "-3000 Hz ~ 0 ~ +3000 Hz (P2 = -3000 ~ -0000 or +0000 ~ +3000, 10 Hz steps)", "5" },
             new[] { "066", "DATA LCUT FREQ", "00: OFF   01: 100 Hz ~ 19: 1000 Hz (50 Hz steps)", "2" },
             new[] { "067", "DATA LCUT SLOPE", "0: 6 dB/oct   1: 18 dB/oct", "1" },
-            new[] { "068", "DATA HCUT FREQ", "00: OFF   01: 700 Hz ~ 67: 4000 Hz (50 Hz steps)", "1" },
-            new[] { "069", "DATA HCUT SLOPE", "0: 6 dB/oct   1: 18 dB/oct", "2" },
+            new[] { "068", "DATA HCUT FREQ", "00: OFF   01: 700 Hz ~ 67: 4000 Hz (50 Hz steps)", "2" }, // Yaesu-Handbuch nennt hier 1 Stelle, das Gerät liefert 2
+            new[] { "069", "DATA HCUT SLOPE", "0: 6 dB/oct   1: 18 dB/oct", "1" },
             new[] { "070", "DATA IN SELECT", "0: MIC   1: REAR", "1" },
             new[] { "071", "DATA PTT SELECT", "0: DAKY   1: RTS   2: DTR", "1" },
             new[] { "072", "DATA PORT SELECT", "1: DATA   2: USB", "1" },
