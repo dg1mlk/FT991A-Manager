@@ -104,6 +104,8 @@ Beides wird sofort gespeichert. Das Programm belegt nichts vor.
 - Filter nach Band, Betriebsart (CW, SSB, FT8, FT4, RTTY, PSK, Digital, FM) und Rufzeichen; „nur letzte 30 min“ blendet ältere aus.
 - Rechts die **Cluster-Konsole** für eigene Befehle, z. B. `sh/dx 50`.
 
+**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich direkt im Reiter schalten, wie im Live-Betrieb und im KW-Hörplan.
+
 **Klick auf eine Meldung** stellt den FT-991A ein (Live-Betrieb muss laufen):
 - FT8/FT4 auf die übliche Dial-Frequenz in DATA-USB.
 - PSK 1 kHz tiefer, RTTY in RTTY-LSB, CW in CW-U.
