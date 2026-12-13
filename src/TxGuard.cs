@@ -6,9 +6,10 @@ namespace Ft991aBackup
 {
     /// <summary>
     /// Zentrale Sendesperre: Jeder CAT-Befehl läuft hier durch, bevor er zum Gerät geht (echte Schnittstelle und Simulation).
-    /// Befehle, die auf Senden schalten (TX1, TX2, MX1), werden verworfen. Zurück auf Empfang (TX0, MX0) und Abfragen (TX;, MX;) gehen immer.
-    /// Senden ist im Programm noch gesperrt; die Freigabe kommt erst mit dem Sendeweg (Konzept: Rufzeichen, Freigabe je Sitzung,
-    /// Bandplan, Leistungsgrenze, Höchstdauer) und nur nach ausdrücklicher Freigabe durch DG1MLK.
+    /// Befehle, die auf Senden schalten (TX1, TX2, MX1), werden verworfen, solange kein gültiges Rufzeichen eingegeben ist.
+    /// Zurück auf Empfang (TX0, MX0) und Abfragen (TX;, MX;) gehen immer.
+    /// Entscheidung DG1MLK (2026-12-13): Die Sendesperre ist aufgehoben, sobald ein gültiges Rufzeichen eingegeben ist
+    /// (Eingabe im Reiter DX-Cluster, SetCallsign). Speicher-Schreibbefehle beim Abstimmen bleiben immer gesperrt.
     /// </summary>
     public static class TxGuard
     {
@@ -20,9 +21,41 @@ namespace Ft991aBackup
         /// <summary>Zahl der verworfenen Sendebefehle seit Programmstart (für den Selbsttest).</summary>
         public static int BlockedCount { get; private set; }
 
-        /// <summary>Liefert den Befehl ohne Sendeanteile zurück (leer, wenn nichts übrig bleibt).</summary>
+        /// <summary>Rufzeichen, das die Sendesperre aufhebt; leer = Senden gesperrt.</summary>
+        public static string Callsign { get; private set; } = "";
+        /// <summary>Senden erlaubt (gültiges Rufzeichen eingegeben).</summary>
+        public static bool TxEnabled { get { return Callsign.Length > 0; } }
+        /// <summary>Freigabe geändert (true = Senden erlaubt, Rufzeichen).</summary>
+        public static event Action<bool, string> TxEnabledChanged;
+
+        private static readonly Regex TxCall = new Regex(@"^(?=[A-Z0-9]*[A-Z])[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3}[A-Z](/[A-Z0-9]{1,4})?$", RegexOptions.CultureInvariant);
+
+        /// <summary>Rufzeichen für die Sendefreigabe: Präfix, Ziffer, Suffix mit Buchstaben am Ende, optional /P usw. (ohne SSID -n).</summary>
+        public static bool IsValidTxCall(string call)
+        {
+            return TxCall.IsMatch(NormalizeCall(call));
+        }
+
+        private static string NormalizeCall(string call)
+        {
+            string c = (call ?? "").Trim().ToUpperInvariant();
+            int dash = c.IndexOf('-');
+            return dash > 0 ? c.Substring(0, dash) : c; // Cluster-SSID (-2) gehört nicht zum Rufzeichen
+        }
+
+        /// <summary>Rufzeichen setzen: gültig = Senden freigegeben, sonst gesperrt.</summary>
+        public static void SetCallsign(string call)
+        {
+            string c = IsValidTxCall(call) ? NormalizeCall(call) : "";
+            if (c == Callsign) return;
+            Callsign = c;
+            var h = TxEnabledChanged; if (h != null) h(TxEnabled, c);
+        }
+
+        /// <summary>Liefert den Befehl ohne Sendeanteile zurück (leer, wenn nichts übrig bleibt). Mit Rufzeichen unverändert.</summary>
         public static string Filter(string command)
         {
+            if (TxEnabled) return command;
             if (string.IsNullOrEmpty(command) || command.IndexOf("TX", StringComparison.Ordinal) < 0 && command.IndexOf("MX", StringComparison.Ordinal) < 0)
                 return command;
             var parts = command.Split(';');
@@ -57,7 +90,7 @@ namespace Ft991aBackup
         {
             var f = CivFrame.Parse(frame);
             string why = f == null ? "ungültig" : CivBlockReason(f.Payload);
-            if (why == null) return true;
+            if (why == null || (why == "tx" && TxEnabled)) return true; // Senden mit Rufzeichen freigegeben
             BlockedCount++;
             string hex = CivFrame.Hex(frame);
             var h = Blocked;

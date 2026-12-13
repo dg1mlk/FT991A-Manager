@@ -150,7 +150,8 @@ namespace Ft991aBackup
             // Cluster-Adresse und Rufzeichen sofort merken (nicht erst beim Verbinden), damit sie nach einem Neustart wieder da sind
             address.TextChanged += (s, e) => SaveSettings();
             address.SelectedIndexChanged += (s, e) => SaveSettings();
-            callsign.TextChanged += (s, e) => SaveSettings();
+            callsign.TextChanged += (s, e) => { SaveSettings(); TxGuard.SetCallsign(callsign.Text); };
+            TxGuard.SetCallsign(callsign.Text); // gespeichertes Rufzeichen hebt die Sendesperre beim Start auf
             ShowState(false, L.T("Nicht verbunden"));
         }
 

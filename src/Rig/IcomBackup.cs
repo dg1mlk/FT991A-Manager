@@ -35,18 +35,32 @@ namespace Ft991aBackup
         public int MenuLast { get { return profile.IsIc705 ? 400 : 250; } }
 
         /// <summary>
-        /// Menüs, die beim Wiederherstellen nie geschrieben werden: Verbindung (CI-V, USB) – sonst reißt sie ab – und alles,
-        /// womit der PC das Gerät tasten könnte (USB SEND/Keying, externe Tastatur, PTT-Tune).
-        /// IC-705 laut CI-V Reference Guide: 0125–0127 USB SEND/Keying, 0128–0130 externe Tastatur, 0131/0132 CI-V, 0133/0134 USB (B).
-        /// IC-7300 laut Full Manual: 0035 PTT Tune, 0068–0070 externe Tastatur, 0071–0080 CI-V und USB. // ungeprüft am Gerät
+        /// Menüs der Verbindung (CI-V, USB) – werden beim Wiederherstellen nie geschrieben, sonst reißt die Verbindung ab.
+        /// IC-705 laut CI-V Reference Guide: 0131/0132 CI-V, 0133/0134 USB (B). IC-7300: 0071–0077 CI-V und USB. // ungeprüft am Gerät (IC-7300)
         /// </summary>
+        public HashSet<int> ConnectionMenus
+        {
+            get { return profile.IsIc705 ? new HashSet<int>(Enumerable.Range(131, 4)) : new HashSet<int>(Enumerable.Range(71, 7)); }
+        }
+
+        /// <summary>
+        /// Menüs, mit denen der PC bzw. Zubehör das Gerät tasten kann: IC-705 0125–0127 USB SEND/Keying, 0128–0130 externe Tastatur;
+        /// IC-7300 0035 PTT Tune, 0068–0070 externe Tastatur, 0078–0080 USB SEND/Keying. // ungeprüft am Gerät (IC-7300)
+        /// Werden nur geschrieben, wenn die Sendesperre mit einem Rufzeichen aufgehoben ist.
+        /// </summary>
+        public HashSet<int> KeyingMenus
+        {
+            get { return profile.IsIc705 ? new HashSet<int>(Enumerable.Range(125, 6)) : new HashSet<int>(new[] { 35, 68, 69, 70, 78, 79, 80 }); }
+        }
+
+        /// <summary>Beim Wiederherstellen übersprungen: Verbindung immer, Tastung ohne Rufzeichen.</summary>
         public HashSet<int> DeniedMenus
         {
             get
             {
-                return profile.IsIc705
-                    ? new HashSet<int>(Enumerable.Range(125, 10))
-                    : new HashSet<int>(new[] { 35 }.Concat(Enumerable.Range(68, 13)));
+                var d = ConnectionMenus;
+                if (!TxGuard.TxEnabled) d.UnionWith(KeyingMenus);
+                return d;
             }
         }
 

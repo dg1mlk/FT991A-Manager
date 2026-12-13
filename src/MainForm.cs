@@ -167,6 +167,13 @@ namespace Ft991aBackup
             display.Info += s => Log(s);
             rig.Info += s => Log(s);
             TxGuard.Blocked += s => Log(s);
+            TxGuard.TxEnabledChanged += (on, call) =>
+            {
+                if (IsDisposed) return;
+                Action a = () => Log(on ? L.F("Senden freigegeben für {0} (Rufzeichen eingegeben).", call)
+                                        : L.T("Senden gesperrt – kein gültiges Rufzeichen eingegeben."));
+                if (InvokeRequired) BeginInvoke(a); else a();
+            };
             dxPage = new DxClusterPage(rig);
             digitalPage = new Digital.DigitalPage(rig);
             kwPage = new KwSchedulePage(rig);

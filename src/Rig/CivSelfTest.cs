@@ -127,6 +127,26 @@ namespace Ft991aBackup
             foreach (var x in fine) Check(allow(x), "erlaubter Befehl geht durch: " + CivFrame.Hex(B(x)));
             Check(TxGuard.BlockedCount - before == blocked, "erlaubte Befehle nicht gezählt");
 
+            // Sendefreigabe mit Rufzeichen (Entscheidung DG1MLK): ohne gültiges Rufzeichen gesperrt, mit Rufzeichen frei
+            Check(TxGuard.Callsign == "" && !TxGuard.TxEnabled, "ohne Rufzeichen: Senden gesperrt");
+            Check(TxGuard.IsValidTxCall("N0CALL") && TxGuard.IsValidTxCall("dl1abc/p") && TxGuard.IsValidTxCall("9A1AA") && TxGuard.IsValidTxCall("DL1ABC-2")
+                && !TxGuard.IsValidTxCall("123") && !TxGuard.IsValidTxCall("DL1") && !TxGuard.IsValidTxCall("ABC") && !TxGuard.IsValidTxCall(""), "Rufzeichen prüfen");
+            TxGuard.SetCallsign("123");
+            Check(!TxGuard.TxEnabled && TxGuard.Filter("TX1;") == "", "ungültiges Rufzeichen: weiter gesperrt");
+            TxGuard.SetCallsign("n0call");
+            try
+            {
+                Check(TxGuard.Callsign == "N0CALL" && TxGuard.Filter("TX1;") == "TX1;" && TxGuard.Filter("FA014074000;MX1;") == "FA014074000;MX1;", "mit Rufzeichen: TX1/MX1 frei");
+                Check(allow(new[] { 0x1C, 0x00, 0x01 }) && allow(new[] { 0x1C, 0x01, 0x02 }) && allow(new[] { 0x17, 0x43, 0x51 }), "mit Rufzeichen: CI-V-Senden frei");
+                Check(!allow(new[] { 0x09 }) && !allow(new[] { 0x0B }) && !allow(new[] { 0x1A, 0x05, 0x00, 0x78, 0x01 }), "mit Rufzeichen: Speicher/Menüs beim Abstimmen weiter gesperrt");
+                var simTx = new SimulatedCivRadio(0x94);
+                Check(simTx.Write(CivFrame.Build(0x94, 0xE0, 0x1C, 0x00, 0x01)) && simTx.Transmitting, "Simulation sendet mit Rufzeichen");
+                var ib = new IcomBackup(new CivCatBridge(simTx, RigProfiles.Ic7300), RigProfiles.Ic7300, s => { });
+                Check(!ib.DeniedMenus.Contains(78) && ib.DeniedMenus.Contains(75), "mit Rufzeichen: USB SEND wiederherstellbar, CI-V nie");
+            }
+            finally { TxGuard.SetCallsign(""); }
+            Check(!TxGuard.TxEnabled && TxGuard.Filter("TX1;") == "", "Rufzeichen gelöscht: wieder gesperrt");
+
             // Simulation: gesperrte Rahmen kommen dort nie an
             var sim = new SimulatedCivRadio(0x94);
             Check(!sim.Write(CivFrame.Build(0x94, 0xE0, 0x1C, 0x00, 0x01)) && sim.Received.Count == 0 && !sim.Transmitting, "Simulation erhält keinen Sendebefehl");
