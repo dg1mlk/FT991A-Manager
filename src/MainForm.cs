@@ -21,9 +21,11 @@ namespace Ft991aBackup
         private string themeName = "radio"; // einziges Design: FT-991A
         private int displayColor = 0;
 
-        private readonly Panel actionsRow = new Panel { Dock = DockStyle.Top, Height = 52 };
-        private readonly FlowLayoutPanel actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 8, 0, 8), WrapContents = false };
-        private readonly FlowLayoutPanel actionsRight = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, Padding = new Padding(0, 8, 12, 8), WrapContents = false };
+        // Reiterzeile: links die Reiter, rechts Verbindung/Sprache/Info (die Dateiknöpfe stehen in den Reitern Speicherkanäle und Menü)
+        private readonly Panel actionsRow = new Panel { Dock = DockStyle.Top, Height = 48 };
+        // Datei- und Geräteknöpfe: nur in den Reitern Speicherkanäle und Menü-Einstellungen (wandert beim Reiterwechsel mit)
+        private readonly FlowLayoutPanel actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 10), WrapContents = false };
+        private readonly FlowLayoutPanel actionsRight = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, Padding = new Padding(0, 6, 12, 4), WrapContents = false };
         private readonly ModernButton btnConn = new ModernButton(L.T("⚙  Verbindung"), ButtonKind.Ghost);
         private readonly ModernButton btnInfo = new ModernButton(L.T("ⓘ  Info"), ButtonKind.Ghost);
         private readonly ModernButton btnLang = new ModernButton("🌐  " + L.Code.ToUpperInvariant(), ButtonKind.Ghost);
@@ -205,15 +207,17 @@ namespace Ft991aBackup
 
         private void BuildBars()
         {
-            actions.Controls.AddRange(new Control[] { btnOpen, btnSave, btnSaveAs, Spacer(), btnRead, btnWrite, Spacer(), btnCsv, btnCancel });
+            actions.Controls.AddRange(new Control[] { btnOpen, btnSave, btnSaveAs, Spacer(), btnRead, btnWrite, Spacer(), btnCsv });
+            actionsRight.Controls.Add(btnCancel); // Abbrechen muss in jedem Reiter sichtbar sein (auch bei der Verbindungsprüfung)
             actionsRight.Controls.Add(btnUpdate);
 
             actionsRight.Controls.Add(btnConn);
             actionsRight.Controls.Add(btnLang);
             actionsRight.Controls.Add(btnInfo);
             btnTheme.Kind = ButtonKind.Ghost;
-            actionsRow.Controls.Add(actions);
-            actionsRow.Controls.Add(actionsRight);
+            tabBar.Dock = DockStyle.Fill;
+            actionsRow.Controls.Add(tabBar);       // füllt den Rest
+            actionsRow.Controls.Add(actionsRight); // zuletzt hinzugefügt = zuerst angedockt -> rechts
 
             cbBaud.Items.AddRange(new object[] { "4800", "9600", "19200", "38400" });
             cbStop.Items.AddRange(new object[] { "1", "2" });
@@ -336,7 +340,6 @@ namespace Ft991aBackup
             Controls.Add(progress);
             Controls.Add(statusBar);
             Controls.Add(tabLine);
-            Controls.Add(tabBar);
             Controls.Add(actionsRow);
             Controls.Add(header);
         }
@@ -507,6 +510,14 @@ namespace Ft991aBackup
             gridMem.EndEdit(); gridMenu.EndEdit();
             Control[] pages = { livePage, dxPage, digitalPage, memPage, menuPage };
             ModernButton[] tabs = { tabLive, tabDx, tabDigital, tabMem, tabMenu };
+            // Knopfleiste (Öffnen … CSV-Export) gehört zu Speicherkanälen und Menü – oben in die gerade sichtbare der beiden Seiten
+            var host = i == 3 ? memPage : i == 4 ? menuPage : null;
+            if (host != null && actions.Parent != host)
+            {
+                host.SuspendLayout();
+                host.Controls.Add(actions); // zuletzt hinzugefügt = zuerst angedockt -> ganz oben
+                host.ResumeLayout();
+            }
             for (int k = 0; k < pages.Length; k++)
             {
                 pages[k].Visible = k == i;
@@ -524,7 +535,8 @@ namespace Ft991aBackup
             BackColor = t.Bg;
             ForeColor = t.Text;
             header.BackColor = t.RadioStyle ? t.Bg : t.Surface;
-            actions.BackColor = actionsRight.BackColor = actionsRow.BackColor = t.Surface;
+            actionsRight.BackColor = actionsRow.BackColor = t.Bg;
+            actions.BackColor = t.Bg;
             connBar.BackColor = t.Surface;
             tabBar.BackColor = t.Bg;
             tabLine.BackColor = t.Border;
