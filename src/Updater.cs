@@ -23,19 +23,19 @@ namespace Ft991aBackup
         }
     }
 
-    /// <summary>Informationen zu einem GitHub-Release.</summary>
+    /// <summary>Informationen zu einer veröffentlichten Version (Update-Manifest auf dg1mlk.de).</summary>
     public sealed class ReleaseInfo
     {
         public Version Version;
-        public string Tag, Name, Notes, PageUrl, SetupUrl, SetupName, ChecksumUrl;
+        public string Tag, Name, Notes, PageUrl, SetupUrl, SetupName, Sha256;
         public long SetupSize;
         /// <summary>Version so, wie sie im Tag steht (z. B. 0.0.02 statt 0.0.2).</summary>
         public string Display { get { return Tag == null ? Convert.ToString(Version) : Tag.TrimStart('v', 'V'); } }
     }
 
     /// <summary>
-    /// Update-Prüfung über GitHub Releases (github.com/dg1mlk/FT991A-Manager).
-    /// Erwartete Release-Assets: FT991A-Manager-Setup-X.Y.Z.exe und SHA256SUMS.txt.
+    /// Update-Prüfung über das Manifest auf www.dg1mlk.de (wie beim Shortwave Decoder).
+    /// Setup nur per HTTPS von dg1mlk.de, Prüfung per SHA-256 aus dem Manifest.
     /// </summary>
     public static class Updater
     {
@@ -84,24 +84,30 @@ namespace Ft991aBackup
         private static System.Net.Http.HttpClient CreateClient()
         {
             var h = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-            h.DefaultRequestHeaders.UserAgent.ParseAdd(AppInfo.GitHubRepo + "/" + AppInfo.Version);
-            h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            h.DefaultRequestHeaders.UserAgent.ParseAdd("FT991A-Manager/" + AppInfo.Version);
             return h;
         }
 
-        /// <summary>Neuestes Release abfragen (blockierend). Liefert null, wenn keines veröffentlicht ist.</summary>
+        private static readonly string[] AllowedHosts = { "www.dg1mlk.de", "dg1mlk.de" };
+
+        /// <summary>Neueste Version aus dem Manifest auf dg1mlk.de abfragen (blockierend). Liefert null, wenn keines veröffentlicht ist.</summary>
         public static ReleaseInfo FetchLatest()
         {
             string json;
-            using (var resp = Http.GetAsync("https://api.github.com/repos/" + AppInfo.GitHubOwner + "/" + AppInfo.GitHubRepo + "/releases/latest").GetAwaiter().GetResult())
+            using (var resp = Http.GetAsync(AppInfo.ManifestUrl).GetAwaiter().GetResult())
             {
-                if (resp.StatusCode == HttpStatusCode.NotFound) return null; // noch kein Release
+                if (resp.StatusCode == HttpStatusCode.NotFound) return null; // noch nichts veröffentlicht
                 resp.EnsureSuccessStatusCode();
                 json = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             }
             lastCheck = DateTime.UtcNow;
             SaveState();
+            return ParseManifest(json);
+        }
 
+        /// <summary>Manifest {"version","setupUrl","sha256"[,"changes":[{"version","items":[…]}]]} streng prüfen – gleiches Format wie beim Shortwave Decoder.</summary>
+        public static ReleaseInfo ParseManifest(string json)
+        {
             using (var doc = System.Text.Json.JsonDocument.Parse(json))
             {
                 var d = doc.RootElement;
@@ -110,26 +116,35 @@ namespace Ft991aBackup
                     System.Text.Json.JsonElement v;
                     return e.TryGetProperty(n, out v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : "";
                 };
-                var info = new ReleaseInfo { Tag = str(d, "tag_name"), Name = str(d, "name"), Notes = str(d, "body"), PageUrl = str(d, "html_url") };
+                string verText = str(d, "version"), urlText = str(d, "setupUrl"), sha = str(d, "sha256").Trim().ToLowerInvariant();
                 Version ver;
-                if (!Version.TryParse(info.Tag.TrimStart('v', 'V'), out ver)) return null;
-                info.Version = ver;
-                System.Text.Json.JsonElement assets;
-                if (d.TryGetProperty("assets", out assets) && assets.ValueKind == System.Text.Json.JsonValueKind.Array)
-                    foreach (var a in assets.EnumerateArray())
+                if (!Version.TryParse(verText, out ver)) throw new InvalidDataException(L.T("Das Update-Manifest enthält keine gültige Version."));
+                Uri url;
+                if (!Uri.TryCreate(urlText, UriKind.Absolute, out url) || url.Scheme != Uri.UriSchemeHttps || !url.IsDefaultPort
+                    || !AllowedHosts.Contains(url.Host, StringComparer.OrdinalIgnoreCase) || !url.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException(L.T("Das Update-Manifest verweist auf eine nicht erlaubte Download-Adresse."));
+                if (sha.Length != 64 || !sha.All(Uri.IsHexDigit)) throw new InvalidDataException(L.T("Das Update-Manifest enthält keine gültige SHA-256-Prüfsumme."));
+
+                var notes = new System.Text.StringBuilder();
+                System.Text.Json.JsonElement changes;
+                if (d.TryGetProperty("changes", out changes) && changes.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    foreach (var c in changes.EnumerateArray().Take(20))
                     {
-                        string name = str(a, "name"), url = str(a, "browser_download_url");
-                        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && name.IndexOf("Setup", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            info.SetupName = name; info.SetupUrl = url;
-                            System.Text.Json.JsonElement size;
-                            if (a.TryGetProperty("size", out size)) info.SetupSize = size.GetInt64();
-                        }
-                        else if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)) info.ChecksumUrl = url;
+                        System.Text.Json.JsonElement items;
+                        if (c.ValueKind != System.Text.Json.JsonValueKind.Object || !c.TryGetProperty("items", out items) || items.ValueKind != System.Text.Json.JsonValueKind.Array) continue;
+                        notes.AppendLine(L.T("Version ") + str(c, "version"));
+                        foreach (var it in items.EnumerateArray().Take(30))
+                            if (it.ValueKind == System.Text.Json.JsonValueKind.String) notes.AppendLine("• " + it.GetString().Trim());
+                        notes.AppendLine();
                     }
-                return info;
+                return new ReleaseInfo
+                {
+                    Version = ver, Tag = verText, Name = AppInfo.Name + " " + verText, Notes = notes.ToString().TrimEnd(), PageUrl = AppInfo.WebUrl,
+                    SetupUrl = url.AbsoluteUri, SetupName = Path.GetFileName(url.AbsolutePath), Sha256 = sha
+                };
             }
         }
+
         /// <summary>Prüft im Hintergrund; ruft onResult im UI-Thread auf (null = aktuell bzw. Fehler bei automatischer Prüfung).</summary>
         public static void CheckAsync(Control ui, bool manual, Action<ReleaseInfo> onNewer)
         {
@@ -142,7 +157,7 @@ namespace Ft991aBackup
                     {
                         if (r != null && r.Version > Current && (manual || r.Tag != skipped)) onNewer(r);
                         else if (manual)
-                            MessageBox.Show(ui, r == null ? L.T("Es ist noch keine Version auf GitHub veröffentlicht.") :
+                            MessageBox.Show(ui, r == null ? L.T("Es ist noch keine Version veröffentlicht.") :
                                 L.F("Du verwendest die aktuelle Version {0}.", AppInfo.Version), L.T("Nach Updates suchen"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }));
                 }
@@ -171,18 +186,15 @@ namespace Ft991aBackup
             using (var dst = File.Create(file))
             {
                 var buf = new byte[65536];
-                long total = 0; int n;
+                long total = 0, size = resp.Content.Headers.ContentLength ?? r.SetupSize; int n;
                 while ((n = src.Read(buf, 0, buf.Length)) > 0)
                 {
                     dst.Write(buf, 0, n); total += n;
-                    if (r.SetupSize > 0) progress((int)(total * 100 / r.SetupSize));
+                    if (size > 0) progress((int)(total * 100 / size));
                 }
             }
 
-            if (r.ChecksumUrl == null) throw new IOException(L.T("Das Release enthält keine Prüfsummen-Datei (SHA256SUMS.txt) – Update aus Sicherheitsgründen abgebrochen."));
-            string sums = Http.GetStringAsync(r.ChecksumUrl).GetAwaiter().GetResult();
-            string expected = sums.Split('\n').Select(l => l.Trim()).Where(l => l.EndsWith(r.SetupName, StringComparison.OrdinalIgnoreCase))
-                                  .Select(l => l.Split(' ')[0].Trim().ToLowerInvariant()).FirstOrDefault();
+            string expected = r.Sha256; // aus dem Manifest
             string actual;
             using (var sha = SHA256.Create())
             using (var fs = File.OpenRead(file)) actual = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
@@ -228,7 +240,7 @@ namespace Ft991aBackup
             var install = new ModernButton(L.T("⬇  Jetzt aktualisieren"), ButtonKind.Primary) { DialogResult = DialogResult.Yes };
             var later = new ModernButton(L.T("Später")) { DialogResult = DialogResult.Cancel };
             var skip = new ModernButton(L.T("Diese Version überspringen"), ButtonKind.Ghost) { DialogResult = DialogResult.Ignore };
-            var page = new ModernButton(L.T("Auf GitHub ansehen"), ButtonKind.Ghost);
+            var page = new ModernButton(L.T("Auf dg1mlk.de ansehen"), ButtonKind.Ghost);
             page.Click += (s, e) => { Shell.Open(r.PageUrl); };
             bar.Controls.AddRange(new Control[] { install, later, skip, page });
             Controls.Add(notesHost);
@@ -259,17 +271,17 @@ namespace Ft991aBackup
             {
                 Location = new Point(24, 92), Size = new Size(510, 120),
                 Text = L.T("Sichern, Bearbeiten und Live-Bedienung des Yaesu FT-991A über die CAT-Schnittstelle.") + "\n\n" +
-                       L.T("Copyright © 2026 DG1MLK – veröffentlicht unter der Apache License 2.0.") + "\n" +
+                       L.T("Copyright © 2026 Markus Kuchler, DG1MLK – alle Rechte vorbehalten. Kostenlos nutzbar, Weitergabe nur mit Zustimmung.") + "\n" +
                        L.T("Die Software wird ohne Gewährleistung bereitgestellt (siehe LICENSE).") + "\n\n" +
                        L.T("Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd. Dies ist kein offizielles Yaesu-Produkt.")
             };
-            var link = new LinkLabel { Text = AppInfo.RepoUrl, AutoSize = true, Location = new Point(24, 222), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
-            link.LinkClicked += (s, e) => { Shell.Open(AppInfo.RepoUrl); };
+            var link = new LinkLabel { Text = AppInfo.WebUrl, AutoSize = true, Location = new Point(24, 222), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
+            link.LinkClicked += (s, e) => { Shell.Open(AppInfo.WebUrl); };
             var lic = new LinkLabel { Text = L.T("Lizenz anzeigen"), AutoSize = true, Location = new Point(24, 248), LinkColor = t.Accent, ActiveLinkColor = t.AccentHover };
             lic.LinkClicked += (s, e) =>
             {
                 string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LICENSE.txt");
-                Shell.Open(File.Exists(f) ? f : AppInfo.RepoUrl + "/blob/main/LICENSE");
+                Shell.Open(File.Exists(f) ? f : AppInfo.WebUrl);
             };
             var auto = new CheckBox { Text = L.T("Beim Start automatisch nach Updates suchen (höchstens einmal am Tag)"), AutoSize = true, Location = new Point(24, 280), Checked = Updater.AutoCheck, FlatStyle = FlatStyle.Flat };
             auto.CheckedChanged += (s, e) => { Updater.AutoCheck = auto.Checked; Updater.SaveState(); };

@@ -178,6 +178,21 @@ namespace Ft991aBackup
             Console.WriteLine("S-Meter/Balken/Wasserfall: " + (meterOk ? "OK" : "FEHLER"));
             ok &= meterOk;
 
+            // Update-Manifest auf dg1mlk.de: gültiges Manifest annehmen, fremde Hosts, http und kaputte Prüfsummen ablehnen
+            {
+                string h = new string('a', 64);
+                Func<string, bool> rejects = j => { try { Updater.ParseManifest(j); return false; } catch (InvalidDataException) { return true; } };
+                var good = Updater.ParseManifest("{\"version\":\"0.0.03\",\"setupUrl\":\"https://www.dg1mlk.de/downloads/FT991A-Manager-Setup-0.0.03.exe\",\"sha256\":\"" + h + "\",\"changes\":[{\"version\":\"0.0.03\",\"items\":[\"S-Meter\"]}]}");
+                bool upOk = good.Version == new Version(0, 0, 3) && good.SetupName == "FT991A-Manager-Setup-0.0.03.exe" && good.Sha256 == h && good.Notes.Contains("S-Meter")
+                    && rejects("{\"version\":\"0.0.03\",\"setupUrl\":\"http://www.dg1mlk.de/downloads/x.exe\",\"sha256\":\"" + h + "\"}")
+                    && rejects("{\"version\":\"0.0.03\",\"setupUrl\":\"https://www.dg1mlk.de.evil.example/x.exe\",\"sha256\":\"" + h + "\"}")
+                    && rejects("{\"version\":\"0.0.03\",\"setupUrl\":\"https://www.dg1mlk.de:8443/x.exe\",\"sha256\":\"" + h + "\"}")
+                    && rejects("{\"version\":\"0.0.03\",\"setupUrl\":\"https://www.dg1mlk.de/downloads/x.exe\",\"sha256\":\"abc\"}")
+                    && rejects("{\"version\":\"x\",\"setupUrl\":\"https://www.dg1mlk.de/downloads/x.exe\",\"sha256\":\"" + h + "\"}");
+                Console.WriteLine("Update-Manifest: " + (upOk ? "OK" : "FEHLER"));
+                ok &= upOk;
+            }
+
             // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
             string lang = L.Code;
             bool langOk = L.All.Count > 200;

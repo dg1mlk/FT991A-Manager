@@ -1,7 +1,5 @@
-FT-991A Manager
-Copyright 2026 DG1MLK
-
-Dieses Produkt ist unter der Apache License, Version 2.0 lizenziert (siehe LICENSE).
+﻿FT-991A Manager
+Copyright (c) 2026 Markus Kuchler, DG1MLK – alle Rechte vorbehalten (siehe LICENSE).
 
 Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd.
 Dieses Programm ist kein offizielles Produkt von Yaesu und steht in keiner
@@ -10,3 +8,5 @@ Verbindung zu Yaesu Musen Co., Ltd.
 Die Bezeichnungen und Wertebereiche der Menüpunkte sowie die CAT-Befehle
 wurden anhand der öffentlich verfügbaren Bedienungsanleitung und des
 CAT Operation Reference Manual des FT-991A nachgebildet.
+Die Umrechnung der Messwerte (S-Meter, PO, SWR, ALC) folgt den in Hamlib
+veröffentlichten Näherungstabellen für den FT-991.

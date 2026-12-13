@@ -147,6 +147,10 @@ namespace Ft991aBackup
             client.State += (ok, text) => BeginInvokeSafe(() => ShowState(ok, text));
 
             LoadSettings();
+            // Cluster-Adresse und Rufzeichen sofort merken (nicht erst beim Verbinden), damit sie nach einem Neustart wieder da sind
+            address.TextChanged += (s, e) => SaveSettings();
+            address.SelectedIndexChanged += (s, e) => SaveSettings();
+            callsign.TextChanged += (s, e) => SaveSettings();
             ShowState(false, L.T("Nicht verbunden"));
         }
 
@@ -384,6 +388,7 @@ namespace Ft991aBackup
             try
             {
                 if (!File.Exists(SettingsFile)) return;
+                loadingSettings = true;
                 var l = File.ReadAllLines(SettingsFile);
                 if (l.Length > 0) address.Text = l[0];
                 if (l.Length > 1) callsign.Text = l[1];
@@ -391,12 +396,16 @@ namespace Ft991aBackup
                 if (l.Length > 3) { int i; if (int.TryParse(l[3], out i) && i >= 0 && i < modeFilter.Items.Count) modeFilter.SelectedIndex = i; }
             }
             catch { }
+            finally { loadingSettings = false; }
         }
+
+        private bool loadingSettings;
 
         private void SaveSettings()
         {
             try
             {
+                if (loadingSettings) return; // beim Laden nicht mit halb gefüllten Feldern überschreiben
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile));
                 File.WriteAllLines(SettingsFile, new[] { address.Text.Trim(), callsign.Text.Trim(), bandFilter.SelectedIndex.ToString(), modeFilter.SelectedIndex.ToString() });
             }
@@ -406,6 +415,7 @@ namespace Ft991aBackup
         /// <summary>Beispiel-Meldungen für Screenshots (ohne Netzwerk).</summary>
         public void DemoSpots()
         {
+            loadingSettings = true; // Demo (Bildschirmfotos) darf die gespeicherten Nutzereinstellungen nie überschreiben
             var now = DateTime.UtcNow;
             string[] lines =
             {

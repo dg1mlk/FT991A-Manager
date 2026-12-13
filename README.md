@@ -4,15 +4,15 @@ Windows-Programm (C#, .NET 10) für den Yaesu FT-991A. Es kann Menü-Einstellung
 
 ## Start
 
-**Installation:** `FT991A-Manager-Setup-x.y.zz.exe` aus den [Releases](https://github.com/dg1mlk/FT991A-Manager/releases) ausführen (ohne Administratorrechte möglich). Alternativ die portable ZIP entpacken. Benötigt wird die kostenlose [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64); das Setup prüft das und öffnet bei Bedarf die Download-Seite. Eine Sicherungsdatei kann man auch einfach auf das Fenster ziehen.
+**Installation:** `FT991A-Manager-Setup-x.y.zz.exe` von [dg1mlk.de](https://dg1mlk.de/software.html) ausführen (ohne Administratorrechte möglich). Alternativ die portable ZIP entpacken. Benötigt wird die kostenlose [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64); das Setup prüft das und öffnet bei Bedarf die Download-Seite. Eine Sicherungsdatei kann man auch einfach auf das Fenster ziehen.
 
-**Updates:** Das Programm prüft beim Start (höchstens einmal am Tag) auf eine neue Version und bietet sie oben rechts an. Das Setup wird vor dem Ausführen per SHA-256 geprüft. Abschaltbar unter **Info**.
+**Updates:** Das Programm prüft beim Start (höchstens einmal am Tag) über dg1mlk.de auf eine neue Version und bietet sie oben rechts an. Das Setup wird vor dem Ausführen per SHA-256 geprüft. Abschaltbar unter **Info**.
 
 **Selbst bauen** (.NET 10 SDK): `build.cmd` (nur Programm) oder `powershell -File build\release.ps1` (Selbsttest, Setup mit Inno Setup 6, ZIP, Prüfsummen → `dist\`). Ein Git-Tag `v0.0.02` erzeugt über GitHub Actions automatisch ein Release.
 
 **Sprachen:** Deutsch, English, Français, Español, Italiano – Knopf 🌐 oben rechts (nach Neustart wirksam). Die Übersetzungen stehen in `src/Lang/strings.txt` (Spalten durch `¦` getrennt); `build\check-lang.ps1` meldet fehlende Texte.
 
-**Lizenz:** Apache-2.0 (siehe `LICENSE`, `NOTICE`). Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd.; dies ist kein offizielles Yaesu-Produkt.
+**Lizenz:** ab Version 0.0.03 kostenlos nutzbar, alle Rechte vorbehalten (siehe `LICENSE`); Versionen bis 0.0.02 erschienen unter Apache-2.0. Yaesu und FT-991A sind Marken der Yaesu Musen Co., Ltd.; dies ist kein offizielles Yaesu-Produkt.
 
 ## Live-Betrieb (erster Reiter)
 
