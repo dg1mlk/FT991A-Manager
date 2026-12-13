@@ -355,3 +355,9 @@ WSPR {0:HH:mm} UTC · {1} Decode(s) · {2} Kandidaten geprüft¦WSPR {0:HH:mm} U
 WSPR-Signal(e) erkannt, FEC nicht eindeutig · {0} Kandidaten · bester Sync {1:0} %¦WSPR signal(s) detected, FEC ambiguous · {0} candidates · best sync {1:0} %¦Signal(aux) WSPR détecté(s), FEC ambigu · {0} candidats · meilleure sync {1:0} %¦Señal(es) WSPR detectada(s), FEC ambiguo · {0} candidatos · mejor sync {1:0} %¦Segnale/i WSPR rilevato/i, FEC ambiguo · {0} candidati · miglior sync {1:0} %
 Gerät bestätigt¦Radio confirmed¦Radio confirmée¦Radio confirmada¦Radio confermata
 Gerät meldet andere Werte¦Radio reports different values¦La radio indique d'autres valeurs¦La radio indica otros valores¦La radio riporta valori diversi
+# ---------- S-Meter im Kopfbereich
+Doppelklick: Anzeige wechseln¦Double-click: change display¦Double-clic : changer l'affichage¦Doble clic: cambiar indicador¦Doppio clic: cambia indicatore
+Klassisch¦Classic¦Classique¦Clásico¦Classico
+Dunkel¦Dark¦Sombre¦Oscuro¦Scuro
+Doppelskala S/PO¦Dual scale S/PO¦Double échelle S/PO¦Doble escala S/PO¦Doppia scala S/PO
+Kantenzeiger¦Edgewise meter¦Galvanomètre horizontal¦Medidor horizontal¦Strumento orizzontale

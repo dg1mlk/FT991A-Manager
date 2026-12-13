@@ -145,6 +145,21 @@ namespace Ft991aBackup
                 Console.WriteLine("Live-Funktionen geprüft: " + LiveFuncs.All.Count(x => x.Kind != LiveKind.Fixed) + ", Kanalwahl " + st.Channel + " " + st.FrequencyHz);
             }
 
+            // S-Meter: Umrechnung der Rohwerte und alle vier Ansichten zeichnen
+            bool meterOk = MeterCal.SText(130) == "S9" && MeterCal.SText(255) == "S9+60" && MeterCal.SText(95) == "S7"
+                && Math.Abs(MeterCal.SPos(130) - 0.6) < 1e-9 && Math.Abs(MeterCal.SPos(255) - 1) < 1e-9
+                && Math.Abs(MeterCal.PoWatts(100) - 26) < 1e-9 && Math.Abs(MeterCal.SwrValue(65) - 1.5) < 1e-9;
+            using (var m = new SMeterControl())
+            using (var bmp = new System.Drawing.Bitmap(m.Width, m.Height))
+                for (int s = 0; s < 4; s++)
+                {
+                    m.MeterStyle = s;
+                    m.SetValues(true, 150, s == 2 ? 120 : 0, s == 2 ? 30 : -1);
+                    m.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, m.Width, m.Height));
+                }
+            Console.WriteLine("S-Meter: " + (meterOk ? "OK" : "FEHLER"));
+            ok &= meterOk;
+
             // Sprachen: Übersetzungstabelle eingebettet, Platzhalter und Sonderzeichen korrekt
             string lang = L.Code;
             bool langOk = L.All.Count > 200;

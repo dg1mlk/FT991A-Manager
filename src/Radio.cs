@@ -26,6 +26,8 @@ namespace Ft991aBackup
         public int SMeter = -1;
         /// <summary>Sendeleistung in W (PC), -1 = unbekannt.</summary>
         public int PowerW = -1;
+        /// <summary>Sendeleistungs-Messwert 0–255 (RM5) und SWR-Messwert 0–255 (RM6), -1 = unbekannt. PO         public int PowerW = -1;gt; 0 heißt: Gerät sendet.</summary>
+        public int PoRaw = -1, SwrRaw = -1;
 
         public string StateText
         {

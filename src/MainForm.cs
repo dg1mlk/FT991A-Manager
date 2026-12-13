@@ -13,11 +13,12 @@ namespace Ft991aBackup
     public sealed class MainForm : Form
     {
         // ================================================================ Steuerelemente
-        private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(20, 10, 20, 0) };
-        private readonly Label lblTitle = new Label { Text = "FT-991A", AutoSize = true, Font = new Font("Segoe UI Semibold", 17f), Location = new Point(18, 12) };
+        private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 84, Padding = new Padding(20, 10, 20, 0) };
+        private readonly Label lblTitle = new Label { Text = "FT-991A", AutoSize = true, Font = new Font("Segoe UI Semibold", 17f), Location = new Point(18, 22) };
         private readonly Label lblSubtitle = new Label { Text = "Manager", UseMnemonic = false, AutoSize = true, Font = new Font("Segoe UI", 11f) };
         private readonly ModernButton btnTheme = new ModernButton("☾  Dunkel", ButtonKind.Ghost);
         private readonly RadioDisplay display = new RadioDisplay { Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        private readonly SMeterControl meter = new SMeterControl();
         private string themeName = "radio"; // einziges Design: FT-991A
         private int displayColor = 0;
 
@@ -193,13 +194,15 @@ namespace Ft991aBackup
 
         private void BuildHeader()
         {
-            lblSubtitle.Location = new Point(lblTitle.Left + 104, 21);
+            lblSubtitle.Location = new Point(lblTitle.Left + 104, 31);
             mutedLabels.Add(lblSubtitle);
             btnTheme.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             header.Controls.Add(lblTitle);
             header.Controls.Add(lblSubtitle);
             header.Controls.Add(lblConn);
             header.Controls.Add(display);
+            header.Controls.Add(meter);
+            meter.StyleChanged += SaveSettings;
             lblConn.AutoSize = true;
             lblConn.Font = new Font("Segoe UI Semibold", 9.5f);
             header.Resize += (s, e) => PlaceHeader();
@@ -615,8 +618,11 @@ namespace Ft991aBackup
 
         private void PlaceHeader()
         {
-            lblConn.Location = new Point(header.Width - lblConn.Width - 22, 22);
-            display.Location = new Point(lblConn.Left - display.Width - 20, 7);
+            lblConn.Location = new Point(header.Width - lblConn.Width - 22, (header.Height - lblConn.Height) / 2);
+            display.Location = new Point(lblConn.Left - display.Width - 20, (header.Height - display.Height) / 2);
+            // S-Meter zwischen Titel und Display, nur wenn genug Platz ist
+            meter.Location = new Point(lblSubtitle.Right + 28, (header.Height - meter.Height) / 2);
+            meter.Visible = meter.Right <= display.Left - 16;
         }
 
         /// <summary>Zustand des Geräts in der Display-Anzeige zeigen; im FT-991A-Design die Display-Farbe übernehmen.</summary>
@@ -1238,12 +1244,13 @@ namespace Ft991aBackup
                 BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
                 return t;
             }, Log);
-            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); })); };
+            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw); })); };
             live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => livePage.ShowValue(k, v))); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
                 livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : L.T("Live-Betrieb: ") + L.T(text)));
                 if (!ok && text != "pausiert") SetConn(false, L.T(text));
+                if (!ok) meter.SetValues(false, -1, -1, -1);
                 if (simulate && ok) SetConn(true, L.T("Simulation live"));
             })); };
             livePage.Controller = live;
@@ -1256,6 +1263,7 @@ namespace Ft991aBackup
             live.Stop();
             livePage.SetLive(false, null);
             display.SetStatus(null, "");
+            meter.SetValues(false, -1, -1, -1);
             Log(L.T("Live-Betrieb pausiert – der COM-Port ist frei (z. B. für WSJT-X)."));
         }
 
@@ -1391,6 +1399,7 @@ namespace Ft991aBackup
             livePage.ShowStatus(new RadioStatus { Valid = true, Channel = "010", State = '1' });
             SetConn(true, "FT-991A live  ·  COM4  ·  4800 Bd");
             ShowRadioStatus(new RadioStatus { Valid = true, Channel = "010", FrequencyHz = 145600000, Mode = '4', State = '1', SMeter = 120, PowerW = 50 });
+            meter.SetValues(true, 150, 0, -1);
             dxPage.DemoSpots();
             var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };
             rig.OnStatus(st);
@@ -1500,6 +1509,7 @@ namespace Ft991aBackup
                 var lines = File.ReadAllLines(SettingsFile);
                 themeName = "radio";
                 if (lines.Length >= 5) int.TryParse(lines[4], out displayColor);
+                int ms; if (lines.Length >= 7 && int.TryParse(lines[6], out ms)) meter.MeterStyle = ms;
                 if (lines.Length >= 6 && lines[5].Length > 0)
                 {
                     livePage.Favorites = lines[5].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(k => LiveFuncs.ByKey(k) != null).ToList();
@@ -1538,7 +1548,7 @@ namespace Ft991aBackup
                 File.WriteAllLines(SettingsFile, new[]
                 {
                     p != null ? p.Name : "", (string)cbBaud.SelectedItem ?? "4800", (string)cbStop.SelectedItem ?? "1",
-                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites)
+                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString()
                 });
             }
             catch { }

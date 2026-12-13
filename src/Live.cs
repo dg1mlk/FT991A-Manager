@@ -239,6 +239,14 @@ namespace Ft991aBackup
             var h = Verified; if (h != null) h(want, string.Join(", ", wrong), wrong.Count == 0);
         }
 
+        /// <summary>RMn; lesen, Antwort RMnNNN; → 0–255, sonst -1.</summary>
+        private static int ReadMeter(Ft991a radio, string cmd)
+        {
+            string a = radio.QueryFast(cmd + ";", cmd);
+            int v;
+            return a != null && a.Length >= cmd.Length + 3 && int.TryParse(a.Substring(cmd.Length, 3), out v) ? v : -1;
+        }
+
         private void Loop()
         {
             Ft991a radio = null;
@@ -267,6 +275,9 @@ namespace Ft991aBackup
                     string sm = radio.QueryFast("SM0;", "SM0");
                     int smv;
                     if (sm != null && sm.Length >= 7 && int.TryParse(sm.Substring(3, 3), out smv)) st.SMeter = smv;
+                    // Messinstrument: Ausgangsleistung immer, SWR nur beim Senden (beides reine Lesebefehle)
+                    st.PoRaw = ReadMeter(radio, "RM5");
+                    if (st.PoRaw > 8) st.SwrRaw = ReadMeter(radio, "RM6");
                     st.PowerW = lastPower;
                     var sh = StatusChanged; if (sh != null) sh(st);
 

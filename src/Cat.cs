@@ -153,6 +153,7 @@ namespace Ft991aBackup
                 SimMode = nm; WrittenCommands.Add(command); return;
             }
             if (c == "SM0") { answers.Enqueue("SM0" + rnd.Next(20, 140).ToString("000") + ";"); return; }
+            if (c == "RM5" || c == "RM6") { answers.Enqueue(c + "000;"); return; } // Simulation sendet nie
             foreach (var f in LiveFuncs.All)
             {
                 if (f.Kind == LiveKind.Fixed) continue;
