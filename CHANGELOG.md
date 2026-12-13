@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 
 ## [Unveröffentlicht]
 
+## [0.0.05] – 2026-12-13
+
 ### Neu
 - **Hilfe im Programm** (Knopf „Hilfe“ oben rechts oder Taste F1): ausführliche Anleitung zu allen Reitern mit Kapitelliste und Suche; F1 öffnet direkt das Kapitel zum offenen Reiter. Unter „Versionen und Änderungen“ stehen alle Änderungen seit der ersten Version. Die Anleitung ist vorerst deutsch, Übersetzungen folgen.
 - **Frequenz und Betriebsart einstellen:** In der Kopfanzeige Frequenz anklicken und eingeben, mit dem Mausrad über einer Ziffer abstimmen, Betriebsart per Klick wählen. Im Live-Reiter neuer Block „Frequenz und Betriebsart“ mit Eingabefeld, − / + mit Schrittweite, Knöpfen für alle Betriebsarten und Bandknöpfen 160 m bis 70 cm (merken sich je Band die letzte Frequenz und Betriebsart). Es werden nur Frequenz und Betriebsart gesetzt; aus dem Speicherbetrieb geht es vorher in den VFO, kein Speicherkanal wird verändert.
