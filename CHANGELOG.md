@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [Unveröffentlicht]
 
 ### Neu
+- Digital: CW-Encoder als Audiosignal (Tempo, Tonhöhe, Farnsworth, Betriebszeichen wie <SK>, weiche Flanken), vorerst nur im Selbsttest. Normales CW tastet weiterhin der FT-991A selbst.
 - Digital: RTTY-Encoder (Baudot mit Buchstaben-/Ziffernumschaltung, weiche Tonübergänge), vorerst nur im Selbsttest.
 - Digital: FT4-Decoder im 7,5-Sekunden-Takt und FT4-Encoder (nur Selbsttest).
 - Digital: FT8-Decoder im 15-Sekunden-Takt (200–3000 Hz, mehrere Signale gleichzeitig, bis etwa -18 dB) mit Hinweis bei falsch gehender PC-Uhr. Verfahren nach ft8_lib (MIT-Lizenz).

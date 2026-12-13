@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -40,6 +41,7 @@ internal static class DigitalSelfTest
         psk &= TestFt8(log);
         psk &= TestWsprEncoder(log);
         psk &= TestRttyEncoder(log);
+        psk &= TestCwEncoder(log);
         return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate && psk;
     }
 
@@ -130,6 +132,44 @@ internal static class DigitalSelfTest
             + $"Empfang {signals[0].Snr} dB {strong} (SNR {a?.Snr}, DT {a?.Dt}), {signals[1].Snr} dB {middle} (SNR {b?.Snr}, DT {b?.Dt}), {signals[2].Snr} dB {weak} (SNR {c2?.Snr})"
             + $"; {found.Count} Meldung(en) in {ms} ms; nur Rauschen {silent.Count})");
         foreach (var f in found) log.Write("  " + f.Line);
+        return ok;
+    }
+
+    /// <summary>CW: Encoder → Audio mit Rauschen → Decoder (automatische Tonhöhe und Tempo), 18 und 28 WPM; Morse-Umsetzung und Farnsworth-Dauer.</summary>
+    private static bool TestCwEncoder(TextWriter log)
+    {
+        const int rate = 48000;
+        const string message = "CQ CQ DE DG0TEST DG0TEST PSE K 599 TU 73";
+        string Decode(double wpm, double tone)
+        {
+            var wave = CwEncoder.Audio("VVV " + message + " " + message, rate, tone, wpm, amplitude: 0.3);
+            var random = new Random((int)wpm);
+            var pcm = new short[wave.Length];
+            for (var i = 0; i < pcm.Length; i++)
+            {
+                var g = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+                pcm[i] = (short)Math.Clamp((wave[i] + 0.03 * g) * 32767, -32768, 32767);
+            }
+            var engine = new DecoderEngine(new DecoderSelection("CW").Settings(rate));
+            var text = new StringBuilder();
+            engine.TextDecoded += value => text.Append(value);
+            for (var i = 0; i < pcm.Length; i += 1024) engine.Process(pcm[i..Math.Min(pcm.Length, i + 1024)]);
+            return Regex.Replace(text.ToString(), @"\s+", " ");
+        }
+        var slow = Decode(18, 650);
+        var fast = Decode(28, 800);
+        var morse = CwEncoder.Morse("sos <sk> 5nn");
+        bool morseOk = morse == "... --- ... / ...-.- / ..... -. -.";
+        // PARIS bei 20 WPM = 3 s; Farnsworth 20/10: Wort dauert 6 s
+        var paris = (CwEncoder.Audio("PARIS", rate, wpm: 20).Length - 0.2 * rate) / rate;
+        var farnsworth = (CwEncoder.Audio("PARIS", rate, wpm: 20, farnsworthWpm: 10).Length - 0.2 * rate) / rate;
+        bool timing = Math.Abs(paris - 3.0) < 0.01 && Math.Abs(farnsworth - 6.0) < 0.02;
+        bool unsupported = CwEncoder.Unsupported("CQ <AR> #ü*") == "#*";
+        bool Has(string s) => s.Contains("DE DG0TEST DG0TEST PSE K 599 TU 73", StringComparison.Ordinal);
+        bool ok = Has(slow) && Has(fast) && morseOk && timing && unsupported;
+        log.WriteLine($"Digital CW-Encoder: {(ok ? "OK" : "FEHLER")} (18 WPM/650 Hz {Has(slow)}, 28 WPM/800 Hz {Has(fast)}, Morse {morseOk}, "
+            + $"PARIS {paris:0.00} s, Farnsworth {farnsworth:0.00} s, nicht sendbar {unsupported})");
+        if (!ok) log.WriteLine($"  18 WPM: {slow}\n  28 WPM: {fast}\n  Morse: {morse}");
         return ok;
     }
 

@@ -29,7 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="bin\**;obj\**;dist\**" />
+    <Compile Remove="bin\**;obj\**;dist\**;handoff\**" />
     <None Include="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Übersetzungen der Oberfläche (de, en, fr, es, it) -->
     <EmbeddedResource Include="src\Lang\strings.txt" LogicalName="Ft991aBackup.strings.txt" />
