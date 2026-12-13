@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01 … 0.0.06, danach 0.0.7, 0.0.8, … aufsteigend.
 
+## [0.0.9] – 2026-12-13
+
+### Neu
+- Baken: Spalten „Betriebsart“ und „Gehört“ – steht der FT-991A auf einer Bakenfrequenz, dekodiert das Programm das CW-Rufzeichen aus dem USB-Audio und zeigt, welche Striche (100 W, 10 W, 1 W, 0,1 W) hörbar waren.
+- Baken: Liste „10 m Dauerbaken“ mit 47 aktiven Baken (RSGB-Liste, Stand 25.10.2026), u. a. DL0IGI Hohenpeißenberg; Klick stellt die Frequenz in CW ein.
+- Digital: FT8 und FT4 als Tabelle (UTC, dB, DT, Hz, Nachricht, Entfernung, Richtung); CQ-Rufe grün.
+
+### Geändert
+- Digital: Es erscheinen nur die Ergebnis-Reiter, die zur Betriebsart passen.
+- WSPR: Die Statuszeile nennt die Uhrzeit der Auswertung; ein angebrochener Zyklus wird angekündigt statt stillschweigend übersprungen.
+- Oszilloskop mit automatischer Verstärkung (leises USB-Audio war eine flache Linie).
+
+### Behoben
+- FT8/FT4: Signal-Rausch-Abstand wird örtlich um das Signal geschätzt; bei schmalem Empfangsfilter zeigte er zuvor bis zu +30 dB.
+
 ## [0.0.8] – 2026-12-13
 
 ### Neu

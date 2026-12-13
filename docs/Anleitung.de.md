@@ -144,14 +144,14 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 - **Spektrum und Wasserfall** des Empfangstons. Ein **Klick ins Spektrum** übernimmt die angeklickte Tonfrequenz für den Decoder (CW-Ton, RTTY-Mitte, PSK31-Ton, in der Automatik als Suchhilfe). Die gelbe Linie zeigt die Stelle.
 - **Automatik:** Das Programm erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. „Erkennung neu starten“ beginnt von vorn, z. B. nach einem Frequenzwechsel.
 - **PSK31:** Signal im Spektrum anklicken. Der Decoder führt die Frequenz um bis zu ±80 Hz nach.
-- **FT8:** Der Decoder wertet alle 15 Sekunden den ganzen Bereich 200–3000 Hz aus, kein Anklicken nötig. Je Meldung eine Zeile: Uhrzeit (UTC), Signal-Rausch-Abstand in dB, Zeitversatz DT in Sekunden, Tonfrequenz und der Text. Geht die PC-Uhr mehr als eine halbe Sekunde falsch (Abfrage eines Zeitservers), erscheint über den Ergebnissen ein roter Hinweis mit dem Knopf **„Zeit korrigieren“**. Er stellt die Zeit nur für das Programm, die Windows-Uhr bleibt unverändert.
-- **FT4:** wie FT8, aber im 7,5-Sekunden-Takt (Contest-Betriebsart); in der Zeile steht „+“ statt „~“.
-- Unterreiter **Text** für CW, RTTY, PSK31, FT8, FT4 und WSPR, **Bild** für Wetterfax und SSTV.
+- **FT8:** Der Decoder wertet alle 15 Sekunden den ganzen Bereich 200–3000 Hz aus, kein Anklicken nötig. Die Meldungen stehen im Unterreiter **Meldungen** als Tabelle: Uhrzeit (UTC), Signal-Rausch-Abstand in dB (bezogen auf 2500 Hz wie bei WSJT-X), Zeitversatz DT in Sekunden, Tonfrequenz, Text und – mit eigenem Locator – Entfernung und Richtung zum Locator in der Meldung. CQ-Rufe sind grün. Geht die PC-Uhr mehr als eine halbe Sekunde falsch (Abfrage eines Zeitservers), erscheint über den Ergebnissen ein roter Hinweis mit dem Knopf **„Zeit korrigieren“**. Er stellt die Zeit nur für das Programm, die Windows-Uhr bleibt unverändert.
+- **FT4:** wie FT8, aber im 7,5-Sekunden-Takt (Contest-Betriebsart).
+- Es erscheinen nur die passenden Unterreiter: **Text** für CW, RTTY und PSK31, **Bild** für Wetterfax und SSTV, **WSPR** für WSPR, **Meldungen** für FT8 und FT4; bei Automatik alle.
 - Unterreiter **WSPR**: jede empfangene Bake als Zeile mit Uhrzeit (UTC), Rufzeichen, Locator, Leistung (dBm und Watt), Tonfrequenz und Sync-Güte. Ist unter „Mein Locator“ (Reiter KW-Hörplan oder Baken) der eigene Locator eingetragen, stehen auch Entfernung und Richtung dabei. Die neueste Meldung steht oben. **„Bild speichern …“** legt das Bild als PNG ab.
 
 **Tipps:**
 - Lautstärke: Am FT-991A regelt AF GAIN nur den Lautsprecher, nicht den USB-Ton. Den USB-Pegel stellen die Menüpunkte für den Datenausgang (DATA OUT LEVEL bzw. USB OUT LEVEL, siehe Reiter Menü-Einstellungen) ein.
-- WSPR braucht eine genau gehende PC-Uhr (Windows-Zeitsynchronisierung).
+- WSPR braucht eine genau gehende PC-Uhr. Ausgewertet wird am Ende jedes 2-Minuten-Zyklus; die Statuszeile nennt die Uhrzeit. Beginnt der Empfang mitten in einem Zyklus, kommt die erste Auswertung erst nach dem nächsten vollen Zyklus.
 - Wetterfax des Deutschen Wetterdienstes: in USB 1,9 kHz unter der angegebenen Trägerfrequenz einstellen.
 
 ## KW-Hörplan
@@ -203,6 +203,10 @@ Der Reiter zeigt die 18 Kurzwellenbaken des internationalen Bakenprojekts von NC
 **Entfernung und Richtung:** Trägst du oben rechts unter **„Mein Locator“** deinen QTH-Locator ein, zeigt die Liste Entfernung und Richtung zu jeder Bake. Es ist derselbe Locator wie im KW-Hörplan.
 
 **Tipp:** Hörst du von einer Bake nur den ersten Strich (100 W), ist das Band in diese Richtung schwach offen. Hörst du auch den 0,1-W-Strich, sind die Bedingungen sehr gut.
+
+**Gehört:** Steht der FT-991A auf einer der fünf Bakenfrequenzen und ist der Reiter offen, wertet das Programm das USB-Audio aus. Nach jeder 10-Sekunden-Sendung steht in der Spalte das dekodierte Rufzeichen (grün, wenn es zum Plan passt) und vier Kästchen für die Striche 100 W, 10 W, 1 W und 0,1 W. Oben auf der Karte des Bands steht dann „hört mit“.
+
+**10 m Dauerbaken:** Der Knopf rechts neben den Bändern zeigt eine Liste mit 47 Baken, die ohne Zeitplan auf eigener Frequenz zwischen 28,188 und 28,300 MHz senden, etwa DL0IGI am Hohenpeißenberg (28 205 kHz). Daten: RSGB-Bakenliste, Stand 25.10.2026. Ein Klick stellt die Frequenz in CW ein.
 
 **Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe stehen in der Empfängerleiste oben im Fenster.
 
