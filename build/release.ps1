@@ -30,6 +30,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Übersetzungen unvollständig (src\Lang\string
 & $dotnet build FT991A-Manager.csproj -c Release -p:OutputType=Exe -o bin\test --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Build (Test) fehlgeschlagen.' }
 $test = & .\bin\test\FT991A-Manager.exe --selftest
+$test | Where-Object { $_ -match 'FEHLER|False' } | ForEach-Object { Write-Host "   $_" }
 $test | Select-Object -Last 4 | ForEach-Object { Write-Host "   $_" }
 if (-not ($test -contains 'SELFTEST OK')) { throw 'Selbsttest fehlgeschlagen.' }
 

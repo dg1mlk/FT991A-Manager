@@ -230,7 +230,7 @@ namespace Ft991aBackup
                     && !new Broadcast { StartMin = 600, EndMin = 1100, Persistence = 6, StartDate = "2510", StopDate = "0511" }.Expired(new DateTime(2026, 11, 1))
                     && new Broadcast { StartMin = 600, EndMin = 1100, Persistence = 6, StartDate = "0111", StopDate = "2211" }.Expired(new DateTime(2026, 12, 13))
                     && andes.OnAir(new DateTime(2026, 5, 3, 12, 0, 0, DateTimeKind.Utc)) && !andes.OnAir(new DateTime(2026, 5, 10, 12, 0, 0, DateTimeKind.Utc))
-                    && KwSchedulePage.DaysText("SaSu") == "Sa, So" && KwSchedulePage.DaysText("") == "täglich" && KwSchedulePage.DaysText("29Dec") == "29.12." && KwSchedulePage.DaysText("Mo-Fr") == "Mo–Fr";
+                    && KwSchedulePage.DaysText("SaSu") == L.T("Sa") + ", " + L.T("So") && KwSchedulePage.DaysText("") == L.T("täglich") && KwSchedulePage.DaysText("29Dec") == "29.12." && KwSchedulePage.DaysText("Mo-Fr") == L.T("Mo") + "–" + L.T("Fr"); // Vergleich in der Oberflächensprache (GitHub-Build läuft englisch)
                 // Datum 2510–0511 schließt April aus -> nur Tageslogik getrennt prüfen
                 var goldDays = new Broadcast { StartMin = gold.StartMin, EndMin = gold.EndMin, Days = gold.Days, Persistence = 1 };
                 kwOk &= goldDays.OnAir(sat) && goldDays.OnAir(sun) && !goldDays.OnAir(mon) && !gold.OnAir(sat);
