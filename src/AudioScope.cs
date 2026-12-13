@@ -51,30 +51,45 @@ namespace Ft991aBackup
             set { timeBase = Math.Max(0, Math.Min(Steps.Length - 1, value)); Invalidate(); }
         }
 
-        public event Action TimeBaseChanged;
-
-        protected override void OnMouseWheel(MouseEventArgs e)
+        public event Action TimeBaseChanged;        /// <summary>
+        /// Mausrad über dem Oszilloskop immer auswerten, auch wenn ein anderes Feld den Fokus hat (Windows schickt
+        /// WM_MOUSEWHEEL an das Fokus-Element). Ein Nachrichtenfilter leitet es an das Scope unter dem Mauszeiger.
+        /// </summary>
+        private sealed class WheelFilter : IMessageFilter
         {
-            base.OnMouseWheel(e);
+            public static readonly System.Collections.Generic.List<AudioScope> Scopes = new System.Collections.Generic.List<AudioScope>();
+            public bool PreFilterMessage(ref Message m)
+            {
+                if (m.Msg != 0x020A) return false; // WM_MOUSEWHEEL
+                foreach (var s in Scopes.ToArray())
+                {
+                    if (s.IsDisposed || !s.Visible || !s.IsHandleCreated) continue;
+                    var p = s.PointToClient(Cursor.Position);
+                    if (!s.ClientRectangle.Contains(p)) continue;
+                    int delta = (short)((long)m.WParam >> 16 & 0xFFFF);
+                    s.Wheel(delta);
+                    return true;
+                }
+                return false;
+            }
+        }
+        private static bool filterAdded;
+
+        private void Wheel(int delta)
+        {
             if (mode != 0) return;
             int old = timeBase;
-            TimeBase = timeBase + (e.Delta < 0 ? 1 : -1); // nach unten: längere Zeitspanne
+            TimeBase = timeBase + (delta < 0 ? 1 : -1); // nach unten: längere Zeitspanne
             if (timeBase != old) { var h = TimeBaseChanged; if (h != null) h(); }
-        }
-
-        protected override void OnMouseEnter(EventArgs e)
-        {
-            base.OnMouseEnter(e);
-            // Mausrad-Meldungen gehen an das Steuerelement mit Fokus – beim Überfahren übernehmen, aber kein Eingabefeld stören
-            var f = FindForm();
-            if (f != null && !(f.ActiveControl is TextBoxBase) && !(f.ActiveControl is ComboBox)) Focus();
         }
 
         public AudioScope()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Size = new Size(150, RadioDisplay.HeaderBoxHeight);
-            SetStyle(ControlStyles.Selectable, true);
+            WheelFilter.Scopes.Add(this);
+
+            if (!filterAdded) { Application.AddMessageFilter(new WheelFilter()); filterAdded = true; }
             tip.SetToolTip(this, L.T("Doppelklick: Oszilloskop, NF-Kurve, NF-Pegel oder Equalizer") + "\n" + L.T("Mausrad: Zeitbasis des Oszilloskops"));
             refresh.Tick += (s, e) => { if (mode == 3) StepEqualizer(); Invalidate(); };
             refresh.Start();
@@ -311,7 +326,7 @@ namespace Ft991aBackup
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { refresh.Dispose(); f11.Dispose(); tip.Dispose(); }
+            if (disposing) { WheelFilter.Scopes.Remove(this); refresh.Dispose(); f11.Dispose(); tip.Dispose(); }
             base.Dispose(disposing);
         }
     }
