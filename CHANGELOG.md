@@ -4,6 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 
 ## [Unveröffentlicht]
 
+## [0.0.06] – 2026-12-13
+
 ### Neu
 - Regler wirken beim Ziehen sofort am Gerät (nicht erst beim Loslassen); ins Protokoll kommt nur der Endwert.
 - Live-Betrieb: Block „Filter“ mit Bandbreite in den Stufen des Geräts (je nach Betriebsart und NAR), Schmalfilter und IF-Shift (±1200 Hz). WIDTH und IF SHIFT auch in der Funktionsliste.
