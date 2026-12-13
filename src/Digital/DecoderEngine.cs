@@ -68,6 +68,7 @@ internal sealed class DecoderEngine
     public event Action<string, int, int>? SstvImageStarted;
     public event Action<int, byte[]>? SstvLineReady;
     public event Action<string>? WsprStatusChanged;
+    public event Action<WsprSpot>? WsprSpotDecoded;
     public event Action<string>? AutoStatusChanged;
     public event Action<AutoDetectionResult>? AutoModeDetected;
 
@@ -198,6 +199,7 @@ internal sealed class DecoderEngine
         decoder.SstvImageStarted += (mode, width, height) => SstvImageStarted?.Invoke(mode, width, height);
         decoder.SstvLineReady += (line, pixels) => SstvLineReady?.Invoke(line, pixels);
         decoder.WsprStatusChanged += text => WsprStatusChanged?.Invoke(text);
+        decoder.WsprSpotDecoded += spot => WsprSpotDecoded?.Invoke(spot);
         _autoDecoder = decoder;
         AutoModeDetected?.Invoke(result);
         if (firstDetection)
@@ -222,6 +224,7 @@ internal sealed class DecoderEngine
                     _settings.WsprMinimumSync, _settings.WsprStartToleranceMs));
             _wspr.TextDecoded += text => TextDecoded?.Invoke(text);
             _wspr.StatusChanged += text => WsprStatusChanged?.Invoke(text);
+            _wspr.SpotDecoded += spot => WsprSpotDecoded?.Invoke(spot);
         }
         if (unixStartSeconds.HasValue) _wspr.ProcessAt(samples, unixStartSeconds.Value);
         else _wspr.Process(samples);

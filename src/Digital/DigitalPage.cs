@@ -1,6 +1,7 @@
 ﻿#nullable enable
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
@@ -31,6 +32,12 @@ internal sealed class DigitalPage : Panel
     private readonly PictureBox image = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom };
     private readonly ModernButton resultText = new(L.T("Text"), ButtonKind.Tab) { Height = 28, Margin = Padding.Empty };
     private readonly ModernButton resultImage = new(L.T("Bild"), ButtonKind.Tab) { Height = 28, Margin = Padding.Empty };
+    private readonly ModernButton resultWspr = new("WSPR", ButtonKind.Tab) { Height = 28, Margin = Padding.Empty };
+    private readonly ListBox wsprList = new() { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 22, BorderStyle = BorderStyle.None, IntegralHeight = false };
+    private readonly Panel wsprHead = new() { Dock = DockStyle.Top, Height = 22 };
+    private readonly Panel wsprView = new() { Dock = DockStyle.Fill, Visible = false };
+    private readonly List<WsprSpot> wsprSpots = [];
+    private static readonly int[] WsprColumns = [6, 50, 140, 196, 316, 396, 456, 526];
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 65 };
     private readonly RxTextFormatter textFormatter = new();
     private readonly StringBuilder pendingText = new();
@@ -66,11 +73,16 @@ internal sealed class DigitalPage : Panel
         devices.Margin = new Padding(3, 5, 6, 3);
         actions.Controls.AddRange([devices, refresh, listen, reset, saveImage]);
         var resultTabs = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 28, WrapContents = false };
-        resultTabs.Controls.AddRange([resultText, resultImage]);
+        resultTabs.Controls.AddRange([resultText, resultImage, resultWspr]);
+        resultWspr.Click += (_, _) => ShowView(2);
+        wsprView.Controls.AddRange([wsprList, wsprHead]);
+        wsprHead.Paint += (_, e) => DrawWsprHead(e.Graphics);
+        wsprList.DrawItem += DrawWsprSpot;
+        wsprList.HandleCreated += (_, _) => Theme.ApplyScrollbars(wsprList, Theme.Current.IsDark);
         resultText.Click += (_, _) => ShowResult(false);
         resultImage.Click += (_, _) => ShowResult(true);
         var resultPanel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        resultPanel.Controls.AddRange([image, text, resultTabs, status, mode, receiver]);
+        resultPanel.Controls.AddRange([wsprView, image, text, resultTabs, status, mode, receiver]);
         ShowResult(false);
 
         var reception = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
@@ -147,6 +159,7 @@ internal sealed class DigitalPage : Panel
         capture = running;
         textFormatter.Reset();
         pendingText.Clear();
+        ClearWspr();
         text.Clear();
         spectrum.Reset();
         ShowSelectedAudio();
@@ -205,6 +218,7 @@ internal sealed class DigitalPage : Panel
 
         engine.AutoStatusChanged += Status;
         engine.WsprStatusChanged += Status;
+        engine.WsprSpotDecoded += spot => Report(() => AddWsprSpot(spot));
         engine.FaxStatusChanged += Status;
         engine.SstvStatusChanged += Status;
         engine.TextDecoded += value => Report(() => textFormatter.Append(value, pendingText));
@@ -374,10 +388,101 @@ internal sealed class DigitalPage : Panel
 
     private void ShowResult(bool showImage)
     {
-        image.Visible = resultImage.Checked = showImage;
-        text.Visible = resultText.Checked = !showImage;
+        // WSPR-Liste bleibt sichtbar, solange WSPR läuft und kein Bild ansteht
+        if (!showImage && resultWspr.Checked && wsprSpots.Count > 0) return;
+        ShowView(showImage ? 1 : 0);
+    }
+
+    /// <summary>0 = Text, 1 = Bild, 2 = WSPR-Liste.</summary>
+    private void ShowView(int view)
+    {
+        text.Visible = resultText.Checked = view == 0;
+        image.Visible = resultImage.Checked = view == 1;
+        wsprView.Visible = resultWspr.Checked = view == 2;
         resultImage.Invalidate();
         resultText.Invalidate();
+        resultWspr.Invalidate();
+    }
+
+    // ---------------------------------------------------------------- WSPR-Liste
+
+    /// <summary>Für Bildschirmfotos: einige WSPR-Meldungen in der Liste.</summary>
+    public void Demo()
+    {
+        var t = new DateTimeOffset(2026, 12, 13, 14, 2, 0, TimeSpan.Zero);
+        foreach (var m in new[] { "K1ABC FN42 37", "VK2XYZ QF56 33", "G4ABC IO91 23", "OH8XYZ KP34 30", "W6ABC CM87 37", "EA8XYZ IL18 27" })
+        {
+            var p = m.Split(' ');
+            AddWsprSpot(new WsprSpot(t, 1420 + p[0].Length * 23, 0.3, p[0], p[1], int.Parse(p[2], CultureInfo.InvariantCulture), 40 + p[0].Length * 5));
+        }
+    }
+
+    private void AddWsprSpot(WsprSpot spot)
+    {
+        wsprSpots.Insert(0, spot);
+        if (wsprSpots.Count > 500) wsprSpots.RemoveAt(wsprSpots.Count - 1);
+        wsprList.BeginUpdate();
+        wsprList.Items.Insert(0, spot);
+        while (wsprList.Items.Count > 500) wsprList.Items.RemoveAt(wsprList.Items.Count - 1);
+        wsprList.EndUpdate();
+        resultWspr.Text = L.F("WSPR ({0})", wsprSpots.Count);
+        resultWspr.Width = TextRenderer.MeasureText(resultWspr.Text, resultWspr.Font).Width + 24;
+        if (!image.Visible) ShowView(2);
+    }
+
+    private void ClearWspr()
+    {
+        wsprSpots.Clear();
+        wsprList.Items.Clear();
+        resultWspr.Text = "WSPR";
+        resultWspr.Width = TextRenderer.MeasureText(resultWspr.Text, resultWspr.Font).Width + 24;
+    }
+
+    /// <summary>Entfernung und Richtung vom eigenen Locator (leer, wenn keiner eingetragen ist).</summary>
+    internal static string WsprDistance(WsprSpot spot, string myLocator, out string bearing)
+    {
+        bearing = "";
+        if (string.IsNullOrWhiteSpace(myLocator) ||
+            !ShortwaveInfo.LocatorToLatLon(myLocator, out var lat1, out var lon1) ||
+            !ShortwaveInfo.LocatorToLatLon(spot.Locator, out var lat2, out var lon2)) return "";
+        ShortwaveInfo.DistanceBearing(lat1, lon1, lat2, lon2, out var km, out var deg);
+        bearing = deg.ToString("0", CultureInfo.InvariantCulture) + "°";
+        return km.ToString("#,0", CultureInfo.CurrentCulture) + " km";
+    }
+
+    private static readonly string[] WsprHeads = ["UTC", "Rufzeichen", "Locator", "Leistung", "Entfernung", "Richtung", "Ton", "Sync"];
+
+    private void DrawWsprHead(Graphics g)
+    {
+        var t = Theme.Current;
+        g.Clear(t.Surface2);
+        using var font = new Font("Segoe UI", 8.5f);
+        for (int i = 0; i < WsprHeads.Length; i++)
+            TextRenderer.DrawText(g, L.T(WsprHeads[i]), font, new Point(WsprColumns[i], 4), t.Muted, TextFormatFlags.NoPadding);
+    }
+
+    private void DrawWsprSpot(object? sender, DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= wsprList.Items.Count || wsprList.Items[e.Index] is not WsprSpot s) return;
+        var t = Theme.Current;
+        bool selected = (e.State & DrawItemState.Selected) != 0;
+        using (var b = new SolidBrush(selected ? t.Selection : wsprList.BackColor)) e.Graphics.FillRectangle(b, e.Bounds);
+        string distance = WsprDistance(s, ShortwaveInfo.MyLocator, out var bearing);
+        string watts = s.Watts >= 1 ? s.Watts.ToString("0.#", CultureInfo.CurrentCulture) + " W" : (s.Watts * 1000).ToString("0", CultureInfo.CurrentCulture) + " mW";
+        string[] cells =
+        [
+            s.Time.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture), s.Call, s.Locator,
+            s.Dbm + " dBm  " + watts, distance.Length > 0 ? distance : "–", bearing.Length > 0 ? bearing : "–",
+            s.AudioHz.ToString("0", CultureInfo.InvariantCulture) + " Hz", s.SyncPercent + " %"
+        ];
+        using var bold = new Font("Segoe UI Semibold", 9f);
+        for (int i = 0; i < cells.Length; i++)
+        {
+            int right = i + 1 < WsprColumns.Length ? WsprColumns[i + 1] - 4 : e.Bounds.Right;
+            var r = new Rectangle(e.Bounds.X + WsprColumns[i], e.Bounds.Y, Math.Max(10, right - WsprColumns[i]), e.Bounds.Height);
+            TextRenderer.DrawText(e.Graphics, cells[i], i == 1 ? bold : wsprList.Font, r, i == 1 ? t.Accent : t.Text,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        }
     }
 
     private void AddImageLine(int row, byte[] pixels)
@@ -448,6 +553,10 @@ internal sealed class DigitalPage : Panel
         ForeColor = mode.ForeColor = theme.Text;
         status.ForeColor = theme.Muted;
         text.BackColor = image.BackColor = theme.Surface;
+        wsprList.BackColor = wsprView.BackColor = theme.Surface;
+        wsprList.ForeColor = theme.Text;
+        Theme.ApplyScrollbars(wsprList, theme.IsDark);
+        wsprHead.Invalidate(); wsprList.Invalidate(); resultWspr.Invalidate();
         text.ForeColor = theme.Text;
         devices.BackColor = theme.Surface2;
         devices.ForeColor = theme.Text;

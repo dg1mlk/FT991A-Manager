@@ -29,6 +29,13 @@ internal static class DigitalSelfTest
         bool defaultRate = TestSignalPath(DigitalAudioInput.DefaultSampleRate, log);
         bool alternateRate = TestSignalPath(DigitalAudioInput.AlternateSampleRate, log);
         bool psk = TestPsk31(log);
+        var wsprSpot = WsprSpot.Parse(DateTimeOffset.UnixEpoch, 1500, 0.2, 60, "K1ABC FN42 37 dBm");
+        string km = wsprSpot is null ? "" : DigitalPage.WsprDistance(wsprSpot, "JO31", out var deg) + " " + deg;
+        string none = wsprSpot is null ? "x" : DigitalPage.WsprDistance(wsprSpot, "", out _);
+        bool wsprList = wsprSpot is { Call: "K1ABC", Locator: "FN42", Dbm: 37 } && km.Contains(" km ", StringComparison.Ordinal) &&
+            km.EndsWith("°", StringComparison.Ordinal) && none.Length == 0 && WsprSpot.Parse(DateTimeOffset.UnixEpoch, 0, 0, 0, "K1ABC") is null;
+        log.WriteLine($"Digital WSPR-Liste: {wsprList} (JO31 → FN42: {km})");
+        psk &= wsprList;
         return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate && psk;
     }
 

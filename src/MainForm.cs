@@ -1507,6 +1507,7 @@ namespace Ft991aBackup
             dxPage.DemoSpots();
             kwPage.Demo();
             beaconPage.Demo();
+            digitalPage.Demo();
             tuning.Demo(145600000, "FM");
             filter.Demo();
             var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };

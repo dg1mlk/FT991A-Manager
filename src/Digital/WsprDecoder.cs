@@ -9,6 +9,20 @@ namespace Ft991aBackup.Digital;
 
 internal sealed record WsprSettings(int CenterFrequency, int SearchWidth, int MinimumSyncPercent, int StartToleranceMs);
 
+/// <summary>Eine WSPR-Meldung (Typ 1: Rufzeichen, 4er-Locator, Leistung).</summary>
+internal sealed record WsprSpot(DateTimeOffset Time, double AudioHz, double Dt, string Call, string Locator, int Dbm, int SyncPercent)
+{
+    /// <summary>Leistung in Watt aus dBm (37 dBm = 5 W).</summary>
+    internal double Watts => Math.Pow(10, (Dbm - 30) / 10.0);
+
+    internal static WsprSpot? Parse(DateTimeOffset time, double audioHz, double dt, int syncPercent, string message)
+    {
+        var p = message.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (p.Length < 3 || !int.TryParse(p[2], out var dbm)) return null;
+        return new WsprSpot(time, audioHz, dt, p[0], p[1], dbm, syncPercent);
+    }
+}
+
 internal sealed class WsprDecoder
 {
     private const int BasebandRate = 375;
@@ -51,6 +65,7 @@ internal sealed class WsprDecoder
 
     public event Action<string>? TextDecoded;
     public event Action<string>? StatusChanged;
+    public event Action<WsprSpot>? SpotDecoded;
 
     public WsprDecoder(int sampleRate, WsprSettings settings)
     {
@@ -113,8 +128,11 @@ internal sealed class WsprDecoder
         var decoder = new WsprDecoder(44100, new WsprSettings(1500, 200, 35, 0));
         string? decoded = null;
         decoder.TextDecoded += text => decoded = text;
+        WsprSpot? spot = null;
+        decoder.SpotDecoded += s => spot = s;
         decoder.DecodeCycle(real, imag, 0);
-        return decoded?.Contains("K1ABC FN42 37 dBm", StringComparison.Ordinal) == true ? "OK" : "Audio: " + decoded;
+        if (decoded?.Contains("K1ABC FN42 37 dBm", StringComparison.Ordinal) != true) return "Audio: " + decoded;
+        return spot is { Call: "K1ABC", Locator: "FN42", Dbm: 37 } && Math.Abs(spot.Watts - 5.01) < 0.01 ? "OK" : "Liste: " + spot;
     }
 
     private static uint PackTestCall(string callsign)
@@ -295,6 +313,7 @@ internal sealed class WsprDecoder
             var audioFrequency = _settings.CenterFrequency + candidate.Frequency * ToneSpacing;
             var dt = (decodedStart - BasebandRate) / (double)BasebandRate;
             lines.Add((audioFrequency, $"{cycleTime:HH:mm}  WSPR  {audioFrequency:0.0} Hz  DT {dt:+0.00;-0.00;0.00} s  {decoded}  (Sync {candidate.Score * 100:0} %, FEC {metric:0.00})\n"));
+            if (WsprSpot.Parse(cycleTime, audioFrequency, dt, (int)Math.Round(candidate.Score * 100), decoded) is { } spot) SpotDecoded?.Invoke(spot);
         }
 
         foreach (var line in lines.OrderBy(line => line.Frequency)) TextDecoded?.Invoke(line.Text);
