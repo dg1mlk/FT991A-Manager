@@ -39,6 +39,11 @@ internal sealed class DigitalPage : Panel
     private readonly List<WsprSpot> wsprSpots = [];
     private static readonly int[] WsprColumns = [6, 50, 140, 196, 316, 396, 456, 526];
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 65 };
+    private readonly Panel clockBar = new() { Dock = DockStyle.Top, Height = 36, Visible = false, Padding = new Padding(10, 4, 4, 4) };
+    private readonly Label clockText = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+    private readonly ModernButton clockFix = new(L.T("Zeit korrigieren")) { Dock = DockStyle.Right, Width = 150 };
+    private readonly System.Windows.Forms.Timer clockHide = new() { Interval = 8000 };
+    private bool clockChecking;
     private readonly RxTextFormatter textFormatter = new();
     private readonly StringBuilder pendingText = new();
 
@@ -82,7 +87,11 @@ internal sealed class DigitalPage : Panel
         resultText.Click += (_, _) => ShowResult(false);
         resultImage.Click += (_, _) => ShowResult(true);
         var resultPanel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        resultPanel.Controls.AddRange([wsprView, image, text, resultTabs, status, mode, receiver]);
+        resultPanel.Controls.AddRange([wsprView, image, text, resultTabs, status, mode, receiver, clockBar]);
+        clockBar.Controls.AddRange([clockText, clockFix]);
+        new ToolTip().SetToolTip(clockFix, L.T("Stellt die Programmzeit nach einem Zeitserver (PTB bzw. pool.ntp.org). Die Windows-Uhr bleibt unverändert."));
+        clockFix.Click += async (_, _) => await FixClock();
+        clockHide.Tick += (_, _) => { clockHide.Stop(); clockBar.Visible = false; };
         ShowResult(false);
 
         var reception = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
@@ -163,6 +172,7 @@ internal sealed class DigitalPage : Panel
     private void StartReception()
     {
         if (devices.SelectedItem is not AudioInputDevice device) return;
+        CheckClock();
         modeBar.ListShown = false; // beim Empfang braucht das Ergebnis den Platz; „Frequenzliste zeigen“ holt die Liste zurück
         var running = new ReceptionSession(selection);
         capture = running;
@@ -228,6 +238,7 @@ internal sealed class DigitalPage : Panel
         engine.AutoStatusChanged += Status;
         engine.WsprStatusChanged += Status;
         engine.FtxStatusChanged += Status;
+        engine.FtxClockSuspect += _ => Report(() => CheckClock(true));
         engine.WsprSpotDecoded += spot => Report(() => AddWsprSpot(spot));
         engine.FaxStatusChanged += Status;
         engine.SstvStatusChanged += Status;
@@ -291,6 +302,60 @@ internal sealed class DigitalPage : Panel
         ResetRecognition(clearSpectrum);
         if (capture is null || capture.Stop.IsCancellationRequested) ShowSelectedAudio();
         UpdateButtons();
+        CheckClock();
+    }
+
+    // ---------------------------------------------------------------- Uhrzeit (WSPR, FT8, FT4)
+
+    /// <summary>
+    /// Bei zeitkritischen Betriebsarten die PC-Uhr per Zeitserver prüfen (höchstens alle 10 Minuten, force: sofort).
+    /// Die Leiste erscheint nur, wenn die Abweichung über 0,5 s liegt; ohne Internet bleibt sie aus.
+    /// </summary>
+    private async void CheckClock(bool force = false)
+    {
+        if (selection.Mode is not ("WSPR" or "FT8" or "FT4"))
+        {
+            if (!clockHide.Enabled) clockBar.Visible = false;
+            return;
+        }
+        if (clockChecking) return;
+        clockChecking = true;
+        try
+        {
+            if (force || TimeSync.LastOffset is null || DateTime.UtcNow - TimeSync.LastCheckUtc > TimeSpan.FromMinutes(10))
+                await TimeSync.MeasureAsync();
+        }
+        finally { clockChecking = false; }
+        if (IsDisposed) return;
+        if (TimeSync.RemainingError is not { } error || Math.Abs(error) < TimeSync.Tolerance)
+        {
+            if (!clockHide.Enabled) clockBar.Visible = false;
+            return;
+        }
+        clockHide.Stop();
+        clockText.Text = error > 0 ? L.F("Die PC-Uhr geht {0:0.0} s nach.", error) : L.F("Die PC-Uhr geht {0:0.0} s vor.", -error);
+        clockFix.Visible = true;
+        clockBar.Visible = true;
+    }
+
+    private async Task FixClock()
+    {
+        clockFix.Enabled = false;
+        try
+        {
+            var offset = await TimeSync.MeasureAsync();
+            if (IsDisposed) return;
+            if (offset is null)
+            {
+                clockText.Text = L.T("Zeitserver nicht erreichbar – bitte Internetverbindung prüfen.");
+                return;
+            }
+            TimeSync.SetCorrection(offset.Value);
+            clockText.Text = L.F("Programmzeit nach Zeitserver korrigiert ({0:+0.0;-0.0} s). Die Windows-Uhr bleibt unverändert.", offset.Value);
+            clockFix.Visible = false;
+            clockHide.Start();
+        }
+        finally { clockFix.Enabled = true; }
     }
 
     private void SelectAudioFrequency(double frequency)
@@ -420,6 +485,8 @@ internal sealed class DigitalPage : Panel
     public void Demo()
     {
         modeBar.ListShown = false; // wie während des Empfangs
+        clockText.Text = L.F("Die PC-Uhr geht {0:0.0} s nach.", 2.3);
+        clockBar.Visible = true;
         var t = new DateTimeOffset(2026, 12, 13, 14, 2, 0, TimeSpan.Zero);
         foreach (var m in new[] { "K1ABC FN42 37", "VK2XYZ QF56 33", "G4ABC IO91 23", "OH8XYZ KP34 30", "W6ABC CM87 37", "EA8XYZ IL18 27" })
         {
@@ -563,6 +630,8 @@ internal sealed class DigitalPage : Panel
         BackColor = theme.Bg;
         ForeColor = mode.ForeColor = theme.Text;
         status.ForeColor = theme.Muted;
+        clockBar.BackColor = theme.Warn;
+        clockText.ForeColor = Color.White;
         text.BackColor = image.BackColor = theme.Surface;
         wsprList.BackColor = wsprView.BackColor = theme.Surface;
         wsprList.ForeColor = theme.Text;

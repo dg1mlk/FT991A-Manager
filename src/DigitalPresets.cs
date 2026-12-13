@@ -52,9 +52,9 @@ namespace Ft991aBackup
                 case "RTTY": return "Amateurfunk 45,45 Baud / 170 Hz, DWD-Wetter 50 Baud / 450 Hz – Baudrate und Shift werden mit eingestellt.";
                 case "FAX": return "Deutscher Wetterdienst (Pinneberg). Die Dial-Frequenz liegt 1,9 kHz unter dem Träger, das Bild bei 1,5–2,3 kHz.";
                 case "SSTV": return "Anruffrequenzen; unter 10 MHz LSB, darüber USB.";
-                case "WSPR": return "Dial-Frequenzen in USB, Signale bei 1,4–1,6 kHz. Die PC-Uhr muss genau gehen.";
-                case "FT8": return "FT8-Decoder im 15-Sekunden-Takt. Die PC-Uhr muss auf etwa eine Sekunde genau gehen; die Spalte DT zeigt die Abweichung.";
-                case "FT4": return "FT4-Decoder im 7,5-Sekunden-Takt (Contest-Betriebsart). Die PC-Uhr muss auf etwa eine halbe Sekunde genau gehen; die Spalte DT zeigt die Abweichung.";
+                case "WSPR": return "Dial-Frequenzen in USB, Signale bei 1,4–1,6 kHz.";
+                case "FT8": return "FT8-Decoder im 15-Sekunden-Takt, ganzer Bereich 200–3000 Hz.";
+                case "FT4": return "FT4-Decoder im 7,5-Sekunden-Takt (Contest-Betriebsart), ganzer Bereich 200–3000 Hz.";
                 case "PSK31": return "PSK31-Decoder mit Frequenznachführung. Signal im Spektrum anklicken; Signale meist bei 1 kHz ± 1 kHz.";
                 default: return "";
             }

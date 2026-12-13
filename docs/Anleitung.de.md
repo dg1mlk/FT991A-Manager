@@ -142,8 +142,8 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 - **Spektrum und Wasserfall** des Empfangstons. Ein **Klick ins Spektrum** übernimmt die angeklickte Tonfrequenz für den Decoder (CW-Ton, RTTY-Mitte, PSK31-Ton, in der Automatik als Suchhilfe). Die gelbe Linie zeigt die Stelle.
 - **Automatik:** Das Programm erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. „Erkennung neu starten“ beginnt von vorn, z. B. nach einem Frequenzwechsel.
 - **PSK31:** Signal im Spektrum anklicken. Der Decoder führt die Frequenz um bis zu ±80 Hz nach.
-- **FT8:** Der Decoder wertet alle 15 Sekunden den ganzen Bereich 200–3000 Hz aus, kein Anklicken nötig. Je Meldung eine Zeile: Uhrzeit (UTC), Signal-Rausch-Abstand in dB, Zeitversatz DT in Sekunden, Tonfrequenz und der Text. Die PC-Uhr muss auf etwa eine Sekunde genau gehen; zeigen viele Meldungen einen großen DT, weist die Statuszeile darauf hin (Windows-Zeit synchronisieren).
-- **FT4:** wie FT8, aber im 7,5-Sekunden-Takt (Contest-Betriebsart); in der Zeile steht „+“ statt „~“. Die PC-Uhr muss hier auf etwa eine halbe Sekunde genau gehen.
+- **FT8:** Der Decoder wertet alle 15 Sekunden den ganzen Bereich 200–3000 Hz aus, kein Anklicken nötig. Je Meldung eine Zeile: Uhrzeit (UTC), Signal-Rausch-Abstand in dB, Zeitversatz DT in Sekunden, Tonfrequenz und der Text. Geht die PC-Uhr mehr als eine halbe Sekunde falsch (Abfrage eines Zeitservers), erscheint über den Ergebnissen ein roter Hinweis mit dem Knopf **„Zeit korrigieren“**. Er stellt die Zeit nur für das Programm, die Windows-Uhr bleibt unverändert.
+- **FT4:** wie FT8, aber im 7,5-Sekunden-Takt (Contest-Betriebsart); in der Zeile steht „+“ statt „~“.
 - Unterreiter **Text** für CW, RTTY, PSK31, FT8, FT4 und WSPR, **Bild** für Wetterfax und SSTV.
 - Unterreiter **WSPR**: jede empfangene Bake als Zeile mit Uhrzeit (UTC), Rufzeichen, Locator, Leistung (dBm und Watt), Tonfrequenz und Sync-Güte. Ist unter „Mein Locator“ (Reiter KW-Hörplan oder Baken) der eigene Locator eingetragen, stehen auch Entfernung und Richtung dabei. Die neueste Meldung steht oben. **„Bild speichern …“** legt das Bild als PNG ab.
 

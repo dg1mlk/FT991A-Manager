@@ -202,7 +202,7 @@ internal sealed class WsprDecoder
 
     /// <summary>Live-Eingang: Zeitstempel aus der Systemuhr (NTP-Abgleich über SystemMonitor).</summary>
     public void Process(short[] samples) =>
-        ProcessAt(samples, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - samples.Length / (double)_sampleRate);
+        ProcessAt(samples, TimeSync.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - samples.Length / (double)_sampleRate);
 
     /// <summary>
     /// Verarbeitet Samples mit ausdrücklicher Startzeit des ersten Samples (Unix-Sekunden, UTC).

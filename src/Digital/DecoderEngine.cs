@@ -72,6 +72,7 @@ internal sealed class DecoderEngine
     public event Action<WsprSpot>? WsprSpotDecoded;
     public event Action<string>? FtxStatusChanged;
     public event Action<FtxSpot>? FtxSpotDecoded;
+    public event Action<double>? FtxClockSuspect;
     public event Action<string>? AutoStatusChanged;
     public event Action<AutoDetectionResult>? AutoModeDetected;
 
@@ -146,7 +147,7 @@ internal sealed class DecoderEngine
         {
             var retained = samples[Math.Max(0, samples.Length - _settings.SampleRate * 8)..];
             _autoPreroll.Enqueue((retained,
-                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - retained.Length / (double)_settings.SampleRate));
+                TimeSync.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - retained.Length / (double)_settings.SampleRate));
             _autoPrerollSamples += retained.Length;
             while (_autoPrerollSamples > _settings.SampleRate * 8 && _autoPreroll.Count > 1)
                 _autoPrerollSamples -= _autoPreroll.Dequeue().Samples.Length;
@@ -244,6 +245,7 @@ internal sealed class DecoderEngine
             _ftx.TextDecoded += text => TextDecoded?.Invoke(text);
             _ftx.StatusChanged += text => FtxStatusChanged?.Invoke(text);
             _ftx.SpotDecoded += spot => FtxSpotDecoded?.Invoke(spot);
+            _ftx.ClockSuspect += dt => FtxClockSuspect?.Invoke(dt);
             FtxStatusChanged?.Invoke(L.F("{0}: warte auf den nächsten Takt …", protocol.Name));
         }
         _ftx.Process(samples);

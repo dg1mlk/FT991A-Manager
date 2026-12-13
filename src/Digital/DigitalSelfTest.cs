@@ -42,6 +42,15 @@ internal static class DigitalSelfTest
         psk &= TestWsprEncoder(log);
         psk &= TestRttyEncoder(log);
         psk &= TestCwEncoder(log);
+        var t1 = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+        var ntp = TimeSync.OffsetFromReply(TimeSync.TestReply(t1.AddSeconds(2.5)), t1, t1.AddMilliseconds(40));
+        var invalid = TimeSync.OffsetFromReply(new byte[48], t1, t1);
+        TimeSync.SetCorrection(1.5);
+        var shifted = (TimeSync.UtcNow - DateTimeOffset.UtcNow).TotalSeconds;
+        TimeSync.SetCorrection(0);
+        bool clock = ntp is { } n && Math.Abs(n - 2.48) < 0.001 && invalid is null && Math.Abs(shifted - 1.5) < 0.05;
+        log.WriteLine($"Digital Zeitabgleich: {(clock ? "OK" : "FEHLER")} (NTP-Auswertung {ntp:0.000} s, ungültige Antwort abgelehnt {invalid is null}, Korrektur {shifted:0.00} s)");
+        psk &= clock;
         return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate && psk;
     }
 

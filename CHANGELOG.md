@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [Unveröffentlicht]
 
 ### Neu
+- Digital: Bei WSPR, FT8 und FT4 prüft das Programm die PC-Uhr über einen Zeitserver (PTB bzw. pool.ntp.org). Nur bei mehr als 0,5 s Abweichung erscheint ein Hinweis mit „Zeit korrigieren“; die Korrektur gilt für das Programm, die Windows-Uhr bleibt unverändert.
 - Digital: CW-Encoder als Audiosignal (Tempo, Tonhöhe, Farnsworth, Betriebszeichen wie <SK>, weiche Flanken), vorerst nur im Selbsttest. Normales CW tastet weiterhin der FT-991A selbst.
 - Digital: RTTY-Encoder (Baudot mit Buchstaben-/Ziffernumschaltung, weiche Tonübergänge), vorerst nur im Selbsttest.
 - Digital: FT4-Decoder im 7,5-Sekunden-Takt und FT4-Encoder (nur Selbsttest).

@@ -129,6 +129,8 @@ internal sealed class FtxDecoder
     public event Action<string>? TextDecoded;
     public event Action<string>? StatusChanged;
     public event Action<FtxSpot>? SpotDecoded;
+    /// <summary>Meldungen zeigen übereinstimmend einen großen Zeitversatz (Median DT in Sekunden).</summary>
+    public event Action<double>? ClockSuspect;
 
     public FtxDecoder(int inputRate, FtxProtocol protocol)
     {
@@ -153,7 +155,7 @@ internal sealed class FtxDecoder
 
     /// <summary>Live-Eingang: Zeit aus der PC-Uhr.</summary>
     public void Process(short[] samples) =>
-        ProcessAt(samples, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - samples.Length / (double)_inputRate);
+        ProcessAt(samples, TimeSync.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - samples.Length / (double)_inputRate);
 
     /// <summary>Samples mit Startzeit des ersten Samples (Unix-Sekunden, UTC).</summary>
     public void ProcessAt(short[] samples, double unixStartSeconds)
@@ -284,11 +286,8 @@ internal sealed class FtxDecoder
         {
             var dts = found.Select(s => s.Dt).OrderBy(d => d).ToList();
             var median = dts[dts.Count / 2];
-            if (Math.Abs(median) > 0.9)
-            {
-                StatusChanged?.Invoke(L.F("{0} {1:HH:mm:ss} UTC · {2} Meldung(en) · PC-Uhr geht vermutlich {3:0.0} s falsch – Windows-Zeit synchronisieren.", _p.Name, time, found.Count, median));
-                return;
-            }
+            // viele Meldungen mit gleichem großen Zeitversatz: Seite prüft die Uhr per Zeitserver
+            if (Math.Abs(median) > 0.9) ClockSuspect?.Invoke(median);
         }
         StatusChanged?.Invoke(L.F("{0} {1:HH:mm:ss} UTC · {2} Meldung(en)", _p.Name, time, found.Count));
     }
