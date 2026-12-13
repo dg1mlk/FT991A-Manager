@@ -274,7 +274,7 @@ namespace Ft991aBackup
                     && ps.All(p => p.DialHz > 1800000 && p.DialHz < 52000000 && RigControl.ModeCode(p.RigMode, p.DialHz) != '\0' && p.NoteText.Length > 0)
                     && ps.Where(p => p.Band != "DWD").All(p => DigitalPresets.HamBand(p.DialHz) == p.Band)
                     && ps.Any(p => p.Mode == "FAX" && p.DialHz == 7878100) && ps.Any(p => p.Mode == "WSPR" && p.DialHz == 14095600)
-                    && ps.Any(p => p.Mode == "FT8" && p.DialHz == 7074000 && !p.Decodable)
+                    && ps.Any(p => p.Mode == "FT8" && p.DialHz == 7074000 && p.Decodable) && ps.Any(p => p.Mode == "FT4" && !p.Decodable)
                     && ps.Where(p => p.Mode == "RTTY").All(p => p.RttyBaudX100 > 0 && p.RttyShiftHz > 0)
                     && ps.Select(p => p.Key).Distinct().Count() == ps.Count;
                 var rigT = new RigControl(() => null);

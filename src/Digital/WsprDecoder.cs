@@ -135,6 +135,50 @@ internal sealed class WsprDecoder
         return spot is { Call: "K1ABC", Locator: "FN42", Dbm: 37 } && Math.Abs(spot.Watts - 5.01) < 0.01 ? "OK" : "Liste: " + spot;
     }
 
+    /// <summary>
+    /// WSPR-Typ-1-Meldung (Rufzeichen, 4er-Locator, Leistung in dBm) → 162 Kanalsymbole (0–3).
+    /// null bei ungültigem Rufzeichen, Locator oder Leistungswert (erlaubt: 0, 3, 7, 10 … 60 dBm).
+    /// </summary>
+    internal static byte[]? EncodeSymbols(string callsign, string locator, int dbm)
+    {
+        var call = callsign.Trim().ToUpperInvariant();
+        var grid = locator.Trim().ToUpperInvariant();
+        if (call.Length is < 3 or > 6 || grid.Length != 4 || dbm is < 0 or > 60 || (dbm % 10) is not (0 or 3 or 7)) return null;
+        if (!char.IsAsciiDigit(call[2]) && char.IsAsciiDigit(call[1])) call = " " + call;
+        call = call.PadRight(6);
+        if (call.Length != 6 || !char.IsAsciiDigit(call[2])) return null;
+        static bool AlnumOrSpace(char c) => c == ' ' || char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c);
+        static bool LetterOrSpace(char c) => c == ' ' || char.IsAsciiLetterUpper(c);
+        if (!AlnumOrSpace(call[0]) || !char.IsAsciiDigit(call[1]) && !char.IsAsciiLetterUpper(call[1]) ||
+            !LetterOrSpace(call[3]) || !LetterOrSpace(call[4]) || !LetterOrSpace(call[5])) return null;
+        if (grid[0] is < 'A' or > 'R' || grid[1] is < 'A' or > 'R' || !char.IsAsciiDigit(grid[2]) || !char.IsAsciiDigit(grid[3])) return null;
+        static int Code(char value) => value == ' ' ? 36 : char.IsAsciiDigit(value) ? value - '0' : value - 'A' + 10;
+        uint n = (uint)Code(call[0]);
+        n = n * 36 + (uint)Code(call[1]);
+        n = n * 10 + (uint)Code(call[2]);
+        n = n * 27 + (uint)(Code(call[3]) - 10);
+        n = n * 27 + (uint)(Code(call[4]) - 10);
+        n = n * 27 + (uint)(Code(call[5]) - 10);
+        var message = ((ulong)n << 22) | PackTestGrid(grid, dbm);
+        var convolutional = new byte[SymbolCount];
+        uint state = 0;
+        for (var index = 0; index < 81; index++)
+        {
+            var bit = index < 50 ? (int)((message >> (49 - index)) & 1) : 0;
+            state = (state << 1) | (uint)bit;
+            convolutional[index * 2] = (byte)Parity(state & Polynomial1);
+            convolutional[index * 2 + 1] = (byte)Parity(state & Polynomial2);
+        }
+        var symbols = new byte[SymbolCount];
+        var p = 0;
+        for (var i = 0; p < SymbolCount; i++)
+        {
+            var j = ReverseByte((byte)i);
+            if (j < SymbolCount) symbols[j] = (byte)(Sync[j] + 2 * convolutional[p++]);
+        }
+        return symbols;
+    }
+
     private static uint PackTestCall(string callsign)
     {
         var call = callsign.PadLeft(6);

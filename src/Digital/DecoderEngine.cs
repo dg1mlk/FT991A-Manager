@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace Ft991aBackup.Digital;
 
-internal enum DecodeMode { CW, RTTY, FAX, SSTV, WSPR, Auto, SpectrumOnly, PSK31 }
+internal enum DecodeMode { CW, RTTY, FAX, SSTV, WSPR, Auto, SpectrumOnly, PSK31, FT8 }
 
 internal sealed record DecoderSettings(
     DecodeMode Mode,
@@ -52,6 +52,7 @@ internal sealed class DecoderEngine
     private SstvDecoder? _sstv;
     private WsprDecoder? _wspr;
     private Psk31Decoder? _psk;
+    private Ft8Decoder? _ft8;
     private AutoModeDetector? _autoDetector;
     private DecoderEngine? _autoDecoder;
     private double? _autoCwFrequency;
@@ -69,6 +70,8 @@ internal sealed class DecoderEngine
     public event Action<int, byte[]>? SstvLineReady;
     public event Action<string>? WsprStatusChanged;
     public event Action<WsprSpot>? WsprSpotDecoded;
+    public event Action<string>? Ft8StatusChanged;
+    public event Action<Ft8Spot>? Ft8SpotDecoded;
     public event Action<string>? AutoStatusChanged;
     public event Action<AutoDetectionResult>? AutoModeDetected;
 
@@ -93,6 +96,7 @@ internal sealed class DecoderEngine
         _sstv = null;
         _wspr = null;
         _psk = null;
+        _ft8 = null;
         _autoDetector = null;
         _autoDecoder = null;
         _autoPreroll.Clear();
@@ -130,6 +134,7 @@ internal sealed class DecoderEngine
             case DecodeMode.SSTV: ProcessSstv(samples); break;
             case DecodeMode.WSPR: ProcessWspr(samples); break;
             case DecodeMode.PSK31: ProcessPsk(samples); break;
+            case DecodeMode.FT8: ProcessFt8(samples); break;
             case DecodeMode.Auto: ProcessAuto(samples, spectrum, rms); break;
         }
     }
@@ -228,6 +233,19 @@ internal sealed class DecoderEngine
         }
         if (unixStartSeconds.HasValue) _wspr.ProcessAt(samples, unixStartSeconds.Value);
         else _wspr.Process(samples);
+    }
+
+    private void ProcessFt8(short[] samples)
+    {
+        if (_ft8 is null)
+        {
+            _ft8 = new Ft8Decoder(_settings.SampleRate);
+            _ft8.TextDecoded += text => TextDecoded?.Invoke(text);
+            _ft8.StatusChanged += text => Ft8StatusChanged?.Invoke(text);
+            _ft8.SpotDecoded += spot => Ft8SpotDecoded?.Invoke(spot);
+            Ft8StatusChanged?.Invoke(L.T("FT8: warte auf den nächsten 15-Sekunden-Takt …"));
+        }
+        _ft8.Process(samples);
     }
 
     private void ProcessSstv(short[] samples)

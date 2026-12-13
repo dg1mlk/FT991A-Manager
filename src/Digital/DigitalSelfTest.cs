@@ -3,6 +3,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,7 +37,120 @@ internal static class DigitalSelfTest
             km.EndsWith("°", StringComparison.Ordinal) && none.Length == 0 && WsprSpot.Parse(DateTimeOffset.UnixEpoch, 0, 0, 0, "K1ABC") is null;
         log.WriteLine($"Digital WSPR-Liste: {wsprList} (JO31 → FN42: {km})");
         psk &= wsprList;
+        psk &= TestFt8(log);
+        psk &= TestWsprEncoder(log);
         return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && weakCw && spectrumTuning && defaultRate && alternateRate && psk;
+    }
+
+    /// <summary>
+    /// FT8: Packen/Entpacken aller unterstützten Meldungsarten, gültige LDPC-Codewörter, dann Encoder → Decoder
+    /// mit drei Signalen im Rauschen (-10, -14, -18 dB in 2,5 kHz); Rauschen allein ergibt keine Meldung.
+    /// </summary>
+    private static bool TestFt8(TextWriter log)
+    {
+        var table = new FtxCallHash();
+        string[][] cases =
+        [
+            ["CQ K1ABC FN42", "CQ K1ABC FN42"], ["W9XYZ K1ABC -11", "W9XYZ K1ABC -11"], ["K1ABC W9XYZ R-09", "K1ABC W9XYZ R-09"],
+            ["W9XYZ K1ABC RR73", "W9XYZ K1ABC RR73"], ["K1ABC W9XYZ 73", "K1ABC W9XYZ 73"], ["CQ DX K1ABC FN42", "CQ DX K1ABC FN42"],
+            ["K1ABC/P W9XYZ JO31", "K1ABC/P W9XYZ JO31"], ["CQ PJ4/K1ABC", "CQ PJ4/K1ABC"],
+            ["PJ4/K1ABC W9XYZ RR73", "<PJ4/K1ABC> W9XYZ RR73"], ["tnx bob 73 gl", "TNX BOB 73 GL"]
+        ];
+        var packErrors = new List<string>();
+        foreach (var c in cases)
+        {
+            var payload = Ftx.Pack(c[0], table);
+            var back = payload is null ? null : Ftx.Unpack(payload, table);
+            var tones = payload is null ? null : Ftx.Ft8Tones(payload);
+            var parity = payload is null ? -1 : Ftx.ParityErrors(Ftx.CodewordBits(payload));
+            var costas = tones is not null && Enumerable.Range(0, 7).All(i => tones[i] == Ftx.Costas[i] && tones[36 + i] == Ftx.Costas[i] && tones[72 + i] == Ftx.Costas[i]);
+            if (back != c[1] || parity != 0 || !costas) packErrors.Add($"{c[0]} → {back ?? "null"} (Parität {parity}, Costas {costas})");
+        }
+        bool tooLong = Ftx.Pack("DIES IST ZU LANG FUER FT8") is null;
+
+        const int rate = 48000;
+        const double slotStart = 1_800_000_000; // durch 15 teilbar: Taktbeginn
+        var audio = new float[rate * 15];
+        (string Text, double Hz, double Start, double Snr)[] signals =
+            [("CQ K1ABC FN42", 1000, 0.5, -10), ("W9XYZ K1ABC -11", 1612.5, 0.8, -14), ("K1ABC W9XYZ R-09", 2200, 0.5, -18)];
+        const double sigma = 0.1;
+        foreach (var s in signals)
+        {
+            // Sinus der Amplitude A: Leistung A²/2; Rauschen in 2,5 kHz: σ² · 2500 / (rate/2)
+            var amplitude = Math.Sqrt(2 * sigma * sigma * 2500 / (rate / 2.0) * Math.Pow(10, s.Snr / 10));
+            var wave = Ft8Encoder.Audio(Ft8Encoder.Tones(s.Text)!, rate, s.Hz, amplitude);
+            var offset = (int)(s.Start * rate);
+            for (var i = 0; i < wave.Length && offset + i < audio.Length; i++) audio[offset + i] += wave[i];
+        }
+        var random = new Random(8);
+        var noiseOnly = new float[audio.Length];
+        for (var i = 0; i < audio.Length; i++)
+        {
+            var g = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            audio[i] += (float)(sigma * g);
+            noiseOnly[i] = (float)(sigma * g);
+        }
+        List<Ft8Spot> Run(float[] data)
+        {
+            var spots = new List<Ft8Spot>();
+            var decoder = new Ft8Decoder(rate) { DecodeSynchronously = true };
+            decoder.SpotDecoded += spots.Add;
+            for (var p = 0; p < data.Length; p += 4800)
+                decoder.ProcessAt(data[p..Math.Min(data.Length, p + 4800)], slotStart + p / (double)rate);
+            decoder.Flush();
+            return spots;
+        }
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var found = Run(audio);
+        var ms = watch.ElapsedMilliseconds;
+        var silent = Run(noiseOnly);
+        bool Has(string text, double hz, double dt, out Ft8Spot? spot)
+        {
+            spot = found.FirstOrDefault(f => f.Message == text);
+            return spot is not null && Math.Abs(spot.AudioHz - hz) <= 4 && Math.Abs(spot.Dt - dt) <= 0.2;
+        }
+        var strong = Has(signals[0].Text, 1000, 0.0, out var a);
+        var middle = Has(signals[1].Text, 1612.5, 0.3, out var b);
+        var weak = Has(signals[2].Text, 2200, 0.0, out var c2);
+        var snrOk = a is not null && Math.Abs(a.Snr - signals[0].Snr) <= 4;
+        bool ok = packErrors.Count == 0 && tooLong && strong && middle && snrOk && silent.Count == 0;
+        log.WriteLine($"Digital FT8: {(ok ? "OK" : "FEHLER")} (Packen {cases.Length - packErrors.Count}/{cases.Length}"
+            + (packErrors.Count > 0 ? ": " + string.Join("; ", packErrors) : "")
+            + $"; Empfang -10 dB {strong} (SNR {a?.Snr}, DT {a?.Dt}), -14 dB {middle} (SNR {b?.Snr}, DT {b?.Dt}), -18 dB {weak} (SNR {c2?.Snr})"
+            + $"; {found.Count} Meldung(en) in {ms} ms; nur Rauschen {silent.Count})");
+        foreach (var f in found) log.Write("  " + f.Line);
+        return ok;
+    }
+
+    /// <summary>WSPR: Encoder → Audio mit Rauschen (-20 dB in 2,5 kHz) → Decoder; ungültige Angaben werden abgelehnt.</summary>
+    private static bool TestWsprEncoder(TextWriter log)
+    {
+        const int rate = 12000;
+        const double cycleStart = 1_800_000_000; // durch 120 teilbar
+        var symbols = WsprEncoder.Symbols("K1ABC", "FN42", 37);
+        bool rejects = WsprEncoder.Symbols("K1ABC", "FN42", 36) is null && WsprEncoder.Symbols("K1ABC", "ZZ99", 37) is null
+            && WsprEncoder.Symbols("ABCDEFG", "FN42", 37) is null && WsprEncoder.Symbols("DG1MLK", "JO31", 30) is not null;
+        var audio = new float[rate * 120];
+        const double sigma = 0.1;
+        var amplitude = Math.Sqrt(2 * sigma * sigma * 2500 / (rate / 2.0) * Math.Pow(10, -20 / 10.0));
+        var wave = symbols is null ? [] : WsprEncoder.Audio(symbols, rate, 1520, amplitude);
+        for (var i = 0; i < wave.Length; i++) audio[rate + i] = wave[i];
+        var random = new Random(3);
+        for (var i = 0; i < audio.Length; i++)
+            audio[i] += (float)(sigma * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble()));
+        var decoder = new WsprDecoder(rate, new WsprSettings(1500, 200, 35, 0)) { DecodeSynchronously = true };
+        WsprSpot? spot = null;
+        decoder.SpotDecoded += s => spot = s;
+        var block = new short[rate / 10];
+        for (var p = 0; p < audio.Length; p += block.Length)
+        {
+            for (var i = 0; i < block.Length; i++) block[i] = (short)Math.Clamp(audio[p + i] * 32767, -32768, 32767);
+            decoder.ProcessAt(block, cycleStart + p / (double)rate);
+        }
+        decoder.Flush();
+        bool ok = rejects && spot is { Call: "K1ABC", Locator: "FN42", Dbm: 37 } && Math.Abs(spot.AudioHz - 1520) < 3;
+        log.WriteLine($"Digital WSPR-Encoder: {(ok ? "OK" : "FEHLER")} (Ablehnung ungültiger Angaben {rejects}; -20 dB → {spot?.Call} {spot?.Locator} {spot?.Dbm} dBm bei {spot?.AudioHz:0.0} Hz, DT {spot?.Dt:0.00} s)");
+        return ok;
     }
 
     /// <summary>PSK31: Encoder → Decoder (beide Abtastraten, Rauschen, 15 Hz Ablage für die AFC), Rauschen allein bleibt still.</summary>
@@ -144,14 +258,14 @@ internal static class DigitalSelfTest
         bool adaptiveCw = onlyCw && cw is { Mode: DecodeMode.CW } && Math.Abs(cw.PrimaryFrequency - 737) <= 30 &&
             text.ToString().Contains("TEST", StringComparison.Ordinal);
 
-        var tuningOnly = new DecoderSelection("FT8").Settings(rate);
+        var tuningOnly = new DecoderSelection("FT4").Settings(rate);
         engine.Configure(tuningOnly);
         text.Clear();
         bool spectrum = false;
         engine.SpectrumReady += (bins, _) => spectrum = bins.Length > 0;
         engine.Process(signal[..1024]);
-        bool ft8 = tuningOnly.Mode == DecodeMode.SpectrumOnly && spectrum && text.Length == 0;
-        log.WriteLine($"Digital Betriebsart: DWD-RTTY: {rtty}; CW-Nachführung: {adaptiveCw}; FT8 nur Spektrum: {ft8}");
+        bool ft8 = tuningOnly.Mode == DecodeMode.SpectrumOnly && spectrum && text.Length == 0 && new DecoderSelection("FT8").Settings(rate).Mode == DecodeMode.FT8;
+        log.WriteLine($"Digital Betriebsart: DWD-RTTY: {rtty}; CW-Nachführung: {adaptiveCw}; FT4 nur Spektrum, FT8 Decoder: {ft8}");
         return rtty && adaptiveCw && ft8;
     }
 

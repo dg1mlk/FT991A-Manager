@@ -40,7 +40,7 @@ namespace Ft991aBackup
             new[] { "SSTV", "SSTV" }, new[] { "WSPR", "WSPR" }, new[] { "FT8", "FT8" }, new[] { "FT4", "FT4" }, new[] { "PSK31", "PSK31" }
         };
 
-        public static bool IsDecodable(string mode) { return mode != "FT8" && mode != "FT4"; }
+        public static bool IsDecodable(string mode) { return mode != "FT4"; }
 
         /// <summary>Kurzer Hinweis zur Betriebsart (deutsch, Anzeige über L.T).</summary>
         public static string Info(string mode)
@@ -53,7 +53,8 @@ namespace Ft991aBackup
                 case "FAX": return "Deutscher Wetterdienst (Pinneberg). Die Dial-Frequenz liegt 1,9 kHz unter dem Träger, das Bild bei 1,5–2,3 kHz.";
                 case "SSTV": return "Anruffrequenzen; unter 10 MHz LSB, darüber USB.";
                 case "WSPR": return "Dial-Frequenzen in USB, Signale bei 1,4–1,6 kHz. Die PC-Uhr muss genau gehen.";
-                case "FT8": case "FT4": return "Kein Decoder im Programm – nur Abstimmen. Zum Dekodieren WSJT-X verwenden und vorher den Live-Betrieb pausieren (COM-Port).";
+                case "FT8": return "FT8-Decoder im 15-Sekunden-Takt. Die PC-Uhr muss auf etwa eine Sekunde genau gehen; die Spalte DT zeigt die Abweichung.";
+                case "FT4": return "Kein Decoder im Programm – nur Abstimmen. Zum Dekodieren WSJT-X verwenden und vorher den Live-Betrieb pausieren (COM-Port).";
                 case "PSK31": return "PSK31-Decoder mit Frequenznachführung. Signal im Spektrum anklicken; Signale meist bei 1 kHz ± 1 kHz.";
                 default: return "";
             }

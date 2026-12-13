@@ -36,6 +36,7 @@ internal sealed record DecoderSelection(string Mode, int RttyBaudX100 = 0, int R
             "SSTV" => DecodeMode.SSTV,
             "WSPR" => DecodeMode.WSPR,
             "PSK31" => DecodeMode.PSK31,
+            "FT8" => DecodeMode.FT8,
             _ => DecodeMode.SpectrumOnly
         };
         double? center = SelectedAudioHz ?? (AudioCenterHz > 0 ? AudioCenterHz : null);

@@ -5,6 +5,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [Unveröffentlicht]
 
 ### Neu
+- Digital: FT8-Decoder im 15-Sekunden-Takt (200–3000 Hz, mehrere Signale gleichzeitig, bis etwa -18 dB) mit Hinweis bei falsch gehender PC-Uhr. Verfahren nach ft8_lib (MIT-Lizenz).
+- Digital: Sende-Encoder für FT8 (GFSK) und WSPR, vorerst nur im Selbsttest – das Programm sendet weiterhin nicht.
 - Digital: Frequenzliste einklappbar; beim Empfang klappt sie von selbst ein, Text, Bild und WSPR-Liste bekommen den Platz.
 - Digital: WSPR-Meldungen als Liste (Unterreiter „WSPR“) mit Rufzeichen, Locator, Leistung, Entfernung und Richtung vom eigenen Locator.
 - Digital: PSK31-Decoder mit Frequenznachführung und Takterkennung – Signal im Spektrum anklicken, der Text erscheint im Unterreiter „Text“.
