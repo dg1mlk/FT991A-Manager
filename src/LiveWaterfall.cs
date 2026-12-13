@@ -103,6 +103,7 @@ namespace Ft991aBackup
                 SharedAudioInput.Read(device, token, rate =>
                 {
                     sampleRate = rate;
+                    if (Scope != null) Scope.SampleRate = rate;
                     bins = (int)(MaxHz * FftSize / rate);
                     perLine = Math.Max(1, (int)Math.Round(rate / (double)Hop / LinesPerSecond));
                 }, samples =>

@@ -16,7 +16,13 @@ namespace Ft991aBackup
         private const int EqBands = 12, EqSegments = 10;
         private readonly float[] eqLevel = new float[EqBands], eqPeak = new float[EqBands];
         private static readonly string[] Names = { "Oszilloskop", "NF-Kurve", "NF-Pegel", "Equalizer" };
-        private const int Ring = 4096, LabelH = 14;
+        private const int Ring = 32768, LabelH = 14;
+        /// <summary>Zeitbasis des Oszilloskops: Abtastwerte je Pixel (Mausrad).</summary>
+        private static readonly int[] Steps = { 1, 2, 4, 8, 16, 32, 64 };
+        private int timeBase;
+        private string spanText = "";
+        /// <summary>Abtastrate des Audioeingangs (für die Zeitangabe).</summary>
+        public int SampleRate = 48000;
 
         private readonly float[] ring = new float[Ring];
         private int pos;
@@ -38,11 +44,38 @@ namespace Ft991aBackup
 
         public event Action ModeChanged;
 
+        /// <summary>Stufe der Zeitbasis 0 … 6 (wird gespeichert).</summary>
+        public int TimeBase
+        {
+            get { return timeBase; }
+            set { timeBase = Math.Max(0, Math.Min(Steps.Length - 1, value)); Invalidate(); }
+        }
+
+        public event Action TimeBaseChanged;
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (mode != 0) return;
+            int old = timeBase;
+            TimeBase = timeBase + (e.Delta < 0 ? 1 : -1); // nach unten: längere Zeitspanne
+            if (timeBase != old) { var h = TimeBaseChanged; if (h != null) h(); }
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e);
+            // Mausrad-Meldungen gehen an das Steuerelement mit Fokus – beim Überfahren übernehmen, aber kein Eingabefeld stören
+            var f = FindForm();
+            if (f != null && !(f.ActiveControl is TextBoxBase) && !(f.ActiveControl is ComboBox)) Focus();
+        }
+
         public AudioScope()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Size = new Size(150, RadioDisplay.HeaderBoxHeight);
-            tip.SetToolTip(this, L.T("Doppelklick: Oszilloskop, NF-Kurve, NF-Pegel oder Equalizer"));
+            SetStyle(ControlStyles.Selectable, true);
+            tip.SetToolTip(this, L.T("Doppelklick: Oszilloskop, NF-Kurve, NF-Pegel oder Equalizer") + "\n" + L.T("Mausrad: Zeitbasis des Oszilloskops"));
             refresh.Tick += (s, e) => { if (mode == 3) StepEqualizer(); Invalidate(); };
             refresh.Start();
         }
@@ -126,7 +159,7 @@ namespace Ft991aBackup
             {
                 on = active;
                 lv = level; pk = peak;
-                if (mode == 0) { wave = new float[(int)area.Width]; Trigger(wave); }
+                if (mode == 0) { wave = new float[(int)area.Width * Steps[timeBase]]; Trigger(wave); }
                 else if (mode == 1 && spectrum != null) spec = (float[])spectrum.Clone();
             }
             var trace = Color.FromArgb(170, 215, 255);
@@ -138,10 +171,46 @@ namespace Ft991aBackup
                 // Automatische Verstärkung: Spitzenwert auf etwa 80 % der Höhe (leises USB-Audio wäre sonst eine flache Linie)
 
                 float gain = (float)Math.Min(300, 0.8 / Math.Max(pk, 1e-4));
-                for (int i = 0; i < wave.Length; i++) pts[i] = new PointF(area.X + i, mid - Math.Max(-1f, Math.Min(1f, wave[i] * gain)) * area.Height / 2);
+                int spp = Steps[timeBase];
+
+                Func<float, float> yOf = v => mid - Math.Max(-1f, Math.Min(1f, v * gain)) * area.Height / 2;
+
+                if (spp == 1) for (int i = 0; i < wave.Length; i++) pts[i] = new PointF(area.X + i, yOf(wave[i]));
+
+                else
+
+                {
+
+                    // mehrere Abtastwerte je Pixel: Min-Max-Hülle wie bei einem Digitaloszilloskop (keine Alias-Muster)
+
+                    pts = null;
+
+                    using (var p = new Pen(trace, 1.2f))
+
+                        for (int x = 0; x * spp < wave.Length; x++)
+
+                        {
+
+                            float lo = float.MaxValue, hi = float.MinValue;
+
+                            for (int k = Math.Max(0, x * spp - 1); k < Math.Min(wave.Length, (x + 1) * spp); k++) { lo = Math.Min(lo, wave[k]); hi = Math.Max(hi, wave[k]); }
+
+                            g.DrawLine(p, area.X + x, yOf(hi), area.X + x, yOf(lo) + 0.5f);
+
+                        }
+
+                }
+
+                // Zeitspanne der Anzeige (steht in der Beschriftung)
+
+
+                double ms = wave.Length * 1000.0 / Math.Max(8000, SampleRate);
+
+
+                spanText = (ms < 10 ? ms.ToString("0.0") : ms.ToString("0")) + " ms";
 
                 if (gain > 1.5f) using (var gf = new Font("Segoe UI", 7f)) TextRenderer.DrawText(g, "×" + gain.ToString("0"), gf, new Point((int)area.X + 2, (int)area.Y + 1), Color.FromArgb(120, trace));
-                if (pts.Length > 1) using (var p = new Pen(trace, 1.2f)) g.DrawLines(p, pts);
+                if (pts != null && pts.Length > 1) using (var p = new Pen(trace, 1.2f)) g.DrawLines(p, pts);
             }
             else if (on && mode == 1 && spec != null && spec.Length > 1)
             {
@@ -178,7 +247,7 @@ namespace Ft991aBackup
             using (var b = new SolidBrush(Color.FromArgb(120, 128, 140)))
             using (var sfC = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
-                g.DrawString(L.T(Names[mode]), f11, b, Width / 2f, Height - LabelH / 2f - 1, sfC);
+                g.DrawString(L.T(Names[mode]) + (mode == 0 && spanText.Length > 0 ? " · " + spanText : ""), f11, b, Width / 2f, Height - LabelH / 2f - 1, sfC);
                 if (!on) using (var t = new SolidBrush(Color.FromArgb(174, 182, 194))) g.DrawString(L.T("Audio aus"), f11, t, Width / 2f, (Height - LabelH) / 2f, sfC);
             }
             g.ResetClip();

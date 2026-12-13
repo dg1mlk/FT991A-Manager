@@ -256,6 +256,7 @@ namespace Ft991aBackup
             header.Controls.Add(scope);
             waterfall.Scope = scope;
             scope.ModeChanged += SaveSettings;
+            scope.TimeBaseChanged += SaveSettings;
             meter.MeterStyleChanged += () => { PlaceHeader(); SaveSettings(); };
             waterfall.UserOffChanged += SaveSettings;
             lblConn.AutoSize = true;
@@ -1687,6 +1688,7 @@ namespace Ft991aBackup
                 int ms; if (lines.Length >= 7 && int.TryParse(lines[6], out ms)) meter.MeterStyle = ms;
                 waterfall.UserOff = lines.Length >= 8 && lines[7] == "1";
                 int sm; if (lines.Length >= 9 && int.TryParse(lines[8], out sm)) scope.Mode = sm;
+                int tb; if (lines.Length >= 10 && int.TryParse(lines[9], out tb)) scope.TimeBase = tb;
                 if (lines.Length >= 6 && lines[5].Length > 0)
                 {
                     livePage.Favorites = lines[5].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(k => LiveFuncs.ByKey(k) != null).ToList();
@@ -1725,7 +1727,7 @@ namespace Ft991aBackup
                 File.WriteAllLines(SettingsFile, new[]
                 {
                     p != null ? p.Name : "", (string)cbBaud.SelectedItem ?? "4800", (string)cbStop.SelectedItem ?? "1",
-                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString(), waterfall.UserOff ? "1" : "0", scope.Mode.ToString()
+                    themeName, displayColor.ToString(), string.Join(",", livePage.Favorites), meter.MeterStyle.ToString(), waterfall.UserOff ? "1" : "0", scope.Mode.ToString(), scope.TimeBase.ToString()
                 });
             }
             catch { }
