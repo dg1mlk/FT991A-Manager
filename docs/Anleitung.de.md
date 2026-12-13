@@ -51,8 +51,8 @@ Oben im Fenster zeigt das Programm laufend den Zustand des Geräts:
 - **S-Meter:** vier Ansichten (klassisch beleuchtet, dunkel mit Zahlenwert, Doppelskala S/PO, Kantenzeiger) und „Balken“. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert. Beim Senden zeigt es Ausgangsleistung und SWR.
 - **PO, SWR und ALC** als Balken.
 - **NF-Spektrum mit Wasserfall** (0–3 kHz aus dem USB-Audio). Ein Klick schaltet es ein oder aus.
-- **Audio-Scope** rechts daneben: Oszilloskop, NF-Kurve oder NF-Pegel mit Spitzenwert. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert.
-- **Empfängerleiste** darunter: AF GAIN, Rauschsperre (SQL), **Stumm**, ATT, IPO/AMP, DNR und DNR-Stufe – in jedem Reiter erreichbar. Schalter sind blau, wenn sie eingeschaltet sind; IPO/AMP zeigt die aktive Stufe.
+- **Audio-Scope** rechts daneben: Oszilloskop, NF-Kurve, NF-Pegel mit Spitzenwert oder Equalizer (LED-Balken). In AM und FM reichen Spektrum, Kurve und Equalizer bis 5 kHz, sonst bis 3 kHz. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert.
+- **Empfängerleiste** darunter: AF GAIN, Rauschsperre (SQL), **Stumm** (durchgestrichener Lautsprecher), ATT, IPO/AMP, NAR, Bandbreite (BW), NOTCH, DNF, DNR und NB mit ihren Stufen – in jedem Reiter erreichbar. Schalter sind blau, wenn sie eingeschaltet sind; IPO/AMP zeigt die aktive Stufe.
 
 **Frequenz und Betriebsart direkt in der Anzeige:**
 - **Klick auf die Frequenz** öffnet ein Eingabefeld. Eingabe z. B. `7074` (kHz), `7,074` oder `145.500` (MHz), `14.230,5` (kHz) oder mit Einheit (`7074 kHz`). **Enter** stellt ein, **Esc** bricht ab.
@@ -175,6 +175,8 @@ Der Reiter listet Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de) – 
 **Entfernung und Richtung:** Trägst du rechts unten unter **„Mein Locator“** deinen QTH-Locator ein (4 oder 6 Zeichen, z. B. `JO31` oder `JO31NE`), zeigt die Zeile zusätzlich die Entfernung zum Sender und die Richtung in Grad. Der Locator wird nur auf deinem PC gespeichert.
 
 **Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe stehen in der Empfängerleiste oben im Fenster.
+
+**Empfang:** Die Balken schätzen, wie gut die Sendung gerade ankommt (grün = gut, gelb = mäßig, rot = schwach, grau = kaum möglich). Grundlage sind Sonnenfluss und K-Index (NOAA, stündlich), Tageszeit über der Strecke, Entfernung und Frequenz. Ohne eigenen Locator bleibt die Spalte leer.
 
 **WebSDR:** Ein Klick auf „Twente ↗“ in der letzten Spalte öffnet den WebSDR der Universität Twente im Browser, gleich auf der Frequenz der Sendung – praktisch zum Vergleichen mit dem eigenen Empfang.
 

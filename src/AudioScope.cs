@@ -12,8 +12,10 @@ namespace Ft991aBackup
     /// </summary>
     public sealed class AudioScope : Control
     {
-        public const int ModeCount = 3;
-        private static readonly string[] Names = { "Oszilloskop", "NF-Kurve", "NF-Pegel" };
+        public const int ModeCount = 4;
+        private const int EqBands = 12, EqSegments = 10;
+        private readonly float[] eqLevel = new float[EqBands], eqPeak = new float[EqBands];
+        private static readonly string[] Names = { "Oszilloskop", "NF-Kurve", "NF-Pegel", "Equalizer" };
         private const int Ring = 4096, LabelH = 14;
 
         private readonly float[] ring = new float[Ring];
@@ -40,8 +42,8 @@ namespace Ft991aBackup
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Size = new Size(150, RadioDisplay.HeaderBoxHeight);
-            tip.SetToolTip(this, L.T("Doppelklick: Oszilloskop, NF-Kurve oder NF-Pegel"));
-            refresh.Tick += (s, e) => Invalidate();
+            tip.SetToolTip(this, L.T("Doppelklick: Oszilloskop, NF-Kurve, NF-Pegel oder Equalizer"));
+            refresh.Tick += (s, e) => { if (mode == 3) StepEqualizer(); Invalidate(); };
             refresh.Start();
         }
 
@@ -96,6 +98,7 @@ namespace Ft991aBackup
             var line = new float[200];
             for (int i = 0; i < line.Length; i++) line[i] = (float)(-85 + 50 * Math.Exp(-Math.Pow((i - 47) / 3.0, 2)) + 30 * Math.Exp(-Math.Pow((i - 127) / 4.0, 2)));
             AddSpectrum(line);
+            for (int i = 0; i < 30; i++) StepEqualizer();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -145,6 +148,7 @@ namespace Ft991aBackup
                 }
                 using (var p = new Pen(trace, 1.2f)) g.DrawLines(p, pts);
             }
+            else if (on && mode == 3) DrawEqualizer(g, area);
             else if (on && mode == 2)
             {
                 // Pegel in dBFS: −60 … 0 dB, Spitzenwert als Strich, ab −6 dB rot
@@ -172,6 +176,49 @@ namespace Ft991aBackup
                 if (!on) using (var t = new SolidBrush(Color.FromArgb(174, 182, 194))) g.DrawString(L.T("Audio aus"), f11, t, Width / 2f, (Height - LabelH) / 2f, sfC);
             }
             g.ResetClip();
+        }
+
+        /// <summary>Equalizer-Ansicht: Spektrum in 12 Bänder (0–3 kHz) zusammenfassen; Balken steigen sofort, fallen langsam, Spitzen sinken nach.</summary>
+        private void StepEqualizer()
+        {
+            float[] spec;
+            lock (sync) spec = spectrum;
+            for (int b = 0; b < EqBands; b++)
+            {
+                float v = 0;
+                if (spec != null && spec.Length >= EqBands)
+                {
+                    int from = spec.Length * b / EqBands, to = Math.Max(from + 1, spec.Length * (b + 1) / EqBands);
+                    float max = -200;
+                    for (int i = from; i < to && i < spec.Length; i++) max = Math.Max(max, spec[i]);
+                    v = (float)Math.Max(0, Math.Min(1, (max + 90) / 50.0));
+                }
+                eqLevel[b] = v > eqLevel[b] ? v : eqLevel[b] * 0.86f;
+                eqPeak[b] = eqLevel[b] > eqPeak[b] ? eqLevel[b] : Math.Max(0, eqPeak[b] - 0.012f);
+            }
+        }
+
+        private void DrawEqualizer(Graphics g, RectangleF area)
+        {
+            g.SmoothingMode = SmoothingMode.None;
+            const float gap = 2;
+            float bw = (area.Width - 2 - gap * (EqBands - 1)) / EqBands, sh = area.Height / EqSegments;
+            for (int b = 0; b < EqBands; b++)
+            {
+                float x = area.X + 1 + b * (bw + gap);
+                int on = (int)Math.Round(eqLevel[b] * EqSegments);
+                for (int k = 0; k < EqSegments; k++)
+                {
+                    var c = k >= 8 ? Color.FromArgb(226, 75, 74) : k >= 6 ? Color.FromArgb(239, 159, 39) : Color.FromArgb(99, 200, 80);
+                    if (k >= on) c = Color.FromArgb(30, c);
+                    float y = area.Bottom - (k + 1) * sh;
+                    using (var br = new SolidBrush(c)) g.FillRectangle(br, x, y + 0.5f, bw, Math.Max(1, sh - 1.2f));
+                }
+                int p = Math.Min(EqSegments - 1, (int)Math.Round(eqPeak[b] * EqSegments) - 1);
+                if (p >= 0)
+                    using (var br = new SolidBrush(Color.FromArgb(232, 238, 245))) g.FillRectangle(br, x, area.Bottom - (p + 1) * sh + 0.5f, bw, 1);
+            }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
         }
 
         /// <summary>Oszilloskop: ab dem letzten Nulldurchgang nach oben anzeigen (stehendes Bild), sonst die neuesten Samples.</summary>

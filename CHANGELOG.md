@@ -2,6 +2,19 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01 … 0.0.06, danach 0.0.7, 0.0.8, … aufsteigend.
 
+## [0.0.8] – 2026-12-13
+
+### Neu
+- Empfängerleiste erweitert um NAR, Bandbreite (BW), NOTCH, DNF, NB und NB-Stufe – alles aus jedem Reiter erreichbar.
+- Audio-Scope: vierte Ansicht „Equalizer“ im Stil grafischer Equalizer der 80er/90er (12 Bänder, LED-Segmente, fallende Spitzen).
+- NF-Spektrum, NF-Kurve und Equalizer zeigen in AM und FM 0–5 kHz (sonst 0–3 kHz).
+- Stumm als Knopf mit durchgestrichenem Lautsprecher (blau = stumm).
+- KW-Hörplan und Baken: Spalte „Empfang“ mit geschätzter Empfangsqualität als farbige Balken (Ausbreitungsmodell aus Sonnenfluss und K-Index von NOAA, Tageszeit über der Strecke, Entfernung und Frequenz; braucht den eigenen Locator).
+
+### Geändert
+- Empfängerleiste so schmal wie möglich: Knöpfe nur so breit wie ihr Text, kurze Regler und Beschriftungen; bei schmalem Fenster bricht sie in eine zweite Zeile um.
+- Verbindungsstatus oben rechts dreizeilig (Gerät, Port, Baudrate) und dadurch deutlich schmaler.
+
 ## [0.0.7] – 2026-12-13
 
 ### Neu

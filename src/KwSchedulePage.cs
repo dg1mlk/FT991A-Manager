@@ -46,8 +46,8 @@ namespace Ft991aBackup
         private string tunedKey = "";
         private long shownFrequency = -1;
 
-        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel, WebSDR
-        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0, 0 };
+        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel, Empfang (geschätzt), WebSDR
+        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0, 0, 0 };
 
         public KwSchedulePage(RigControl rigControl)
         {
@@ -289,6 +289,7 @@ namespace Ft991aBackup
                 double km, deg;
                 ShortwaveInfo.DistanceBearing(la, lo, site.Lat, site.Lon, out km, out deg);
                 parts.Add(L.F("{0} km, Richtung {1}°", Math.Round(km).ToString("#,##0", CultureInfo.CurrentCulture), Math.Round(deg)));
+                parts.Add(L.F("Empfang (geschätzt): {0}", Propagation.ScoreText(Propagation.Score(b.Khz / 1000.0, la, lo, site.Lat, site.Lon, DateTime.UtcNow, Propagation.Kilowatt(site.Power)))));
             }
             parts.Add(L.T("Sprache") + ": " + ShortwaveInfo.LanguageNames(b.Languages));
             if (b.Target.Length > 0) parts.Add(L.T("Ziel") + ": " + ShortwaveInfo.TargetName(b.Target));
@@ -300,6 +301,16 @@ namespace Ft991aBackup
 
         // ------------------------------------------------------------ Darstellung
 
+        /// <summary>Geschätzte Empfangsqualität 0–4 (Ausbreitung), -1 ohne eigenen Locator oder Senderstandort.</summary>
+        private static int QualityOf(Broadcast b, DateTime utc)
+        {
+            double lat, lon;
+            if (!ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator ?? "", out lat, out lon)) return -1;
+            var site = ShortwaveInfo.SiteOf(b);
+            if (site == null || !site.HasPosition) return -1;
+            return Propagation.Score(b.Khz / 1000.0, lat, lon, site.Lat, site.Lon, utc, Propagation.Kilowatt(site.Power));
+        }
+
         /// <summary>WebSDR der Universität Twente (0–29 MHz), direkt auf die Frequenz der Sendung in AM.</summary>
         public static string WebSdrUrl(Broadcast b)
         {
@@ -308,14 +319,15 @@ namespace Ft991aBackup
 
         private bool OnWebSdr(int mouseX)
         {
-            return mouseX >= Columns(list.ClientSize.Width)[9];
+            return mouseX >= Columns(list.ClientSize.Width)[10];
         }
 
         private static int[] Columns(int width)
         {
             var x = (int[])ColX.Clone();
             // Sender bekommt den Rest; Tage, Land, Ziel rechts
-            x[9] = Math.Max(x[5] + 290, width - 90);
+            x[10] = Math.Max(x[5] + 350, width - 90);
+            x[9] = x[10] - 66;
             x[8] = x[9] - 150;
             x[7] = x[8] - 130;
             x[6] = x[7] - 80;
@@ -326,7 +338,7 @@ namespace Ft991aBackup
         {
             var t = Theme.Current;
             e.Graphics.Clear(t.Header);
-            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Tage"), L.T("Land"), L.T("Ziel"), "WebSDR" };
+            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Tage"), L.T("Land"), L.T("Ziel"), L.T("Empfang"), "WebSDR" };
             var x = Columns(list.ClientSize.Width);
             using (var f = new Font("Segoe UI Semibold", 8.5f))
                 for (int i = 0; i < titles.Length; i++)
@@ -370,7 +382,8 @@ namespace Ft991aBackup
             cell(6, DaysText(b.Days), t.Muted, null);
             cell(7, ShortwaveInfo.CountryName(b.Itu), t.Muted, null);
             cell(8, ShortwaveInfo.TargetName(b.Target), t.Muted, null);
-            cell(9, "Twente ↗", t.Accent, null);
+            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[9], r.Y, 40, r.Height), QualityOf(b, now), t.Muted);
+            cell(10, "Twente ↗", t.Accent, null);
         }
 
         private static string LocalText(Broadcast b, DateTime utc)

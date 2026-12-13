@@ -10,8 +10,10 @@ namespace Ft991aBackup
     /// </summary>
     public sealed class ReceiverBar : Panel
     {
-        private readonly LiveFuncStrip strip = new LiveFuncStrip("AF", "SQL", "ATT", "AMP", "DNR", "DNRL");
-        private readonly ModernButton mute = new ModernButton(L.T("Stumm")) { Enabled = false, Margin = new Padding(0, 3, 16, 0), AutoSize = false, Width = 160 };
+        private readonly LiveFuncStrip strip = new LiveFuncStrip("AF", "SQL", "ATT", "AMP", "NAR", "WIDTH", "NOTCH", "DNF", "DNR", "DNRL", "NB", "NBL");
+        // durchgestrichener Lautsprecher (Windows-Symbolschrift Segoe MDL2 Assets, U+E74F); blau = stumm
+        private readonly ModernButton mute = new ModernButton("\uE74F") { Enabled = false, Margin = new Padding(0, 3, 12, 0), AutoSize = false, Font = new Font("Segoe MDL2 Assets", 11f) };
+        private readonly ToolTip tip = new ToolTip();
         private int? audioLevel, previousAudioLevel;
 
         public ReceiverBar()
@@ -19,28 +21,65 @@ namespace Ft991aBackup
             Dock = DockStyle.Top;
             Height = 42;
             Padding = new Padding(20, 0, 20, 2);
-            strip.Dock = DockStyle.Left;
-            Compact();
-            strip.AutoSize = true;
-            strip.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            strip.Dock = DockStyle.Top;
+            strip.AutoSize = false;
+            strip.WrapContents = true; // zu schmales Fenster: zweite Zeile statt abgeschnittener Knöpfe
             strip.Controls.Add(mute);
-            strip.Controls.SetChildIndex(mute, 7); // direkt hinter SQL
+            // Stumm direkt hinter SQL (Beschriftung, Regler, Wert von AF und SQL = Index 1–6)
+            strip.Controls.SetChildIndex(mute, 7);
+            Compact();
             Controls.Add(strip);
             mute.Click += (s, e) => ToggleMute();
+            tip.SetToolTip(mute, L.T("Stumm"));
+            mute.AccessibleName = L.T("Stumm");
             LiveFuncStrip.Published += OnValue;
             LiveFuncStrip.ConnectedChanged += OnConnection;
             Disposed += (s, e) => { LiveFuncStrip.Published -= OnValue; LiveFuncStrip.ConnectedChanged -= OnConnection; };
+            Resize += (s, e) => FitHeight();
+            strip.Layout += (s, e) => FitHeight();
         }
 
-        /// <summary>Schmaler als die Leisten in den Reitern, damit alles in eine Zeile passt.</summary>
+        /// <summary>So schmal wie möglich: kurze Beschriftungen, Knöpfe nur so breit wie ihr Text, kurze Regler.</summary>
         private void Compact()
         {
             strip.Controls[0].Visible = false; // Beschriftung „Empfänger“
             foreach (Control c in strip.Controls)
             {
-                if (c is MiniSlider) c.Width = 80;
-                else if (c is ModernButton b && b != mute) b.Width = 90;
+                if (c is MiniSlider) { c.Width = 56; c.Margin = new Padding(0, 9, 2, 0); }
+                else if (c is ModernButton b)
+                {
+                    // breitester möglicher Text (IPO/AMP: „AMP2“)
+                    string widest = b.Text.StartsWith("IPO") ? "AMP2" : b.Text;
+                    b.Width = TextRenderer.MeasureText(widest, b.Font).Width + 14;
+                    if (b != mute) b.Margin = new Padding(0, 3, 4, 0);
+                }
+                else if (c is Label l && "muted".Equals(l.Tag))
+                {
+                    l.Text = Short(l.Text);
+                    l.Margin = new Padding(8, 10, 4, 0);
+                }
+                else if (c is Label v) { v.AutoSize = true; v.MinimumSize = new Size(26, 0); v.Margin = new Padding(0, 10, 6, 0); }
             }
+        }
+
+        private static string Short(string caption)
+        {
+            switch (caption)
+            {
+                case "AF GAIN": return "AF";
+                case "WIDTH": return "BW";
+                default: return caption.Replace("-Stufe", "").Replace(" Level", "").Replace(" level", "");
+            }
+        }
+
+        private void FitHeight()
+        {
+            int w = ClientSize.Width - Padding.Horizontal;
+            if (w <= 0) return;
+            int h = strip.GetPreferredSize(new Size(w, 0)).Height;
+            if (strip.Height != h) strip.Height = h;
+            int total = h + Padding.Vertical;
+            if (Height != total) Height = total;
         }
 
         private void OnValue(string key, string value)
@@ -71,7 +110,7 @@ namespace Ft991aBackup
         {
             var c = LiveFuncStrip.Controller();
             mute.Enabled = audioLevel.HasValue && previousAudioLevel.HasValue && c != null && c.Running;
-            mute.Text = audioLevel == 0 ? L.T("Ton wieder einschalten") : L.T("Stumm");
+            tip.SetToolTip(mute, audioLevel == 0 ? L.T("Ton an") : L.T("Stumm"));
             mute.Kind = audioLevel == 0 ? ButtonKind.Primary : ButtonKind.Normal;
             mute.Invalidate();
         }

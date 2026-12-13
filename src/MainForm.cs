@@ -184,6 +184,7 @@ namespace Ft991aBackup
                     if (notes != null) using (var d = new WhatsNewDialog(notes)) d.ShowDialog(this);
                 }
                 if (Updater.DueForAutoCheck && !NoAutoConnect) Updater.CheckAsync(this, false, OnUpdateFound);
+                if (!NoAutoConnect) _ = Propagation.RefreshAsync(); // Sonnenfluss und K-Index für die Empfangsschätzung (NOAA)
                 // Bei laufendem Programm regelmäßig nachsehen (alle 3 Stunden, prüft jede Viertelstunde, ob es Zeit ist)
                 if (!NoAutoConnect)
                 {
@@ -191,6 +192,7 @@ namespace Ft991aBackup
                     {
                         if (announceWhenIdle != null && !busy && ContainsFocus) { var r = announceWhenIdle; announceWhenIdle = null; ShowUpdate(r); return; }
                         if (Updater.DueWhileRunning) Updater.CheckAsync(this, false, OnUpdateFound);
+                        _ = Propagation.RefreshAsync();
                     };
                     updateTimer.Start();
                 }
@@ -754,7 +756,10 @@ namespace Ft991aBackup
         /// <summary>Zustand des Geräts in der Display-Anzeige zeigen; im FT-991A-Design die Display-Farbe übernehmen.</summary>
         private void ShowRadioStatus(RadioStatus s)
         {
-            display.SetStatus(s, s != null && s.Valid ? MemoryFields.ModeText(s.Mode) : "");
+            string modeText = s != null && s.Valid ? MemoryFields.ModeText(s.Mode) : "";
+            display.SetStatus(s, modeText);
+            // AM und FM haben mehr NF-Bandbreite: Spektrum, Kurve und Equalizer bis 5 kHz
+            waterfall.MaxHz = modeText.StartsWith("AM") || modeText.StartsWith("FM") || modeText.Contains("C4FM") ? 5000 : 3000;
             if (s != null && s.DisplayColor >= 0 && s.DisplayColor != displayColor)
             {
                 displayColor = s.DisplayColor;
@@ -772,7 +777,13 @@ namespace Ft991aBackup
             lastConnOk = ok; lastConnText = text;
             var t = Theme.Current;
             if (ok == null) { lblConn.Text = L.T("○  nicht geprüft"); lblConn.ForeColor = t.Muted; PlaceHeader(); }
-            else { lblConn.Text = "●  " + text; lblConn.ForeColor = ok.Value ? t.Success : t.Danger; }
+            else
+            {
+                // dreizeilig und schmal: „FT-991A live“, Port, Baudrate untereinander
+                var parts = (text ?? "").Split(new[] { "·" }, StringSplitOptions.RemoveEmptyEntries).Select(p => p.Trim()).Where(p => p.Length > 0);
+                lblConn.Text = "●  " + string.Join("\n     ", parts);
+                lblConn.ForeColor = ok.Value ? t.Success : t.Danger;
+            }
             PlaceHeader();
         }
 

@@ -617,8 +617,17 @@ Zeit korrigieren¦Correct time¦Corriger l'heure¦Corregir hora¦Correggi ora
 Stellt die Programmzeit nach einem Zeitserver (PTB bzw. pool.ntp.org). Die Windows-Uhr bleibt unverändert.¦Sets the program time from a time server (PTB or pool.ntp.org). The Windows clock is not changed.¦Règle l'heure du programme sur un serveur de temps (PTB ou pool.ntp.org). L'horloge Windows n'est pas modifiée.¦Ajusta la hora del programa con un servidor de tiempo (PTB o pool.ntp.org). El reloj de Windows no se modifica.¦Imposta l'ora del programma da un server orario (PTB o pool.ntp.org). L'orologio di Windows non viene modificato.
 Programmzeit nach Zeitserver korrigiert ({0:+0.0;-0.0} s). Die Windows-Uhr bleibt unverändert.¦Program time corrected from time server ({0:+0.0;-0.0} s). The Windows clock is unchanged.¦Heure du programme corrigée via serveur de temps ({0:+0.0;-0.0} s). L'horloge Windows reste inchangée.¦Hora del programa corregida con servidor de tiempo ({0:+0.0;-0.0} s). El reloj de Windows no cambia.¦Ora del programma corretta dal server orario ({0:+0.0;-0.0} s). L'orologio di Windows resta invariato.
 Zeitserver nicht erreichbar – bitte Internetverbindung prüfen.¦Time server not reachable – check the internet connection.¦Serveur de temps injoignable – vérifiez la connexion Internet.¦Servidor de tiempo inaccesible: compruebe la conexión a Internet.¦Server orario non raggiungibile – verificare la connessione Internet.
-Doppelklick: Oszilloskop, NF-Kurve oder NF-Pegel¦Double-click: oscilloscope, audio curve or audio level¦Double-clic : oscilloscope, courbe BF ou niveau BF¦Doble clic: osciloscopio, curva de audio o nivel de audio¦Doppio clic: oscilloscopio, curva audio o livello audio
 Oszilloskop¦Oscilloscope¦Oscilloscope¦Osciloscopio¦Oscilloscopio
 NF-Kurve¦Audio curve¦Courbe BF¦Curva de audio¦Curva audio
 NF-Pegel¦Audio level¦Niveau BF¦Nivel de audio¦Livello audio
 Spitze {0:0} dB¦Peak {0:0} dB¦Crête {0:0} dB¦Pico {0:0} dB¦Picco {0:0} dB
+Ton an¦Unmute¦Son¦Sonido¦Audio
+Doppelklick: Oszilloskop, NF-Kurve, NF-Pegel oder Equalizer¦Double-click: oscilloscope, audio curve, audio level or equalizer¦Double-clic : oscilloscope, courbe BF, niveau BF ou égaliseur¦Doble clic: osciloscopio, curva de audio, nivel de audio o ecualizador¦Doppio clic: oscilloscopio, curva audio, livello audio o equalizzatore
+Equalizer¦Equalizer¦Égaliseur¦Ecualizador¦Equalizzatore
+gut¦good¦bonne¦buena¦buona
+ordentlich¦fair¦correcte¦aceptable¦discreta
+mäßig¦moderate¦moyenne¦regular¦moderata
+schwach¦weak¦faible¦débil¦debole
+kaum möglich¦hardly possible¦presque impossible¦casi imposible¦quasi impossibile
+unbekannt¦unknown¦inconnue¦desconocida¦sconosciuta
+Empfang (geschätzt): {0}¦Reception (estimated): {0}¦Réception (estimée) : {0}¦Recepción (estimada): {0}¦Ricezione (stimata): {0}

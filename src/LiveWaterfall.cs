@@ -17,7 +17,10 @@ namespace Ft991aBackup
         private const int FftSize = 4096, Hop = 2048, SpecH = 26, LabelH = 14;
         // ruhige Darstellung: etwa 7 Wasserfallzeilen pro Sekunde, jede gemittelt über mehrere FFTs; Spektrumlinie zusätzlich geglättet
         private const double LinesPerSecond = 7, TraceSmoothing = 0.3;
-        private const double MaxHz = 3000;
+        /// <summary>Obere Grenze der Anzeige: 3 kHz (SSB, CW, Daten), 5 kHz bei AM und FM (breiterer NF-Bereich).</summary>
+        public double MaxHz { get { return maxHz; } set { if (maxHz != value) { maxHz = value; lastLine = null; Invalidate(); } } }
+        private volatile int maxHzInt = 3000;
+        private double maxHz { get { return maxHzInt; } set { maxHzInt = (int)value; } }
 
         private Thread worker;
         private CancellationTokenSource cts;
@@ -92,13 +95,14 @@ namespace Ft991aBackup
             {
                 var ring = new float[FftSize];
                 var frame = new float[FftSize];
-                int pos = 0, filled = 0, sinceLast = 0, bins = 0, perLine = 3, frames = 0;
+                int pos = 0, filled = 0, sinceLast = 0, bins = 0, perLine = 3, frames = 0, sampleRate = 0;
                 float[] acc = null;
                 var window = new double[FftSize];
                 for (int i = 0; i < FftSize; i++) window[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (FftSize - 1));
                 // gemeinsamer Eingang (src\Digital\SharedAudioInput): ein Aufnahmehandle für Decoder und Wasserfall
                 SharedAudioInput.Read(device, token, rate =>
                 {
+                    sampleRate = rate;
                     bins = (int)(MaxHz * FftSize / rate);
                     perLine = Math.Max(1, (int)Math.Round(rate / (double)Hop / LinesPerSecond));
                 }, samples =>
@@ -119,6 +123,8 @@ namespace Ft991aBackup
                         {
                             sinceLast = 0;
                             for (int i = 0; i < FftSize; i++) frame[i] = ring[(pos + i) % FftSize];
+                            int want = (int)(maxHzInt * (double)FftSize / sampleRate); // Bereich kann sich mit der Betriebsart ändern
+                            if (want != bins) { bins = want; acc = null; frames = 0; }
                             var spec = Spectrum(frame, window, bins);
                             if (acc == null || acc.Length != spec.Length) { acc = new float[spec.Length]; frames = 0; }
                             for (int i = 0; i < spec.Length; i++) acc[i] += spec[i];
@@ -291,7 +297,7 @@ namespace Ft991aBackup
                 g.DrawString("0", f11, b, 4, y - 7);
                 g.DrawString(L.T("NF-Spektrum"), f11, b, Width / 2f, y, sfC);
                 using (var sfR = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
-                    g.DrawString("3 kHz", f11, b, Width - 4, y, sfR);
+                    g.DrawString((MaxHz / 1000).ToString("0") + " kHz", f11, b, Width - 4, y, sfR);
                 if (!running && message != null)
                     using (var t = new SolidBrush(Color.FromArgb(174, 182, 194))) g.DrawString(message, f11, t, Width / 2f, (Height - LabelH) / 2f, sfC);
             }

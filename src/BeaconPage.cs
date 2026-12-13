@@ -107,8 +107,8 @@ namespace Ft991aBackup
         private readonly Timer tick = new Timer { Interval = 250 };
         private long lastSecond = -1;
 
-        // Spalten: Folge, Rufzeichen, Land, Standort, Locator, Entfernung, Richtung, Sendung auf dem gewählten Band
-        private static readonly int[] ColX = { 14, 52, 152, 300, 520, 610, 710, 800 };
+        // Spalten: Folge, Rufzeichen, Land, Standort, Locator, Entfernung, Richtung, Empfang (geschätzt), Sendung auf dem gewählten Band
+        private static readonly int[] ColX = { 14, 52, 152, 300, 520, 610, 710, 790, 870 };
 
         public BeaconPage(RigControl rigControl)
         {
@@ -238,7 +238,7 @@ namespace Ft991aBackup
         private int[] Columns(int width)
         {
             var x = (int[])ColX.Clone();
-            x[7] = Math.Max(x[7], width - 190);
+            x[8] = Math.Max(x[8], width - 190);
             return x;
         }
 
@@ -247,7 +247,7 @@ namespace Ft991aBackup
             var t = Theme.Current;
             e.Graphics.Clear(Theme.Mix(t.Surface, t.Surface2, 0.6f));
             var x = Columns(header.Width);
-            string[] titles = { "#", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.F("Sendung auf {0}", BeaconSchedule.BandNames[band]) };
+            string[] titles = { "#", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Empfang"), L.F("Sendung auf {0}", BeaconSchedule.BandNames[band]) };
             using (var f = new Font("Segoe UI Semibold", 9f))
                 for (int i = 0; i < titles.Length; i++)
                     TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
@@ -282,14 +282,23 @@ namespace Ft991aBackup
                 cell(6, Math.Round(deg) + "°", t.Text, null);
             }
             else { cell(5, "–", t.Muted, null); cell(6, "–", t.Muted, null); }
+            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[7], r.Y, 40, r.Height), QualityOf(b, band, now), t.Muted);
             if (onAir)
             {
                 e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var br = new SolidBrush(t.Success)) e.Graphics.FillEllipse(br, r.X + x[7], r.Y + r.Height / 2 - 4, 8, 8);
-                var rr = new Rectangle(r.X + x[7] + 14, r.Y, r.Width - x[7] - 14, r.Height);
+                using (var br = new SolidBrush(t.Success)) e.Graphics.FillEllipse(br, r.X + x[8], r.Y + r.Height / 2 - 4, 8, 8);
+                var rr = new Rectangle(r.X + x[8] + 14, r.Y, r.Width - x[8] - 14, r.Height);
                 TextRenderer.DrawText(e.Graphics, L.F("sendet jetzt (noch {0} s)", BeaconSchedule.SecondsLeft(now)), list.Font, rr, t.Success, flags);
             }
-            else cell(7, L.F("in {0}:{1:00} min", wait / 60, wait % 60), t.Muted, null);
+            else cell(8, L.F("in {0}:{1:00} min", wait / 60, wait % 60), t.Muted, null);
+        }
+
+        /// <summary>Geschätzte Empfangsqualität 0–4 der Bake auf dem gewählten Band (100 W), -1 ohne eigenen Locator.</summary>
+        private static int QualityOf(Beacon b, int band, DateTime utc)
+        {
+            double la, lo, bl, bo;
+            if (!ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo) || !ShortwaveInfo.LocatorToLatLon(b.Locator, out bl, out bo)) return -1;
+            return Propagation.Score(BeaconSchedule.FrequenciesHz[band] / 1e6, la, lo, bl, bo, utc);
         }
 
         private static Label MutedLabel(string text)
