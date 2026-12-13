@@ -67,6 +67,7 @@ namespace Ft991aBackup
         /// <summary>Anzeige für den gelesenen Wert, z. B. "2400 Hz".</summary>
         public static string Text(int index)
         {
+            if (Mode != '0' && Group(Mode) == null) return L.T("fest"); // AM/FM: keine einstellbare Bandbreite
             if (Group(Mode) == null || Narrow == null) return index == 0 ? L.T("Standard") : L.F("Stufe {0}", index);
             int hz = Hz(Mode, Narrow.Value, index);
             return hz > 0 ? hz.ToString(CultureInfo.InvariantCulture) + " Hz" : L.F("Stufe {0}", index);
@@ -188,7 +189,7 @@ namespace Ft991aBackup
         private void Show(string key, string value)
         {
             if (key == "WIDTH") widthValue = value;
-            else if (key == "NAR") { narValue = value; FilterWidth.Narrow = value == "1" ? true : value == "0" ? (bool?)false : null; }
+            else if (key == "NAR") { narValue = value; FilterWidth.Narrow = value == "1" ? true : value == "0" ? (bool?)false : null; LiveFuncStrip.Redisplay("WIDTH"); }
             else if (key == "SHIFT") shiftValue = value;
             else return;
             Refresh2();
@@ -201,6 +202,7 @@ namespace Ft991aBackup
             if (m == FilterWidth.Mode) return;
             if (FilterWidth.Mode != '0') widthValue = null; // neue Betriebsart: Breite wird neu gelesen
             FilterWidth.Mode = m;
+            LiveFuncStrip.Redisplay("WIDTH"); // Stufe jetzt in Hz umrechnen
             Refresh2();
         }
 

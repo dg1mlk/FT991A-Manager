@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen: 0.0.01 … 0.0.06, danach 0.0.7, 0.0.8, … aufsteigend.
 
+## [0.0.10] – 2026-12-13
+
+### Neu
+- Baken: Dauerbaken jetzt für 10 m, 2 m und 70 cm (Knöpfe „Dauerbaken 10 m · 2 m · 70 cm“). 2 m/70 cm nach DL8WX-Bakenliste (Stand 08.12.2026); Empfang dort als Schätzung für Normalbedingungen nach Entfernung.
+- Baken: Klick auf einen Spaltenkopf sortiert die Liste, zweiter Klick dreht die Richtung um (▲/▼ im Kopf).
+- Oszilloskop: Zeitbasis per Mausrad in 7 Stufen (von wenigen bis über 100 ms, je nach Breite), Zeitspanne in der Beschriftung, Einstellung wird gespeichert.
+
+### Behoben
+- Baken-Reiter zeichnet ruhiger: Karten doppelt gepuffert, Liste nur noch beim Bakenwechsel ganz neu; ohne USB-Audio keine Gerätesuche mehr jede Sekunde.
+- Empfängerleiste springt nicht mehr: jede Wertanzeige hat die feste Breite ihres längsten Werts (z. B. Stumm: 32 % → 0 %).
+- BW zeigt die Filterbreite in Hz, sobald Betriebsart und NAR bekannt sind (statt „Stufe 11“); in AM/FM „fest“.
+
 ## [0.0.9] – 2026-12-13
 
 ### Neu

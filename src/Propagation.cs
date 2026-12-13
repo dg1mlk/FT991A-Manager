@@ -120,6 +120,12 @@ namespace Ft991aBackup
             return m.Success && double.TryParse(m.Groups[1].Value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0;
         }
 
+        /// <summary>Grobe Schätzung für 2 m und 70 cm bei Normalbedingungen (Troposphäre, ohne Gelände): nach Entfernung.</summary>
+        public static int VhfScore(double km)
+        {
+            return km < 100 ? 4 : km < 200 ? 3 : km < 350 ? 2 : km < 600 ? 1 : 0;
+        }
+
         public static string ScoreText(int score)
         {
             switch (score)

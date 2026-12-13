@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -96,9 +97,13 @@ namespace Ft991aBackup
         private DateTime Now { get { return fixedTime ?? DateTime.UtcNow; } }
 
         private readonly Panel nowPanel = new Panel { Dock = DockStyle.Top, Height = 88 };
+        private DateTime nextListenerTry = DateTime.MinValue;
         private readonly FlowLayoutPanel bandBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
         private readonly ModernButton[] bandButtons = new ModernButton[5];
-        private readonly ModernButton extraButton = new ModernButton(L.T("10 m Dauerbaken"), ButtonKind.Normal) { Height = 30, Margin = new Padding(12, 4, 6, 0) };
+        /// <summary>Dauerbaken je Band: 0 = 10 m, 1 = 2 m, 2 = 70 cm.</summary>
+        private readonly ModernButton[] extraButtons = new ModernButton[3];
+        private int extraBand;
+        private static readonly string[] ExtraNames = { "10 m", "2 m", "70 cm" };
         /// <summary>true: Liste der 10-m-Dauerbaken statt NCDXF-Sendeplan.</summary>
         private bool extra;
         private string ncdxfHint = "";
@@ -121,6 +126,10 @@ namespace Ft991aBackup
         public BeaconPage(RigControl rigControl)
         {
             rig = rigControl;
+
+            // Karten flackerfrei: Doppelpuffer (Panel bietet ihn nur geschützt an)
+
+            typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(nowPanel, true);
             Dock = DockStyle.Fill;
             Visible = false;
             Padding = new Padding(16, 10, 16, 10);
@@ -135,11 +144,27 @@ namespace Ft991aBackup
                 bandButtons[i] = b;
                 bandBar.Controls.Add(b);
             }
-            extraButton.Width = TextRenderer.MeasureText(extraButton.Text, extraButton.Font).Width + 28;
+            var dl = MutedLabel(L.T("Dauerbaken")); dl.Margin = new Padding(14, 11, 8, 0);
 
-            extraButton.Click += (s, e) => SelectExtra();
+            bandBar.Controls.Add(dl);
 
-            bandBar.Controls.Add(extraButton);
+            for (int i = 0; i < 3; i++)
+
+            {
+
+                int k = i;
+
+                var eb = new ModernButton(ExtraNames[i], ButtonKind.Normal) { Height = 30, Margin = new Padding(0, 4, 6, 0) };
+
+                eb.Width = TextRenderer.MeasureText(eb.Text, eb.Font).Width + 28;
+
+                eb.Click += (s, e) => SelectExtra(k);
+
+                extraButtons[i] = eb;
+
+                bandBar.Controls.Add(eb);
+
+            }
 
             locator.Text = ShortwaveInfo.MyLocator;
             locator.Margin = new Padding(0, 8, 0, 0);
@@ -147,7 +172,7 @@ namespace Ft991aBackup
             locatorBox.Controls.Add(new Label { Text = L.T("Mein Locator"), AutoSize = true, Margin = new Padding(0, 11, 6, 0), Tag = "muted" });
             bandBar.Controls.Add(locatorBox);
 
-            foreach (var bc in BeaconSchedule.All) list.Items.Add(bc);
+            FillList();
             var inner = new Panel { Dock = DockStyle.Fill };
             inner.Controls.Add(list);
             inner.Controls.Add(header);
@@ -163,6 +188,11 @@ namespace Ft991aBackup
                  + "   ·   " + L.T("Gehört: Auswertung des USB-Audios, Kästchen = hörbare Striche 100 W … 0,1 W")+ "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   " + L.T("Daten: NCDXF/IARU (www.ncdxf.org)");
 
             header.Paint += PaintHeader;
+
+            header.MouseClick += (s, e) => SortBy(HeaderColumn(e.X));
+
+
+            header.Cursor = Cursors.Hand;
             nowPanel.Paint += PaintNow;
             nowPanel.MouseClick += (s, e) => { int i = NowIndex(e.Location); if (i >= 0) SelectBand(i, true); };
             nowPanel.Resize += (s, e) => nowPanel.Invalidate();
@@ -188,7 +218,21 @@ namespace Ft991aBackup
                 long sec = (long)(Now - DateTime.UnixEpoch).TotalSeconds;
                 if (sec == lastSecond) return;
                 lastSecond = sec;
-                nowPanel.Invalidate(); list.Invalidate();
+                // ruhig zeichnen: jede Sekunde nur Karten (doppelt gepuffert) und Countdown-Spalte, die ganze Liste beim Bakenwechsel
+
+                if (!extra)
+
+                {
+
+                    nowPanel.Invalidate();
+
+                    if (sec % BeaconSchedule.SlotSeconds == 0) { if (sortCol >= 8) FillList(); else list.Invalidate(); }
+
+                    else { var cx = Columns(list.ClientSize.Width); list.Invalidate(new Rectangle(cx[10], 0, list.ClientSize.Width - cx[10], list.ClientSize.Height)); }
+
+                }
+
+                else if (sec % 10 == 0) list.Invalidate();
                 UpdateListener();
             };
             listener.Heard += (slot, res) => { try { BeginInvoke((Action)(() => OnHeard(slot, res))); } catch (InvalidOperationException) { } };
@@ -199,6 +243,7 @@ namespace Ft991aBackup
         {
             if (extra) ShowNcdxf();
             band = i;
+            if (sortCol >= 8) FillList();
             for (int k = 0; k < 5; k++) { bandButtons[k].Kind = k == i ? ButtonKind.Primary : ButtonKind.Normal; bandButtons[k].Invalidate(); }
             header.Invalidate(); nowPanel.Invalidate(); list.Invalidate();
             if (tune) Tune();
@@ -207,21 +252,24 @@ namespace Ft991aBackup
         private void ShowNcdxf()
         {
             extra = false;
-            extraButton.Kind = ButtonKind.Normal; extraButton.Invalidate();
+            foreach (var eb in extraButtons) { eb.Kind = ButtonKind.Normal; eb.Invalidate(); }
             nowPanel.Visible = true;
-            list.BeginUpdate(); list.Items.Clear(); foreach (var bc in BeaconSchedule.All) list.Items.Add(bc); list.EndUpdate();
+            sortCol = -1; FillList();
             hint.Text = ncdxfHint;
         }
 
-        /// <summary>Liste der 10-m-Dauerbaken (eigene Frequenzen, senden ohne Zeitplan).</summary>
-        private void SelectExtra()
+        /// <summary>Liste der Dauerbaken eines Bands (eigene Frequenzen, senden ohne Zeitplan).</summary>
+        private void SelectExtra(int which)
         {
             extra = true;
             for (int k = 0; k < 5; k++) { bandButtons[k].Kind = ButtonKind.Normal; bandButtons[k].Invalidate(); }
-            extraButton.Kind = ButtonKind.Primary; extraButton.Invalidate();
+            extraBand = which;
+
+            for (int k = 0; k < 3; k++) { extraButtons[k].Kind = k == which ? ButtonKind.Primary : ButtonKind.Normal; extraButtons[k].Invalidate(); }
             nowPanel.Visible = false;
-            list.BeginUpdate(); list.Items.Clear(); foreach (var bc in TenMeterBeacons.All) list.Items.Add(bc); list.EndUpdate();
-            hint.Text = "  " + L.T("Dauerbaken senden ohne Zeitplan auf eigener Frequenz") + "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   " + L.T("Daten: RSGB-Bakenliste, Stand 25.10.2026");
+            sortCol = -1; FillList();
+            hint.Text = "  " + L.T("Dauerbaken senden ohne Zeitplan auf eigener Frequenz") + "   ·   " + L.T("Klick = Frequenz in CW einstellen") + "   ·   "
+                + (which == 0 ? L.T("Daten: RSGB-Bakenliste, Stand 25.10.2026") : L.T("Empfang: Schätzung für Normalbedingungen (Troposphäre) nach Entfernung") + "   ·   " + VhfBeacons.Source);
             header.Invalidate(); list.Invalidate();
         }
 
@@ -287,6 +335,95 @@ namespace Ft991aBackup
             return x;
         }
 
+        // ------------------------------------------------------------ Sortieren (Klick auf Spaltenkopf)
+
+        private int sortCol = -1;
+        private bool sortDesc;
+
+        private string Arrow(int col) { return col == sortCol ? (sortDesc ? "  ▼" : "  ▲") : ""; }
+
+        private int HeaderColumn(int mx)
+        {
+            var x = extra ? ColX2 : Columns(header.Width);
+            for (int i = x.Length - 1; i >= 0; i--) if (mx >= x[i]) return i;
+            return -1;
+        }
+
+        /// <summary>Erster Klick: aufsteigend, zweiter Klick: absteigend.</summary>
+        private void SortBy(int col)
+        {
+            if (col < 0) return;
+            if (col == sortCol) sortDesc = !sortDesc; else { sortCol = col; sortDesc = false; }
+            FillList();
+        }
+
+        private void FillList()
+        {
+            System.Collections.Generic.IEnumerable<object> items = !extra ? BeaconSchedule.All
+                : extraBand == 0 ? TenMeterBeacons.All : extraBand == 1 ? VhfBeacons.TwoMeter : VhfBeacons.SeventyCm;
+            if (sortCol >= 0)
+            {
+                var keyed = items.Select(o => new { o, k = SortKey(o, sortCol) }).ToList();
+                var cmp = Comparer<object>.Create((a, b) => a is string sa && b is string sb ? string.Compare(sa, sb, StringComparison.CurrentCultureIgnoreCase) : Comparer<object>.Default.Compare(a, b));
+                items = (sortDesc ? keyed.OrderByDescending(p => p.k, cmp) : keyed.OrderBy(p => p.k, cmp)).Select(p => p.o).ToList();
+            }
+            object sel = list.SelectedItem;
+            list.BeginUpdate(); list.Items.Clear(); foreach (var o in items) list.Items.Add(o); list.EndUpdate();
+            if (sel != null && list.Items.Contains(sel)) list.SelectedItem = sel;
+            header.Invalidate(); list.Invalidate();
+        }
+
+        private double Dist(string loc, bool bearing)
+        {
+            double la, lo, bl, bo, km, deg;
+            if (!ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo) || !ShortwaveInfo.LocatorToLatLon(loc, out bl, out bo)) return double.MaxValue;
+            ShortwaveInfo.DistanceBearing(la, lo, bl, bo, out km, out deg);
+            return bearing ? deg : km;
+        }
+
+        private object SortKey(object o, int col)
+        {
+            var b = o as Beacon;
+            if (b != null)
+                switch (col)
+                {
+                    case 0: return (double)b.Slot;
+                    case 1: return b.Call;
+                    case 2: return L.T(b.Country);
+                    case 3: return L.T(b.Place);
+                    case 4: return b.Locator;
+                    case 5: return Dist(b.Locator, false);
+                    case 6: return Dist(b.Locator, true);
+                    case 8: return (double)QualityOf(b, band, Now);
+                    case 9: { Digital.BeaconHearing h; return heard.TryGetValue(b.Call + "|" + band, out h) ? (double)h.Dashes : -1.0; }
+                    case 10: return (double)BeaconSchedule.SecondsUntil(b, band, Now);
+                    default: return 0.0;
+                }
+            var c = (TenMeterBeacon)o;
+            switch (col)
+            {
+                case 0: return c.Khz;
+                case 1: return c.Call;
+                case 2: return L.T(c.Country);
+                case 3: return c.Place;
+                case 4: return c.Locator;
+                case 5: return Dist(c.Locator, false);
+                case 6: return Dist(c.Locator, true);
+                case 7: return c.Mode;
+                case 8:
+                {
+                    double km = Dist(c.Locator, false);
+                    if (km == double.MaxValue) return -1.0;
+                    if (c.Khz > 100000) return (double)Propagation.VhfScore(km);
+                    double la, lo, bl, bo;
+                    ShortwaveInfo.LocatorToLatLon(ShortwaveInfo.MyLocator, out la, out lo); ShortwaveInfo.LocatorToLatLon(c.Locator, out bl, out bo);
+                    return (double)Propagation.Score(c.Khz / 1000.0, la, lo, bl, bo, Now);
+                }
+                case 9: { double w; return double.TryParse((c.Power ?? "").Split('–')[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out w) ? w : -1.0; }
+                default: return 0.0;
+            }
+        }
+
         private void PaintHeader(object sender, PaintEventArgs e)
         {
             var t = Theme.Current;
@@ -297,14 +434,14 @@ namespace Ft991aBackup
                 string[] t2 = { "kHz", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Betriebsart"), L.T("Empfang"), L.T("Leistung") };
                 using (var f2 = new Font("Segoe UI Semibold", 9f))
                     for (int i = 0; i < t2.Length; i++)
-                        TextRenderer.DrawText(e.Graphics, t2[i], f2, new Rectangle(ColX2[i], 0, (i + 1 < ColX2.Length ? ColX2[i + 1] : header.Width) - ColX2[i], 26), t.Muted,
+                        TextRenderer.DrawText(e.Graphics, t2[i] + Arrow(i), f2, new Rectangle(ColX2[i], 0, (i + 1 < ColX2.Length ? ColX2[i + 1] : header.Width) - ColX2[i], 26), t.Muted,
                             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
                 return;
             }
             string[] titles = { "#", L.T("Rufzeichen"), L.T("Land"), L.T("Standort"), "Locator", L.T("Entfernung"), L.T("Richtung"), L.T("Betriebsart"), L.T("Empfang"), L.T("Gehört"), L.F("Sendung auf {0}", BeaconSchedule.BandNames[band]) };
             using (var f = new Font("Segoe UI Semibold", 9f))
                 for (int i = 0; i < titles.Length; i++)
-                    TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
+                    TextRenderer.DrawText(e.Graphics, titles[i] + Arrow(i), f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
                         TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
         }
 
@@ -384,7 +521,7 @@ namespace Ft991aBackup
                 ShortwaveInfo.DistanceBearing(la, lo, bl, bo, out km, out deg);
                 cell(5, Math.Round(km).ToString("#,##0", CultureInfo.CurrentCulture) + " km", t.Text, null);
                 cell(6, Math.Round(deg) + "°", t.Text, null);
-                q = Propagation.Score(b.Khz / 1000.0, la, lo, bl, bo, Now);
+                q = b.Khz > 100000 ? Propagation.VhfScore(km) : Propagation.Score(b.Khz / 1000.0, la, lo, bl, bo, Now);
             }
             else { cell(5, "–", t.Muted, null); cell(6, "–", t.Muted, null); }
             cell(7, b.Mode, t.Muted, null);
@@ -399,7 +536,15 @@ namespace Ft991aBackup
         {
             if (fixedTime != null) return;
             bool want = Visible && TunedBand() >= 0;
-            if (want && !listener.Running) listener.Start();
+            if (want && !listener.Running && DateTime.UtcNow >= nextListenerTry)
+
+            {
+
+                listener.Start();
+
+                if (!listener.Running) nextListenerTry = DateTime.UtcNow.AddSeconds(30); // kein USB-Audio: nicht jede Sekunde neu suchen
+
+            }
             else if (!want && listener.Running) listener.Stop();
         }
 

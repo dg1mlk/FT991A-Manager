@@ -51,7 +51,7 @@ Oben im Fenster zeigt das Programm laufend den Zustand des Geräts:
 - **S-Meter:** vier Ansichten (klassisch beleuchtet, dunkel mit Zahlenwert, Doppelskala S/PO, Kantenzeiger) und „Balken“. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert. Beim Senden zeigt es Ausgangsleistung und SWR.
 - **PO, SWR und ALC** als Balken.
 - **NF-Spektrum mit Wasserfall** (0–3 kHz aus dem USB-Audio). Ein Klick schaltet es ein oder aus.
-- **Audio-Scope** rechts daneben: Oszilloskop, NF-Kurve, NF-Pegel mit Spitzenwert oder Equalizer (LED-Balken). In AM und FM reichen Spektrum, Kurve und Equalizer bis 5 kHz, sonst bis 3 kHz. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert.
+- **Audio-Scope** rechts daneben: Oszilloskop, NF-Kurve, NF-Pegel mit Spitzenwert oder Equalizer (LED-Balken). In AM und FM reichen Spektrum, Kurve und Equalizer bis 5 kHz, sonst bis 3 kHz. Ein **Doppelklick** schaltet weiter, die Wahl bleibt gespeichert. Im Oszilloskop stellt das **Mausrad** die Zeitbasis ein (von wenigen bis über 100 ms, je nach Breite der Anzeige); die Zeitspanne steht in der Beschriftung.
 - **Empfängerleiste** darunter: AF GAIN, Rauschsperre (SQL), **Stumm** (durchgestrichener Lautsprecher), ATT, IPO/AMP, NAR, Bandbreite (BW), NOTCH, DNF, DNR und NB mit ihren Stufen – in jedem Reiter erreichbar. Schalter sind blau, wenn sie eingeschaltet sind; IPO/AMP zeigt die aktive Stufe.
 
 **Frequenz und Betriebsart direkt in der Anzeige:**
@@ -206,7 +206,9 @@ Der Reiter zeigt die 18 Kurzwellenbaken des internationalen Bakenprojekts von NC
 
 **Gehört:** Steht der FT-991A auf einer der fünf Bakenfrequenzen und ist der Reiter offen, wertet das Programm das USB-Audio aus. Nach jeder 10-Sekunden-Sendung steht in der Spalte das dekodierte Rufzeichen (grün, wenn es zum Plan passt) und vier Kästchen für die Striche 100 W, 10 W, 1 W und 0,1 W. Oben auf der Karte des Bands steht dann „hört mit“.
 
-**10 m Dauerbaken:** Der Knopf rechts neben den Bändern zeigt eine Liste mit 47 Baken, die ohne Zeitplan auf eigener Frequenz zwischen 28,188 und 28,300 MHz senden, etwa DL0IGI am Hohenpeißenberg (28 205 kHz). Daten: RSGB-Bakenliste, Stand 25.10.2026. Ein Klick stellt die Frequenz in CW ein.
+**Dauerbaken 10 m · 2 m · 70 cm:** Die Knöpfe rechts neben den Bändern zeigen Baken, die ohne Zeitplan auf eigener Frequenz senden: auf 10 m 47 Baken zwischen 28,188 und 28,300 MHz, etwa DL0IGI am Hohenpeißenberg (28 205 kHz, RSGB-Bakenliste, Stand 25.10.2026), auf 2 m und 70 cm Baken aus Süddeutschland und den Nachbarländern (DL8WX-Bakenliste, Stand 08.12.2026). Auf 2 m und 70 cm ist „Empfang“ eine Schätzung für Normalbedingungen nach der Entfernung; Höhe und Gelände sind nicht berücksichtigt. Ein Klick stellt die Frequenz in CW ein.
+
+**Sortieren:** Ein Klick auf einen Spaltenkopf sortiert die Liste, ein zweiter Klick dreht die Reihenfolge um; ▲ oder ▼ zeigt die Spalte.
 
 **Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe stehen in der Empfängerleiste oben im Fenster.
 

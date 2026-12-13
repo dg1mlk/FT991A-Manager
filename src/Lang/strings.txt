@@ -657,10 +657,18 @@ Dänemark¦Denmark¦Danemark¦Dinamarca¦Danimarca
 Antarktis¦Antarctica¦Antarctique¦Antártida¦Antartide
 Schweden¦Sweden¦Suède¦Suecia¦Svezia
 wechselnd¦varies¦variable¦variable¦variabile
-10 m Dauerbaken¦10 m beacons¦Balises 10 m¦Balizas 10 m¦Radiofari 10 m
 Dauerbaken senden ohne Zeitplan auf eigener Frequenz¦These beacons transmit continuously on their own frequency¦Ces balises émettent en continu sur leur propre fréquence¦Estas balizas transmiten de forma continua en su propia frecuencia¦Questi radiofari trasmettono in continuo sulla propria frequenza
 Daten: RSGB-Bakenliste, Stand 25.10.2026¦Data: RSGB beacon list, 25 Oct 2026¦Données : liste des balises RSGB, 25/10/2026¦Datos: lista de balizas RSGB, 25/10/2026¦Dati: elenco radiofari RSGB, 25/10/2026
 Meldungen¦Decodes¦Messages¦Mensajes¦Messaggi
 Meldungen ({0})¦Decodes ({0})¦Messages ({0})¦Mensajes ({0})¦Messaggi ({0})
 Nachricht¦Message¦Message¦Mensaje¦Messaggio
 Mausrad: Zeitbasis des Oszilloskops¦Mouse wheel: oscilloscope time base¦Molette : base de temps de l’oscilloscope¦Rueda del ratón: base de tiempo del osciloscopio¦Rotellina: base dei tempi dell’oscilloscopio
+Dauerbaken¦Beacons¦Balises¦Balizas¦Radiofari
+Empfang: Schätzung für Normalbedingungen (Troposphäre) nach Entfernung¦Reception: estimate for normal conditions (troposphere) by distance¦Réception : estimation pour conditions normales (troposphère) selon la distance¦Recepción: estimación para condiciones normales (troposfera) según la distancia¦Ricezione: stima per condizioni normali (troposfera) in base alla distanza
+Tschechien¦Czech Republic¦Tchéquie¦Chequia¦Cechia
+Slowakei¦Slovakia¦Slovaquie¦Eslovaquia¦Slovacchia
+Niederlande¦Netherlands¦Pays-Bas¦Países Bajos¦Paesi Bassi
+Slowenien¦Slovenia¦Slovénie¦Eslovenia¦Slovenia
+Schweiz¦Switzerland¦Suisse¦Suiza¦Svizzera
+Daten: DL8WX-Bakenliste (Stand 08.12.2026), DL0TUD, ÖVSV¦Data: DL8WX beacon list (8 Dec 2026), DL0TUD, ÖVSV¦Données : liste des balises DL8WX (08/12/2026), DL0TUD, ÖVSV¦Datos: lista de balizas DL8WX (08/12/2026), DL0TUD, ÖVSV¦Dati: elenco radiofari DL8WX (08/12/2026), DL0TUD, ÖVSV
+fest¦fixed¦fixe¦fijo¦fisso

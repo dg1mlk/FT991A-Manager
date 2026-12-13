@@ -48,6 +48,23 @@ namespace Ft991aBackup
 
         private readonly List<Item> items = new List<Item>();
 
+        /// <summary>Breite des längsten möglichen Werts einer Wertanzeige (alle Stufen des Reglers), damit die Leiste beim Ändern nicht springt.</summary>
+        public int WidestValueWidth(Label valueLabel)
+        {
+            var it = items.FirstOrDefault(x => x.ValueLabel == valueLabel);
+            int w = TextRenderer.MeasureText("–", valueLabel.Font).Width;
+            if (it == null || it.Func == null) return w;
+            var f = it.Func;
+            int step = Math.Max(1, f.Step);
+            for (int v = f.Min; v <= f.Max; v += step)
+                w = Math.Max(w, TextRenderer.MeasureText(f.Display(v.ToString(CultureInfo.InvariantCulture)) ?? "", valueLabel.Font).Width);
+            // Bandbreite: Text hängt von Betriebsart und NAR ab – alle Varianten einrechnen
+            if (f.Key == "WIDTH")
+                foreach (var s in new[] { L.T("Standard"), L.F("Stufe {0}", 21), "3200 Hz", L.T("fest") })
+                    w = Math.Max(w, TextRenderer.MeasureText(s, valueLabel.Font).Width);
+            return w;
+        }
+
         public LiveFuncStrip(params string[] keys)
         {
             Dock = DockStyle.Top;
@@ -100,6 +117,13 @@ namespace Ft991aBackup
             var c = Controller();
             if (c == null || !c.Running) return;
             c.Set(it.Func, value); // meldet den neuen Wert über ValueChanged an alle Anzeigen
+        }
+
+        /// <summary>Anzeige eines Werts neu berechnen (z. B. Bandbreite in Hz, sobald Betriebsart und NAR bekannt sind).</summary>
+        public static void Redisplay(string key)
+        {
+            foreach (var s in Strips.ToArray())
+                foreach (var it in s.items) if (it.Func.Key == key && it.Value != null) s.Show(it, it.Value);
         }
 
         private void Show(string key, string value)

@@ -58,7 +58,7 @@ namespace Ft991aBackup
                     l.Text = Short(l.Text);
                     l.Margin = new Padding(8, 10, 4, 0);
                 }
-                else if (c is Label v) { v.AutoSize = true; v.MinimumSize = new Size(26, 0); v.Margin = new Padding(0, 10, 6, 0); }
+                else if (c is Label v) { v.AutoSize = false; v.Width = strip.WidestValueWidth(v) + 2; v.Margin = new Padding(0, 10, 6, 0); } // feste Breite: Leiste springt nicht, wenn der Wert kürzer wird (z. B. Stumm 32 % → 0 %)
             }
         }
 
