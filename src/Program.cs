@@ -316,6 +316,24 @@ namespace Ft991aBackup
                 ok &= tOk;
             }
             {
+                // Baken: Sendefolge der NCDXF/IARU-Baken (Quelle ncdxf.org/beacon, BeaconClock.js)
+                var t0 = new DateTime(2026, 12, 13, 14, 0, 0, DateTimeKind.Utc); // volle Stunde: 4U1UN auf 14,100 MHz, YV5B auf 18,110 MHz
+                bool bOk = BeaconSchedule.All.Length == 18 && BeaconSchedule.OnAir(0, t0).Call == "4U1UN" && BeaconSchedule.OnAir(1, t0).Call == "YV5B"
+                    && BeaconSchedule.OnAir(4, t0).Call == "CS3B" && BeaconSchedule.OnAir(3, t0).Call == "LU4AA" && BeaconSchedule.OnAir(0, t0.AddSeconds(10)).Call == "VE8AT"
+                    && BeaconSchedule.OnAir(1, t0.AddSeconds(10)).Call == "4U1UN" && BeaconSchedule.OnAir(0, t0.AddMinutes(3)).Call == "4U1UN"
+                    && BeaconSchedule.SecondsLeft(t0.AddSeconds(3)) == 7 && BeaconSchedule.SecondsUntil(BeaconSchedule.All[0], 0, t0.AddSeconds(3)) == 0
+                    && BeaconSchedule.SecondsUntil(BeaconSchedule.All[1], 0, t0.AddSeconds(3)) == 7 && BeaconSchedule.SecondsUntil(BeaconSchedule.All[0], 0, t0.AddSeconds(11)) == 169
+                    && BeaconSchedule.All.All(b => { double la, lo; return ShortwaveInfo.LocatorToLatLon(b.Locator, out la, out lo); });
+                for (int s = 0; s < 18 && bOk; s++)
+                {
+                    var at = t0.AddSeconds(s * 10 + 5);
+                    var calls = Enumerable.Range(0, 5).Select(i => BeaconSchedule.OnAir(i, at).Call).ToList();
+                    bOk &= calls.Distinct().Count() == 5 && Enumerable.Range(0, 5).All(i => BeaconSchedule.SecondsUntil(BeaconSchedule.OnAir(i, at), i, at) == 0);
+                }
+                Console.WriteLine("Baken: 18 Baken, Sendefolge " + (bOk ? "OK" : "FEHLER"));
+                ok &= bOk;
+            }
+            {
                 // Hilfe: Anleitung eingebettet, Kapitel für jeden Reiter, Versionsliste mit der aktuellen Version, Fenster zeichnen
                 var ch = HelpDialog.LoadChapters();
                 bool hOk = ch.Count >= 12 && ch.Last().IsChangelog && ch.Last().Body.Contains(AppInfo.Version)

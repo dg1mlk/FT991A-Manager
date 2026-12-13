@@ -541,3 +541,35 @@ Richtung Nordost¦towards northeast¦vers le nord-est¦hacia el noreste¦verso n
 Richtung Nordwest¦towards northwest¦vers le nord-ouest¦hacia el noroeste¦verso nord-ovest
 Richtung Südost¦towards southeast¦vers le sud-est¦hacia el sureste¦verso sud-est
 Richtung Südwest¦towards southwest¦vers le sud-ouest¦hacia el suroeste¦verso sud-ovest
+# ---------- Baken (NCDXF/IARU)
+Baken¦Beacons¦Balises¦Balizas¦Radiofari
+Band¦Band¦Bande¦Banda¦Banda
+Entfernung¦Distance¦Distance¦Distancia¦Distanza
+Richtung¦Bearing¦Direction¦Rumbo¦Direzione
+Sendung auf {0}¦Transmission on {0}¦Émission sur {0}¦Emisión en {0}¦Trasmissione su {0}
+sendet jetzt (noch {0} s)¦on air now ({0} s left)¦émet maintenant (encore {0} s)¦emitiendo ahora (quedan {0} s)¦trasmette ora (ancora {0} s)
+in {0}:{1:00} min¦in {0}:{1:00} min¦dans {0}:{1:00} min¦en {0}:{1:00} min¦tra {0}:{1:00} min
+Baken {0}¦Beacons {0}¦Balises {0}¦Balizas {0}¦Radiofari {0}
+Jede Bake: Rufzeichen und Strich mit 100 W, dann Striche mit 10 W, 1 W und 0,1 W – je 10 Sekunden, alle 3 Minuten¦Each beacon: callsign and dash at 100 W, then dashes at 10 W, 1 W and 0.1 W – 10 seconds each, every 3 minutes¦Chaque balise : indicatif et trait à 100 W, puis traits à 10 W, 1 W et 0,1 W – 10 secondes, toutes les 3 minutes¦Cada baliza: indicativo y raya a 100 W, luego rayas a 10 W, 1 W y 0,1 W – 10 segundos, cada 3 minutos¦Ogni radiofaro: nominativo e linea a 100 W, poi linee a 10 W, 1 W e 0,1 W – 10 secondi, ogni 3 minuti
+Klick = Frequenz in CW einstellen¦Click = tune frequency in CW¦Clic = régler la fréquence en CW¦Clic = sintonizar la frecuencia en CW¦Clic = sintonizza la frequenza in CW
+Daten: NCDXF/IARU (www.ncdxf.org)¦Data: NCDXF/IARU (www.ncdxf.org)¦Données : NCDXF/IARU (www.ncdxf.org)¦Datos: NCDXF/IARU (www.ncdxf.org)¦Dati: NCDXF/IARU (www.ncdxf.org)
+Vereinte Nationen¦United Nations¦Nations unies¦Naciones Unidas¦Nazioni Unite
+Kanada¦Canada¦Canada¦Canadá¦Canada
+USA¦USA¦États-Unis¦EE. UU.¦USA
+Hawaii¦Hawaii¦Hawaï¦Hawái¦Hawaii
+Neuseeland¦New Zealand¦Nouvelle-Zélande¦Nueva Zelanda¦Nuova Zelanda
+Australien¦Australia¦Australie¦Australia¦Australia
+Japan¦Japan¦Japon¦Japón¦Giappone
+Russland¦Russia¦Russie¦Rusia¦Russia
+Hongkong¦Hong Kong¦Hong Kong¦Hong Kong¦Hong Kong
+Sri Lanka¦Sri Lanka¦Sri Lanka¦Sri Lanka¦Sri Lanka
+Südafrika¦South Africa¦Afrique du Sud¦Sudáfrica¦Sudafrica
+Kenia¦Kenya¦Kenya¦Kenia¦Kenya
+Israel¦Israel¦Israël¦Israel¦Israele
+Finnland¦Finland¦Finlande¦Finlandia¦Finlandia
+Madeira¦Madeira¦Madère¦Madeira¦Madera
+Argentinien¦Argentina¦Argentine¦Argentina¦Argentina
+Peru¦Peru¦Pérou¦Perú¦Perù
+Venezuela¦Venezuela¦Venezuela¦Venezuela¦Venezuela
+Mt. Umunhum, Kalifornien¦Mt. Umunhum, California¦Mt. Umunhum, Californie¦Mt. Umunhum, California¦Mt. Umunhum, California
+Nowosibirsk¦Novosibirsk¦Novossibirsk¦Novosibirsk¦Novosibirsk

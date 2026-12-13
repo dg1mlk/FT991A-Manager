@@ -5,6 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [Unveröffentlicht]
 
 ### Neu
+- Neuer Reiter „Baken“: die 18 Baken des NCDXF/IARU-Bakenprojekts (14,100 bis 28,200 MHz). Er zeigt live, welche Bake gerade auf welcher Frequenz sendet und wann jede Bake auf dem gewählten Band dran ist; mit eigenem Locator auch Entfernung und Richtung. Ein Klick stellt die Frequenz in CW ein.
 - KW-Hörplan: Angaben zur Sendung – Senderstandort, Sendeleistung (wo bekannt), Sprachen, Zielgebiet und Gültigkeit unter der Liste und als Tooltip; mit eigenem Locator auch Entfernung und Richtung. Land und Zielgebiet im Klartext; die Suche findet auch Ländernamen.
 - DX-Cluster: Empfangseinstellungen direkt im Reiter – ATT, IPO/AMP, DNR und DNR-Stufe (wie im KW-Hörplan).
 

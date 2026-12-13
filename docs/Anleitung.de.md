@@ -158,6 +158,26 @@ Der Reiter listet Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de) – 
 - **„Aktualisieren“** lädt ihn sofort.
 - Die Sendepläne wechseln Ende März und Ende Oktober (Sommer- und Winterplan).
 
+## Baken
+
+Der Reiter zeigt die 18 Kurzwellenbaken des internationalen Bakenprojekts von NCDXF und IARU. Mit ihnen prüfst du schnell, in welche Richtungen ein Band gerade offen ist.
+
+**So senden die Baken:**
+- Frequenzen: 14,100 · 18,110 · 21,150 · 24,930 · 28,200 MHz (CW).
+- Jede Bake sendet 10 Sekunden lang: ihr Rufzeichen und einen Strich mit 100 W, danach Striche mit 10 W, 1 W und 0,1 W.
+- Danach wechselt sie auf das nächsthöhere Band. Auf ihrer Frequenz beginnt die nächste Bake der Liste.
+- Jede Bake ist alle 3 Minuten auf jedem Band zu hören.
+
+**Oben:** Fünf Felder zeigen, welche Bake gerade auf welcher Frequenz sendet. Der grüne Balken zeigt, wie weit die 10 Sekunden schon gelaufen sind. Ein **Klick auf ein Feld** oder auf einen der Bandknöpfe wählt das Band und stellt die Frequenz in CW am FT-991A ein.
+
+**Liste:** Alle 18 Baken mit Land, Standort und Locator. Die letzte Spalte zeigt für das gewählte Band, ob die Bake gerade sendet oder in wie vielen Minuten sie dran ist. Ein Klick auf eine Zeile stellt die Frequenz des gewählten Bands ein.
+
+**Entfernung und Richtung:** Trägst du oben rechts unter **„Mein Locator“** deinen QTH-Locator ein, zeigt die Liste Entfernung und Richtung zu jeder Bake. Es ist derselbe Locator wie im KW-Hörplan.
+
+**Tipp:** Hörst du von einer Bake nur den ersten Strich (100 W), ist das Band in diese Richtung schwach offen. Hörst du auch den 0,1-W-Strich, sind die Bedingungen sehr gut.
+
+**Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich auch hier direkt schalten.
+
 ## Speicherkanäle
 Der Reiter zeigt alle 117 Speicherkanäle des FT-991A in einer Tabelle.
 

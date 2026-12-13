@@ -59,6 +59,7 @@ namespace Ft991aBackup
         private readonly ModernButton tabDx = new ModernButton("DX-Cluster", ButtonKind.Tab);
         private readonly ModernButton tabDigital = new ModernButton("Digital", ButtonKind.Tab);
         private readonly ModernButton tabKw = new ModernButton(L.T("KW-Hörplan"), ButtonKind.Tab);
+        private readonly ModernButton tabBeacon = new ModernButton(L.T("Baken"), ButtonKind.Tab);
         private readonly ModernButton tabMem = new ModernButton(L.T("Speicherkanäle"), ButtonKind.Tab);
         private readonly ModernButton tabMenu = new ModernButton(L.T("Menü-Einstellungen"), ButtonKind.Tab);
         private readonly Panel tabLine = new Panel { Dock = DockStyle.Top, Height = 1 };
@@ -72,6 +73,7 @@ namespace Ft991aBackup
         /// <summary>Digital-Reiter (Decoder aus dem Shortwave Decoder, Codex).</summary>
         private readonly Digital.DigitalPage digitalPage;
         private readonly KwSchedulePage kwPage;
+        private readonly BeaconPage beaconPage;
         private readonly Panel memPage = new Panel { Dock = DockStyle.Fill, Visible = false };
         private readonly Panel menuPage = new Panel { Dock = DockStyle.Fill, Visible = false };
         private readonly DataGridView gridMem = NewGrid();
@@ -147,6 +149,7 @@ namespace Ft991aBackup
             dxPage = new DxClusterPage(rig);
             digitalPage = new Digital.DigitalPage(rig);
             kwPage = new KwSchedulePage(rig);
+            beaconPage = new BeaconPage(rig);
 
             BuildHeader();
             BuildBars();
@@ -275,9 +278,10 @@ namespace Ft991aBackup
             tabBar.Controls.Add(tabDx);
             tabBar.Controls.Add(tabDigital);
             tabBar.Controls.Add(tabKw);
+            tabBar.Controls.Add(tabBeacon);
             tabBar.Controls.Add(tabMem);
             tabBar.Controls.Add(tabMenu);
-            tabLive.Margin = tabDx.Margin = tabDigital.Margin = tabKw.Margin = tabMem.Margin = tabMenu.Margin = new Padding(0, 0, 4, 0);
+            tabLive.Margin = tabDx.Margin = tabDigital.Margin = tabKw.Margin = tabBeacon.Margin = tabMem.Margin = tabMenu.Margin = new Padding(0, 0, 4, 0);
         }
 
         private static Control Spacer(int w = 16)
@@ -365,6 +369,7 @@ namespace Ft991aBackup
             content.Controls.Add(dxPage);
             content.Controls.Add(digitalPage);
             content.Controls.Add(kwPage);
+            content.Controls.Add(beaconPage);
             content.Controls.Add(memPage);
             content.Controls.Add(menuPage);
 
@@ -410,6 +415,7 @@ namespace Ft991aBackup
             tabMem.Click += (s, e) => ShowPage(3);
             tabMenu.Click += (s, e) => ShowPage(4);
             tabKw.Click += (s, e) => ShowPage(5);
+            tabBeacon.Click += (s, e) => ShowPage(6);
             btnConn.Click += (s, e) => ShowConnectionDialog();
             btnLang.Click += (s, e) => ShowLanguageMenu();
             btnHelp.Click += (s, e) => HelpDialog.ShowAt(this, HelpDialog.ChapterForTab[currentPage]);
@@ -548,13 +554,13 @@ namespace Ft991aBackup
             Close();
         }
 
-        /// <summary>Reiter: 0 Live-Betrieb, 1 DX-Cluster, 2 Digital, 3 Speicherkanäle, 4 Menü-Einstellungen, 5 KW-Hörplan (steht in der Leiste hinter Digital).</summary>
+        /// <summary>Reiter: 0 Live-Betrieb, 1 DX-Cluster, 2 Digital, 3 Speicherkanäle, 4 Menü-Einstellungen, 5 KW-Hörplan, 6 Baken (stehen in der Leiste hinter Digital).</summary>
         private void ShowPage(int i)
         {
             gridMem.EndEdit(); gridMenu.EndEdit();
             currentPage = i;
-            Control[] pages = { livePage, dxPage, digitalPage, memPage, menuPage, kwPage };
-            ModernButton[] tabs = { tabLive, tabDx, tabDigital, tabMem, tabMenu, tabKw };
+            Control[] pages = { livePage, dxPage, digitalPage, memPage, menuPage, kwPage, beaconPage };
+            ModernButton[] tabs = { tabLive, tabDx, tabDigital, tabMem, tabMenu, tabKw, tabBeacon };
             // Knopfleiste (Öffnen … CSV-Export) gehört zu Speicherkanälen und Menü – oben in die gerade sichtbare der beiden Seiten
             var host = i == 3 ? memPage : i == 4 ? menuPage : null;
             if (host != null && actions.Parent != host)
@@ -620,6 +626,7 @@ namespace Ft991aBackup
             dxPage.ApplyTheme();
             digitalPage.ApplyTheme();
             kwPage.ApplyTheme();
+            beaconPage.ApplyTheme();
             foreach (DataGridViewRow r in gridMem.Rows) UpdateMemRowState(r);
             foreach (DataGridViewRow r in gridMenu.Rows) UpdateMenuRowState(r);
             mOrig.DefaultCellStyle.ForeColor = t.Muted;
@@ -1484,6 +1491,7 @@ namespace Ft991aBackup
             waterfall.Demo();
             dxPage.DemoSpots();
             kwPage.Demo();
+            beaconPage.Demo();
             tuning.Demo(145600000, "FM");
             var st = new RadioStatus { Valid = true, Channel = "000", FrequencyHz = 7012500, Mode = '3', State = '0', SMeter = 90 };
             rig.OnStatus(st);

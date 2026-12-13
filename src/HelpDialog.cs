@@ -15,7 +15,7 @@ namespace Ft991aBackup
     public sealed class HelpDialog : Form
     {
         /// <summary>Kapitelindex in der Anleitung je Reiter (Reihenfolge wie MainForm.ShowPage: Live, DX, Digital, Speicher, Menü, KW).</summary>
-        public static readonly int[] ChapterForTab = { 4, 5, 6, 8, 9, 7 };
+        public static readonly int[] ChapterForTab = { 4, 5, 6, 9, 10, 7, 8 };
 
         public sealed class Chapter { public string Title; public string Body; public bool IsChangelog; public override string ToString() { return Title; } }
 
