@@ -1568,7 +1568,9 @@ namespace Ft991aBackup
 
         private static string FormatMHz(long hz)
         {
-            return (hz / 1e6).ToString("0.000###", CultureInfo.GetCultureInfo("de-DE"));
+            // immer 4 Nachkommastellen (100 Hz), damit die Kommas untereinander stehen; feinere Werte (z. B. 145,60625) vollständig,
+            // weil der Zelltext beim Speichern wieder gelesen wird und nichts gerundet werden darf
+            return (hz / 1e6).ToString(hz % 100 == 0 ? "0.0000" : "0.0000##", CultureInfo.GetCultureInfo("de-DE"));
         }
 
         private static bool TryParseMHz(string text, out long hz)

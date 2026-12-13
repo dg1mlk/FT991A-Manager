@@ -9,6 +9,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Live-Betrieb: Block „Filter“ mit Bandbreite in den Stufen des Geräts (je nach Betriebsart und NAR), Schmalfilter und IF-Shift (±1200 Hz). WIDTH und IF SHIFT auch in der Funktionsliste.
 - Kopfbereich: „by dg1mlk.de“ unter dem Programmnamen, ein Klick öffnet die Programmseite.
 - Kopfbereich: Frequenzanzeige 70 px schmaler, das NF-Spektrum bekommt den Platz.
+- Speicherkanäle: Frequenzen einheitlich mit vier Nachkommastellen, Kommas stehen untereinander.
 - Live: neu angeordnet – Frequenzzeile kompakt (Band und Betriebsart als Auswahl, Knopfreihen mit ▾), vier Spalten Empfang / Filter / Senden / FM, CW und Anzeige; Schalter als Knopf-Raster, nur Regler als eigene Zeilen. Deutlich weniger Scrollen.
 - Digital: Betriebsart wählbar (Automatik, CW, RTTY, Wetterfax, SSTV, WSPR, FT8, FT4, PSK31) mit Frequenzvorschlägen je Band, Decoder schaltet beim Einstellen mit; AF GAIN, Rauschsperre und Stumm direkt im Reiter; CW-Ton wird nachgeführt.
 - Digital: übersichtlichere Anordnung (vier Frequenzzeilen, Spektrum neben der Ausgabe, scrollbar in kleinen Fenstern); CW-Decoder robuster bei schwachen, verrauschten Signalen (Glättung, getrennte Schaltschwellen, Störimpulse ausgeblendet, Tempo wird nachgeführt).
