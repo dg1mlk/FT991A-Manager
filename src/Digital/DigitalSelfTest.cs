@@ -23,9 +23,45 @@ internal static class DigitalSelfTest
 
         log.WriteLine($"Digital Auto RTTY: {auto}; SSTV: {sstv}; WSPR: {wspr}");
         bool sharedInput = TestSharedAudioInput(log);
+        bool modeSelection = TestModeSelection(log);
         bool defaultRate = TestSignalPath(DigitalAudioInput.DefaultSampleRate, log);
         bool alternateRate = TestSignalPath(DigitalAudioInput.AlternateSampleRate, log);
-        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && defaultRate && alternateRate;
+        return auto == "OK" && sstv == "OK" && wspr == "OK" && sharedInput && modeSelection && defaultRate && alternateRate;
+    }
+
+    private static bool TestModeSelection(TextWriter log)
+    {
+        const int rate = 12000;
+        var dwd = DigitalPresets.All.Find(preset => preset.Mode == "RTTY" && preset.Band == "DWD");
+        if (dwd is null) return false;
+        var settings = DecoderSelection.FromPreset(dwd).Settings(rate);
+        var engine = new DecoderEngine(settings);
+        var text = new StringBuilder();
+        engine.TextDecoded += value => text.Append(value);
+        var signal = CreateRtty(rate, 2225, 450, 50, false, 1.5);
+        for (int i = 0; i < signal.Length; i += 1024) engine.Process(signal[i..Math.Min(signal.Length, i + 1024)]);
+        bool rtty = settings.Mode == DecodeMode.RTTY && settings.RttyBaud == 50 && settings.RttyShift == 450 &&
+            settings.RttyMark == 2225 && text.ToString().Contains("CQ CQ DE TEST", StringComparison.Ordinal);
+
+        engine.Configure(new DecoderSelection("CW").Settings(rate));
+        text.Clear();
+        bool onlyCw = true;
+        AutoDetectionResult? cw = null;
+        engine.AutoModeDetected += mode => { onlyCw &= mode.Mode == DecodeMode.CW; cw = mode; };
+        signal = CreateCw(rate, amplitude: .35);
+        for (int i = 0; i < signal.Length; i += 1024) engine.Process(signal[i..Math.Min(signal.Length, i + 1024)]);
+        bool adaptiveCw = onlyCw && cw is { Mode: DecodeMode.CW } && Math.Abs(cw.PrimaryFrequency - 737) <= 30 &&
+            text.ToString().Contains("TEST", StringComparison.Ordinal);
+
+        var tuningOnly = new DecoderSelection("FT8").Settings(rate);
+        engine.Configure(tuningOnly);
+        text.Clear();
+        bool spectrum = false;
+        engine.SpectrumReady += (bins, _) => spectrum = bins.Length > 0;
+        engine.Process(signal[..1024]);
+        bool ft8 = tuningOnly.Mode == DecodeMode.SpectrumOnly && spectrum && text.Length == 0;
+        log.WriteLine($"Digital Betriebsart: DWD-RTTY: {rtty}; CW-Nachführung: {adaptiveCw}; FT8 nur Spektrum: {ft8}");
+        return rtty && adaptiveCw && ft8;
     }
 
     private static bool TestSharedAudioInput(TextWriter log)
@@ -152,7 +188,7 @@ internal static class DigitalSelfTest
         return silent && noiseRejected && rtty && cw && spectrum;
     }
 
-    private static short[] CreateCw(int rate)
+    private static short[] CreateCw(int rate, double amplitude = .045)
     {
         // CQ CQ TEST SOS AUTO at 737 Hz and 20 WPM, with low-level broadband noise.
         string[] words = ["-.-. --.-", "-.-. --.-", "- . ... -", "... --- ...", ".- ..- - ---"];
@@ -167,7 +203,7 @@ internal static class DigitalSelfTest
             int ramp = rate / 250;
             for (int i = 0; i < length; i++)
             {
-                double level = tone ? .045 * Math.Min(1, Math.Min(i, length - 1 - i) / (double)ramp) : 0;
+                double level = tone ? amplitude * Math.Min(1, Math.Min(i, length - 1 - i) / (double)ramp) : 0;
                 double value = Math.Sin(samples.Count * step) * level + (random.NextDouble() * 2 - 1) * .008;
                 samples.Add((short)(value * short.MaxValue));
             }

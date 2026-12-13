@@ -3,6 +3,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -14,7 +15,10 @@ namespace Ft991aBackup.Digital;
 
 internal sealed class DigitalPage : Panel
 {
-    private readonly RigControl? rig;
+    private readonly RigControl rig;
+    private readonly DigitalModeBar modeBar;
+    private readonly LiveFuncStrip receiver = new("AF", "SQL");
+    private readonly ModernButton mute = new(L.T("Stumm")) { Enabled = false, Margin = new Padding(0, 3, 0, 0) };
     private readonly DigitalSpectrum spectrum = new();
     private readonly ModernCombo devices = new() { Width = 235, AccessibleName = L.T("Audioeingang") };
     private readonly ModernButton refresh = new(L.T("Aktualisieren"));
@@ -31,14 +35,29 @@ internal sealed class DigitalPage : Panel
     private readonly StringBuilder pendingText = new();
 
     private ReceptionSession? capture;
+    private DecoderSelection selection = new("AUTO");
+    private int? audioLevel;
+    private int? previousAudioLevel;
     private (long FrequencyHz, char Mode)? lastTuning;
     private bool fax;
     private int imageRows;
 
-    public DigitalPage(RigControl? rig = null)
+    public DigitalPage(RigControl rig)
     {
         this.rig = rig;
-        if (rig is not null) rig.StatusChanged += OnRadioStatus;
+        rig.StatusChanged += OnRadioStatus;
+        modeBar = new DigitalModeBar(rig);
+        modeBar.ModeChanged += selected => SelectDecoder(new DecoderSelection(selected));
+        modeBar.PresetTuned += preset =>
+        {
+            if (!modeBar.SwitchDecoder) return;
+            if (modeBar.Mode != preset.Mode) modeBar.Mode = preset.Mode;
+            SelectDecoder(DecoderSelection.FromPreset(preset));
+        };
+        receiver.Controls.Add(mute);
+        mute.Click += (_, _) => ToggleMute();
+        LiveFuncStrip.Published += OnReceiverValue;
+        LiveFuncStrip.ConnectedChanged += OnReceiverConnection;
         Dock = DockStyle.Fill;
         Visible = false;
         var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 45, WrapContents = false };
@@ -49,10 +68,14 @@ internal sealed class DigitalPage : Panel
         var imagePage = new TabPage(L.T("Bild"));
         imagePage.Controls.Add(image);
         results.TabPages.AddRange([textPage, imagePage]);
-        Controls.AddRange([results, spectrum, status, mode, actions]);
-        mode.Text = L.T("Automatische Betriebsart") + "  ·  CW, RTTY, " + L.T("Wetterfax") + ", SSTV, WSPR";
+        Controls.AddRange([results, spectrum, status, mode, receiver, actions, modeBar]);
+        UpdateModeLabel();
 
-        SizeChanged += (_, _) => spectrum.Height = Math.Clamp((ClientSize.Height - 100) / 2, 64, 162);
+        SizeChanged += (_, _) =>
+        {
+            modeBar.Height = Math.Clamp(ClientSize.Height - 270, 140, 276);
+            spectrum.Height = Math.Clamp((ClientSize.Height - modeBar.Height - 180) / 2, 48, 162);
+        };
         refresh.Click += (_, _) => RefreshDevices();
         devices.HandleCreated += (_, _) => Theme.ApplyScrollbars(devices, Theme.Current.IsDark);
         devices.SelectedIndexChanged += (_, _) => UpdateButtons();
@@ -96,7 +119,7 @@ internal sealed class DigitalPage : Panel
     private void StartReception()
     {
         if (devices.SelectedItem is not AudioInputDevice device) return;
-        var running = new ReceptionSession();
+        var running = new ReceptionSession(selection);
         capture = running;
         textFormatter.Reset();
         pendingText.Clear();
@@ -106,7 +129,7 @@ internal sealed class DigitalPage : Panel
         imageRows = 0;
         results.TabPages[1].Text = L.T("Bild");
         results.SelectedIndex = 0;
-        mode.Text = L.T("Automatische Betriebsart") + "  ·  " + L.T("Suche läuft");
+        UpdateModeLabel();
         status.Text = L.T("Audioeingang wird geöffnet …");
 
         running.Work = Task.Factory.StartNew(() => Receive(device, running), CancellationToken.None,
@@ -118,38 +141,37 @@ internal sealed class DigitalPage : Panel
     private void Receive(AudioInputDevice device, ReceptionSession running)
     {
         var token = running.Stop.Token;
-        DecoderSettings settings = null!;
         DecoderEngine engine = null!;
-        int generation = 0;
+        DecoderSelection current = null!;
+        int rate = 0;
         SharedAudioInput.Read(device, token, sampleRate =>
         {
-            settings = new DecoderSettings(DecodeMode.Auto, sampleRate, 600, 20, .08,
-                2125, 170, 45.45, false, 1900, 120, 576);
-            generation = running.Generation;
-            engine = CreateDecoder(settings, running, generation);
+            rate = sampleRate;
+            current = running.Selection;
+            engine = CreateDecoder(rate, running, current);
             running.Results.Enqueue(() => status.Text = L.F("Audioempfang aktiv  ·  {0}  ·  {1:0.#} kHz", device.Name, sampleRate / 1000d));
         }, samples =>
         {
-            int current = running.Generation;
-            if (current != generation)
+            var next = running.Selection;
+            if (!ReferenceEquals(next, current))
             {
-                generation = current;
-                engine = CreateDecoder(settings, running, generation);
+                current = next;
+                engine = CreateDecoder(rate, running, current);
             }
             engine.Process(samples);
         });
     }
 
-    private DecoderEngine CreateDecoder(DecoderSettings settings, ReceptionSession running, int generation)
+    private DecoderEngine CreateDecoder(int rate, ReceptionSession running, DecoderSelection configuration)
     {
-        var engine = new DecoderEngine(settings);
+        var engine = new DecoderEngine(configuration.Settings(rate));
         int faxRow = 0;
         void Report(Action action)
         {
-            if (running.Generation != generation) return;
+            if (!ReferenceEquals(running.Selection, configuration)) return;
             running.Results.Enqueue(() =>
             {
-                if (running.Generation == generation) action();
+                if (ReferenceEquals(running.Selection, configuration)) action();
             });
         }
         void Status(string value) => Report(() => status.Text = value);
@@ -199,12 +221,63 @@ internal sealed class DigitalPage : Panel
 
     private void ResetRecognition()
     {
+        UpdateModeLabel();
         if (capture is not { } running || running.Stop.IsCancellationRequested) return;
-        running.Reset();
+        running.Reset(selection);
         spectrum.Reset();
         if (text.TextLength > 0) text.AppendText(Environment.NewLine);
         textFormatter.Reset();
-        mode.Text = L.T("Automatische Betriebsart") + "  ·  " + L.T("Suche läuft");
+    }
+
+    private void SelectDecoder(DecoderSelection next)
+    {
+        if (selection == next) return;
+        selection = next;
+        ResetRecognition();
+        UpdateButtons();
+    }
+
+    private void UpdateModeLabel()
+    {
+        if (selection.Mode == "AUTO")
+        {
+            mode.Text = L.T("Automatische Betriebsart") + "  ·  " + (capture is null
+                ? "CW, RTTY, " + L.T("Wetterfax") + ", SSTV, WSPR"
+                : L.T("Suche läuft"));
+            return;
+        }
+        mode.Text = L.T(DigitalPresets.Modes.First(item => item[0] == selection.Mode)[1]);
+        if (!DigitalPresets.IsDecodable(selection.Mode)) mode.Text += "  ·  " + L.T("nur Abstimmen");
+    }
+
+    private void OnReceiverValue(string key, string value)
+    {
+        if (key != "AF" || !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int level) || audioLevel == level) return;
+        audioLevel = level;
+        if (level > 0) previousAudioLevel = level;
+        UpdateMute();
+    }
+
+    private void OnReceiverConnection(bool connected)
+    {
+        if (!connected) audioLevel = previousAudioLevel = null;
+        UpdateMute();
+    }
+
+    private void ToggleMute()
+    {
+        var controller = LiveFuncStrip.Controller();
+        if (controller is not { Running: true } || audioLevel is null || previousAudioLevel is null) return;
+        int level = audioLevel == 0 ? previousAudioLevel.Value : 0;
+        controller.Set(LiveFuncs.ByKey("AF"), level.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private void UpdateMute()
+    {
+        mute.Enabled = audioLevel.HasValue && previousAudioLevel.HasValue && LiveFuncStrip.Controller() is { Running: true };
+        mute.Text = audioLevel == 0 ? L.T("Ton wieder einschalten") : L.T("Stumm");
+        mute.Kind = audioLevel == 0 ? ButtonKind.Primary : ButtonKind.Normal;
+        mute.Invalidate();
     }
 
     private void ReadResults()
@@ -236,6 +309,7 @@ internal sealed class DigitalPage : Panel
             }
             running.Stop.Dispose();
             capture = null;
+            UpdateModeLabel();
             UpdateButtons();
         }
     }
@@ -308,7 +382,7 @@ internal sealed class DigitalPage : Panel
         bool idle = capture is null;
         devices.Enabled = refresh.Enabled = idle;
         listen.Enabled = idle ? devices.SelectedItem is not null : !capture!.Stop.IsCancellationRequested;
-        reset.Enabled = !idle && listen.Enabled;
+        reset.Enabled = !idle && listen.Enabled && DigitalPresets.IsDecodable(selection.Mode);
         listen.Text = idle ? L.T("Empfang starten") : L.T("Empfang stoppen");
     }
 
@@ -324,13 +398,17 @@ internal sealed class DigitalPage : Panel
         devices.ForeColor = theme.Text;
         Theme.ApplyScrollbars(devices, theme.IsDark);
         Theme.ApplyScrollbars(text, theme.IsDark);
+        modeBar.ApplyTheme();
+        receiver.ApplyTheme();
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            if (rig is not null) rig.StatusChanged -= OnRadioStatus;
+            rig.StatusChanged -= OnRadioStatus;
+            LiveFuncStrip.Published -= OnReceiverValue;
+            LiveFuncStrip.ConnectedChanged -= OnReceiverConnection;
             timer.Dispose();
             if (capture is { } running)
             {
@@ -354,15 +432,15 @@ internal sealed class DigitalPage : Panel
         base.Dispose(disposing);
     }
 
-    private sealed class ReceptionSession
+    private sealed class ReceptionSession(DecoderSelection initialSelection)
     {
         public readonly CancellationTokenSource Stop = new();
         public readonly ConcurrentQueue<Action> Results = new();
         public Task Work = Task.CompletedTask;
-        private int generation;
+        private DecoderSelection selection = initialSelection;
 
-        public int Generation => Volatile.Read(ref generation);
-        public void Reset() => Interlocked.Increment(ref generation);
+        public DecoderSelection Selection => Volatile.Read(ref selection);
+        public void Reset(DecoderSelection value) => Volatile.Write(ref selection, value with { });
     }
 }
 

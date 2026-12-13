@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace Ft991aBackup.Digital;
 
-internal enum DecodeMode { CW, RTTY, FAX, SSTV, WSPR, Auto }
+internal enum DecodeMode { CW, RTTY, FAX, SSTV, WSPR, Auto, SpectrumOnly }
 
 internal sealed record DecoderSettings(
     DecodeMode Mode,
@@ -28,7 +28,8 @@ internal sealed record DecoderSettings(
     int WsprSearchWidth = 200,
     int WsprMinimumSync = 20,
     int WsprStartToleranceMs = 2000,
-    bool FaxAutoStart = true);
+    bool FaxAutoStart = true,
+    bool CwAutoTune = false);
 
 internal sealed class DecoderEngine
 {
@@ -107,12 +108,13 @@ internal sealed class DecoderEngine
     {
         if (samples.Length == 0) return;
         var rms = AnalyzeRms(samples);
-        var spectrum = publishSpectrum || _settings.Mode == DecodeMode.Auto
+        var spectrum = publishSpectrum || _settings.Mode == DecodeMode.Auto || _settings.CwAutoTune
             ? AnalyzeSpectrum(samples, _settings.SampleRate)
             : [];
         if (publishSpectrum) SpectrumReady?.Invoke(spectrum, rms);
         switch (_settings.Mode)
         {
+            case DecodeMode.CW when _settings.CwAutoTune: ProcessAuto(samples, spectrum, rms); break;
             case DecodeMode.CW: ProcessCw(samples); break;
             case DecodeMode.RTTY: ProcessRtty(samples); break;
             case DecodeMode.FAX: ProcessFax(samples); break;
@@ -159,6 +161,7 @@ internal sealed class DecoderEngine
         var detectedSettings = _settings with
         {
             Mode = result.Mode,
+            CwAutoTune = false,
             CwTone = result.Mode == DecodeMode.CW ? result.PrimaryFrequency : _settings.CwTone,
             CwWpm = result.Mode == DecodeMode.CW && result.CwWpm > 0 ? result.CwWpm : _settings.CwWpm,
             RttyMark = result.Mode == DecodeMode.RTTY ? result.PrimaryFrequency : _settings.RttyMark,

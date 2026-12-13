@@ -88,7 +88,7 @@ internal sealed class AutoModeDetector
 
     public void Process(short[] samples, float[] spectrum, double maximumFrequency, float rms)
     {
-        _sstvProbe.Process(samples);
+        if (!_defaults.CwAutoTune) _sstvProbe.Process(samples);
         _cwAudio.AddRange(samples);
         var maximumCwSamples = _sampleRate * 10;
         if (_cwAudio.Count > maximumCwSamples)
@@ -157,6 +157,11 @@ internal sealed class AutoModeDetector
         if (_elapsed < 2) return;
 
         var peaks = FindHistogramPeaks(maximumFrequency);
+        if (_defaults.CwAutoTune)
+        {
+            if (_elapsed >= 4 && peaks.Count > 0) TryEmitCw(peaks[0].Frequency);
+            return;
+        }
         if (_cwFrequencyHint is double selectedFrequency &&
             TryDetectCw(selectedFrequency, out var selectedCwFrequency, out var selectedCwWpm, out var selectedCwQuality))
         {
@@ -262,15 +267,7 @@ internal sealed class AutoModeDetector
 
         // Give a weaker alternating FSK tone time to accumulate before a
         // single keyed RTTY tone can be mistaken for Morse code.
-        if (_elapsed >= 4 && peaks.Count > 0 &&
-            TryDetectCw(peaks[0].Frequency, out var cwFrequency, out var cwWpm, out var cwQuality))
-        {
-            var confidence = Math.Clamp((int)Math.Round(72 + cwQuality * 22), 72, 96);
-            Emit(new AutoDetectionResult(DecodeMode.CW, confidence,
-                L.F("CW erkannt · Ton {0:0} Hz · Tempo {1} WPM", cwFrequency, cwWpm),
-                cwFrequency, 0, "Auto (VIS)", cwWpm));
-            return;
-        }
+        if (_elapsed >= 4 && peaks.Count > 0 && TryEmitCw(peaks[0].Frequency)) return;
 
         if (_continuous >= 10 && peaks.Count >= 3)
         {
@@ -285,6 +282,16 @@ internal sealed class AutoModeDetector
                     L.F("FAX-Kandidat · FM-Bereich um {0:0} Hz", carrier), carrier));
             }
         }
+    }
+
+    private bool TryEmitCw(double peakFrequency)
+    {
+        if (!TryDetectCw(peakFrequency, out var frequency, out var wpm, out var quality)) return false;
+        var confidence = Math.Clamp((int)Math.Round(72 + quality * 22), 72, 96);
+        Emit(new AutoDetectionResult(DecodeMode.CW, confidence,
+            L.F("CW erkannt · Ton {0:0} Hz · Tempo {1} WPM", frequency, wpm),
+            frequency, 0, "Auto (VIS)", wpm));
+        return true;
     }
 
     /// <summary>

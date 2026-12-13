@@ -10,6 +10,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 - Kopfbereich: „by dg1mlk.de“ unter dem Programmnamen, ein Klick öffnet die Programmseite.
 - Kopfbereich: Frequenzanzeige 70 px schmaler, das NF-Spektrum bekommt den Platz.
 - Live: neu angeordnet – Frequenzzeile kompakt (Band und Betriebsart als Auswahl, Knopfreihen mit ▾), vier Spalten Empfang / Filter / Senden / FM, CW und Anzeige; Schalter als Knopf-Raster, nur Regler als eigene Zeilen. Deutlich weniger Scrollen.
+- Digital: Betriebsart wählbar (Automatik, CW, RTTY, Wetterfax, SSTV, WSPR, FT8, FT4, PSK31) mit Frequenzvorschlägen je Band, Decoder schaltet beim Einstellen mit; AF GAIN, Rauschsperre und Stumm direkt im Reiter; CW-Ton wird nachgeführt.
 - Live: PROC und MIC-EQ zeigen den Zustand richtig an (das Gerät meldet 0/1, nicht 1/2 wie im CAT-Handbuch).
 - Kopfanzeige: Betriebsarten-Menü mit gut lesbarer Schrift, aktuelle Betriebsart hervorgehoben.
 - Neuer Reiter „Baken“: die 18 Baken des NCDXF/IARU-Bakenprojekts (14,100 bis 28,200 MHz). Er zeigt live, welche Bake gerade auf welcher Frequenz sendet und wann jede Bake auf dem gewählten Band dran ist; mit eigenem Locator auch Entfernung und Richtung. Ein Klick stellt die Frequenz in CW ein.
