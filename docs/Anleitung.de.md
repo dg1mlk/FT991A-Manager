@@ -116,7 +116,7 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 - Wetterfax des Deutschen Wetterdienstes: in USB 1,9 kHz unter der angegebenen Trägerfrequenz einstellen.
 
 ## KW-Hörplan
-Der Reiter listet deutschsprachige Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de).
+Der Reiter listet Kurzwellensendungen aus dem EiBi-Sendeplan (eibispace.de) – wählbar nach Sprache.
 
 **Liste:**
 - Spalten: Sendezeit in UTC und Ortszeit, Frequenz, Band, Sender (mit weiteren Sprachen), Sendetage, Land und Zielgebiet.
@@ -124,7 +124,11 @@ Der Reiter listet deutschsprachige Kurzwellensendungen aus dem EiBi-Sendeplan (e
 - Die Sendung, auf der das Gerät gerade steht, ist hervorgehoben.
 - **Klick auf eine Sendung** stellt die Frequenz in AM am FT-991A ein.
 
-**Filter:** Band, „Sender suchen“ und „nur jetzt auf Sendung“.
+**Filter:**
+- **Sprache:** Deutsch, Englisch, Französisch, Spanisch, Italienisch und weitere 16 Sprachen oder „Alle Sprachen“. Vorgewählt ist die Sprache der Oberfläche. Sendungen mit mehreren Sprachen zeigen diese in Klammern hinter dem Sender.
+- **Band.**
+- **Suchen:** Sendername, Frequenz, Land (ITU-Kürzel wie `AUT`, `CHN`) oder Zielgebiet (z. B. `Eu`).
+- **„nur jetzt auf Sendung“.**
 
 **Empfänger:** ATT, IPO/AMP, DNR und DNR-Stufe lassen sich direkt im Reiter schalten. Es ist derselbe Stand wie im Live-Betrieb.
 

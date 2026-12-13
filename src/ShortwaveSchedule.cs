@@ -16,6 +16,8 @@ namespace Ft991aBackup
         public double Khz;
         public int StartMin, EndMin;          // Minuten UTC, EndMin 1440 = 24:00
         public string Days = "", Itu = "", Station = "", Languages = "", Target = "", Site = "";
+        /// <summary>Sendung enthält diese Sprache (EiBi-Code, z. B. „D“); null = jede.</summary>
+        public bool HasLanguage(string code) { return code == null || Languages.Split(',').Any(x => x.Trim() == code); }
         public int Persistence;
         public string StartDate = "", StopDate = ""; // ddmm, nur bei befristeten Sendungen
 
@@ -163,7 +165,26 @@ namespace Ft991aBackup
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FT991A-Backup", "kw-hoerplan.csv"); }
         }
 
-        /// <summary>Deutschsprachige Kurzwellen-Einträge aus einer EiBi-CSV (Spalten durch „;“ getrennt).</summary>
+        /// <summary>Sprachauswahl im KW-Hörplan: EiBi-Sprachcode und deutscher Name (Anzeige über L.T).</summary>
+        public static readonly string[][] LanguageChoices =
+        {
+            new[] { "D", "Deutsch" }, new[] { "E", "Englisch" }, new[] { "F", "Französisch" }, new[] { "S", "Spanisch" }, new[] { "I", "Italienisch" },
+            new[] { "P", "Portugiesisch" }, new[] { "NL", "Niederländisch" }, new[] { "R", "Russisch" }, new[] { "UI", "Ukrainisch" },
+            new[] { "RO", "Rumänisch" }, new[] { "TU", "Türkisch" }, new[] { "A", "Arabisch" }, new[] { "FS", "Persisch" },
+            new[] { "M", "Chinesisch" }, new[] { "J", "Japanisch" }, new[] { "K", "Koreanisch" }, new[] { "VN", "Vietnamesisch" },
+            new[] { "HI", "Hindi" }, new[] { "IN", "Indonesisch" }, new[] { "HA", "Hausa" }, new[] { "AM", "Amharisch" }
+        };
+
+        /// <summary>Standardsprache passend zur Oberfläche (de→D, en→E, fr→F, es→S, it→I).</summary>
+        public static string DefaultLanguage()
+        {
+            switch (L.Code) { case "en": return "E"; case "fr": return "F"; case "es": return "S"; case "it": return "I"; default: return "D"; }
+        }
+
+        /// <summary>Kennzeichen in der Kopfzeile: Datei enthält alle Sprachen (ältere Stände nur deutsch).</summary>
+        public const string AllLanguagesMark = "alle Sprachen";
+
+        /// <summary>Kurzwellen-Einträge aller Sprachen aus einer EiBi-CSV (Spalten durch „;“ getrennt); ohne reine Zeitzeichen/CW/RTTY („-TS“, „-CW“ …).</summary>
         public static List<Broadcast> Parse(IEnumerable<string> lines)
         {
             var list = new List<Broadcast>();
@@ -175,7 +196,7 @@ namespace Ft991aBackup
                 double khz;
                 if (!double.TryParse(c[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out khz) || khz < MinKhz || khz > MaxKhz) continue;
                 var langs = c[5].Split(',').Select(x => x.Trim()).ToArray();
-                if (!langs.Contains("D")) continue;
+                if (!langs.Any(x => x.Length > 0 && x[0] != '-')) continue;
                 var tm = Regex.Match(c[1].Trim(), "^(\\d{2})(\\d{2})-(\\d{2})(\\d{2})$");
                 if (!tm.Success) continue;
                 int s = int.Parse(tm.Groups[1].Value) * 60 + int.Parse(tm.Groups[2].Value);
@@ -210,6 +231,8 @@ namespace Ft991aBackup
                 if (File.Exists(CacheFile))
                 {
                     var lines = File.ReadAllLines(CacheFile, Encoding.UTF8);
+                    // älterer Stand nur mit deutschen Sendungen -> mitgelieferten Plan nehmen, bis neu geladen ist
+                    if (!(lines.FirstOrDefault() ?? "").Contains(AllLanguagesMark)) throw new InvalidDataException();
                     var list = Parse(lines);
                     if (list.Count > 0) { source = SourceText(lines); return list; }
                 }
@@ -238,7 +261,7 @@ namespace Ft991aBackup
             return m.Success ? "EiBi " + m.Groups[1].Value.ToUpperInvariant() + ", " + L.T("Stand") + " " + m.Groups[4].Value + "." + m.Groups[3].Value + "." + m.Groups[2].Value : "EiBi";
         }
 
-        /// <summary>Plan der laufenden Saison laden und die deutschsprachigen Einträge speichern. Liefert die Anzahl.</summary>
+        /// <summary>Plan der laufenden Saison laden und die Kurzwellen-Einträge speichern. Liefert die Anzahl.</summary>
         public static async Task<int> DownloadAsync()
         {
             string season = SeasonFor(DateTime.UtcNow);
@@ -258,8 +281,8 @@ namespace Ft991aBackup
                 var all = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
                 if (all.Length == 0 || !all[0].StartsWith("kHz", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(L.T("Unerwartetes Dateiformat"));
                 var german = all.Where(l => Parse(new[] { l }).Count > 0).ToList();
-                if (german.Count == 0) throw new InvalidDataException(L.T("Keine deutschsprachigen Sendungen gefunden"));
-                german.Insert(0, "# EiBi " + season + ", geladen " + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " – Quelle: www.eibispace.de");
+                if (german.Count == 0) throw new InvalidDataException(L.T("Keine Sendungen gefunden"));
+                german.Insert(0, "# EiBi " + season + ", geladen " + DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " – Quelle: www.eibispace.de – " + AllLanguagesMark);
                 Directory.CreateDirectory(Path.GetDirectoryName(CacheFile));
                 File.WriteAllLines(CacheFile, german, new UTF8Encoding(false));
                 return german.Count - 1;
@@ -280,6 +303,7 @@ namespace Ft991aBackup
                 if (!File.Exists(CacheFile)) return true;
                 if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(CacheFile)).TotalDays > 7) return true;
                 var head = File.ReadLines(CacheFile).FirstOrDefault() ?? "";
+                if (!head.Contains(AllLanguagesMark)) return true;
                 string season = SeasonFor(DateTime.UtcNow);
                 return !head.StartsWith("# EiBi " + season) && !head.StartsWith("# EiBi " + PreviousSeason(season));
             }

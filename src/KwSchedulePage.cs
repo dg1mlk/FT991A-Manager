@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace Ft991aBackup
 {
-    /// <summary>Reiter „KW-Hörplan“: deutschsprachige Kurzwellensendungen (EiBi), Klick stellt die Frequenz in AM ein.</summary>
+    /// <summary>Reiter „KW-Hörplan“: Kurzwellensendungen nach Sprache (EiBi), Klick stellt die Frequenz in AM ein.</summary>
     public sealed class KwSchedulePage : Panel
     {
         private readonly RigControl rig;
@@ -19,6 +19,7 @@ namespace Ft991aBackup
         public bool AutoUpdate = true;
 
         private readonly ModernCombo bandFilter = new ModernCombo { Width = 118 };
+        private readonly ModernCombo langFilter = new ModernCombo { Width = 150, MaxDropDownItems = 24 };
         private readonly TextBox search = new TextBox { Width = 160, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f) };
         private readonly CheckBox onlyNow = new CheckBox { Text = L.T("nur jetzt auf Sendung"), AutoSize = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
         private readonly ModernButton refresh = new ModernButton(L.T("Aktualisieren"));
@@ -46,11 +47,18 @@ namespace Ft991aBackup
             bandFilter.Items.Add(L.T("Alle Bänder"));
             bandFilter.Items.AddRange(ShortwaveSchedule.BandNames);
             bandFilter.SelectedIndex = 0;
+            langFilter.Items.Add(L.T("Alle Sprachen"));
+            foreach (var l in ShortwaveSchedule.LanguageChoices) langFilter.Items.Add(L.T(l[1]));
+            int li = Array.FindIndex(ShortwaveSchedule.LanguageChoices, l => l[0] == ShortwaveSchedule.DefaultLanguage());
+            langFilter.SelectedIndex = li + 1;
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false };
+            top.Controls.Add(MutedLabel(L.T("Sprache")));
+            langFilter.Margin = new Padding(0, 4, 12, 0); top.Controls.Add(langFilter);
             top.Controls.Add(MutedLabel("Band"));
             bandFilter.Margin = new Padding(0, 4, 12, 0); top.Controls.Add(bandFilter);
-            top.Controls.Add(MutedLabel(L.T("Sender suchen")));
+            search.PlaceholderText = L.T("Sender, Land, kHz");
+            top.Controls.Add(MutedLabel(L.T("Suchen")));
             search.Margin = new Padding(0, 6, 8, 0); top.Controls.Add(search);
             top.Controls.Add(onlyNow);
             refresh.Margin = new Padding(16, 1, 0, 0); top.Controls.Add(refresh);
@@ -75,6 +83,7 @@ namespace Ft991aBackup
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && list.SelectedItem is Broadcast b) TuneTo(b); };
             list.Resize += (s, e) => { header.Invalidate(); list.Invalidate(); };
             bandFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
+            langFilter.SelectedIndexChanged += (s, e) => ApplyFilter();
             search.TextChanged += (s, e) => ApplyFilter();
             onlyNow.CheckedChanged += (s, e) => ApplyFilter();
             refresh.Click += (s, e) => Download();
@@ -132,10 +141,13 @@ namespace Ft991aBackup
         {
             var now = DateTime.UtcNow;
             string band = bandFilter.SelectedIndex > 0 ? Convert.ToString(bandFilter.SelectedItem) : null;
+            string lang = SelectedLanguage;
             string q = search.Text.Trim();
             var wanted = all.Where(b => b.ActiveInSeason(now) && !b.Expired(now)
+                                   && b.HasLanguage(lang)
                                    && (band == null || b.Band == band)
-                                   && (q.Length == 0 || b.Station.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || b.Khz.ToString(CultureInfo.InvariantCulture).StartsWith(q))
+                                   && (q.Length == 0 || b.Station.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || b.Khz.ToString(CultureInfo.InvariantCulture).StartsWith(q)
+                                       || string.Equals(b.Itu, q, StringComparison.OrdinalIgnoreCase) || b.Target.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
                                    && (!onlyNow.Checked || b.OnAir(now))).ToList();
             var selected = list.SelectedItem as Broadcast;
             list.BeginUpdate();
@@ -221,7 +233,7 @@ namespace Ft991aBackup
                 cell(3, b.Khz.ToString("0.##", CultureInfo.GetCultureInfo("de-DE")), t.Text, mono);
             cell(4, b.Band, t.Muted, null);
             using (var bold = new Font("Segoe UI Semibold", 10f))
-                cell(5, b.Station + (b.Languages != "D" ? "  (" + b.Languages.Replace(",", ", ") + ")" : ""), onAir ? t.Accent : t.Text, bold);
+                cell(5, b.Station + (b.Languages != SelectedLanguage ? "  (" + b.Languages.Replace(",", ", ") + ")" : ""), onAir ? t.Accent : t.Text, bold);
             cell(6, DaysText(b.Days), t.Muted, null);
             cell(7, b.Itu, t.Muted, null);
             cell(8, b.Target, t.Muted, null);
@@ -267,6 +279,9 @@ namespace Ft991aBackup
             try { BeginInvoke(a); } catch (InvalidOperationException) { }
         }
 
+        /// <summary>Gewählte Sprache als EiBi-Code, null = alle.</summary>
+        private string SelectedLanguage { get { return langFilter.SelectedIndex > 0 ? ShortwaveSchedule.LanguageChoices[langFilter.SelectedIndex - 1][0] : null; } }
+
         public void ApplyTheme()
         {
             var t = Theme.Current;
@@ -277,6 +292,7 @@ namespace Ft991aBackup
             hint.BackColor = t.Surface; hint.ForeColor = t.Muted;
             search.BackColor = t.Surface2; search.ForeColor = t.Text;
             bandFilter.BackColor = t.Surface2; bandFilter.ForeColor = t.Text;
+            langFilter.BackColor = t.Surface2; langFilter.ForeColor = t.Text;
             onlyNow.ForeColor = t.Text;
             if (state.ForeColor != t.Danger) state.ForeColor = t.Muted;
             foreach (Control c in Controls) ColorMuted(c, t);

@@ -448,3 +448,28 @@ Neu¦New¦Nouveau¦Nuevo¦Novità
 Geändert¦Changed¦Modifié¦Cambiado¦Modificato
 Behoben¦Fixed¦Corrigé¦Corregido¦Corretto
 Entfernt¦Removed¦Supprimé¦Eliminado¦Rimosso
+# ---------- KW-Hörplan: Sprachen
+Alle Sprachen¦All languages¦Toutes les langues¦Todos los idiomas¦Tutte le lingue
+Sender, Land, kHz¦Station, country, kHz¦Station, pays, kHz¦Emisora, país, kHz¦Emittente, paese, kHz
+Keine Sendungen gefunden¦No broadcasts found¦Aucune émission trouvée¦No se encontraron emisiones¦Nessuna trasmissione trovata
+Deutsch¦German¦Allemand¦Alemán¦Tedesco
+Englisch¦English¦Anglais¦Inglés¦Inglese
+Französisch¦French¦Français¦Francés¦Francese
+Spanisch¦Spanish¦Espagnol¦Español¦Spagnolo
+Italienisch¦Italian¦Italien¦Italiano¦Italiano
+Portugiesisch¦Portuguese¦Portugais¦Portugués¦Portoghese
+Niederländisch¦Dutch¦Néerlandais¦Neerlandés¦Olandese
+Russisch¦Russian¦Russe¦Ruso¦Russo
+Ukrainisch¦Ukrainian¦Ukrainien¦Ucraniano¦Ucraino
+Rumänisch¦Romanian¦Roumain¦Rumano¦Rumeno
+Türkisch¦Turkish¦Turc¦Turco¦Turco
+Arabisch¦Arabic¦Arabe¦Árabe¦Arabo
+Persisch¦Persian¦Persan¦Persa¦Persiano
+Chinesisch¦Chinese¦Chinois¦Chino¦Cinese
+Japanisch¦Japanese¦Japonais¦Japonés¦Giapponese
+Koreanisch¦Korean¦Coréen¦Coreano¦Coreano
+Vietnamesisch¦Vietnamese¦Vietnamien¦Vietnamita¦Vietnamita
+Hindi¦Hindi¦Hindi¦Hindi¦Hindi
+Indonesisch¦Indonesian¦Indonésien¦Indonesio¦Indonesiano
+Hausa¦Hausa¦Haoussa¦Hausa¦Hausa
+Amharisch¦Amharic¦Amharique¦Amárico¦Amarico

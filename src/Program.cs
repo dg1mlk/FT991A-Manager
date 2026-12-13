@@ -207,7 +207,7 @@ namespace Ft991aBackup
                 ok &= upOk;
             }
             {
-                // KW-Hörplan: nur deutschsprachige KW-Einträge, Saison, Sendezeiten über Mitternacht, Tagesangaben
+                // KW-Hörplan: KW-Einträge aller Sprachen (ohne Zeitzeichen u. ä.), Sprachfilter, Saison, Sendezeiten über Mitternacht, Tagesangaben
                 var kw = ShortwaveSchedule.Parse(new[]
                 {
                     "kHz:75;Time(UTC):93;Days:59;ITU:49;Station:201;Lng:49;Target:62;Remarks:135;P:35;Start:60;Stop:60;",
@@ -216,6 +216,7 @@ namespace Ft991aBackup
                     "9670;1000-1100;;D;Englisch;E;Eu;n;1;;",
                     "639;0600-0700;;G;Mittelwelle;D;ME;/CYP;1;;",
                     "6070;0000-2400;;D;Inaktiv;D;Eu;r;8;;",
+                    "4996;0000-2400;;RUS;RWM Zeitzeichen;-TS;Eu;;1;;",
                     "5920;0700-2200;1.Su;EQA;Test;D;CEu;/D-we;2;;"
                 });
                 var sat = new DateTime(2026, 4, 25, 23, 30, 0, DateTimeKind.Utc);   // Samstag 23:30 UTC (Sommer)
@@ -223,7 +224,7 @@ namespace Ft991aBackup
                 var mon = new DateTime(2026, 4, 27, 23, 30, 0, DateTimeKind.Utc);   // Montag 23:30 = Sendetag Montag, keine Sendung
                 var gold = kw.FirstOrDefault(b => b.Khz == 3975);
                 var andes = kw.FirstOrDefault(b => b.Khz == 5920);
-                bool kwOk = kw.Count == 3 && gold != null && andes != null
+                bool kwOk = kw.Count == 4 && kw.Count(b => b.HasLanguage("D")) == 3 && kw.Single(b => b.HasLanguage("E") && !b.HasLanguage("D")).Khz == 9670 && kw.All(b => b.HasLanguage(null)) && gold != null && andes != null
                     && ShortwaveSchedule.SeasonFor(new DateTime(2026, 12, 13)) == "b26" && ShortwaveSchedule.SeasonFor(new DateTime(2027, 2, 1)) == "b26"
                     && ShortwaveSchedule.SeasonFor(new DateTime(2026, 7, 1)) == "a26" && ShortwaveSchedule.PreviousSeason("a27") == "b26"
                     && ShortwaveSchedule.BandOf(6150) == "49 m" && ShortwaveSchedule.BandOf(3975) == "75 m"
@@ -235,7 +236,8 @@ namespace Ft991aBackup
                 var goldDays = new Broadcast { StartMin = gold.StartMin, EndMin = gold.EndMin, Days = gold.Days, Persistence = 1 };
                 kwOk &= goldDays.OnAir(sat) && goldDays.OnAir(sun) && !goldDays.OnAir(mon) && !gold.OnAir(sat);
                 var builtIn = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
-                kwOk &= builtIn.Count > 40 && builtIn.All(b => b.Languages.Split(',').Contains("D") && b.Khz >= 2300);
+                kwOk &= builtIn.Count(b => b.HasLanguage("D")) > 40 && builtIn.Count(b => b.HasLanguage("E")) > 500 && builtIn.All(b => b.Khz >= 2300)
+                    && ShortwaveSchedule.LanguageChoices.All(l => builtIn.Any(b => b.HasLanguage(l[0])));
                 Console.WriteLine("KW-Hörplan: " + builtIn.Count + " Sendungen im Programm, " + (kwOk ? "OK" : "FEHLER"));
                 ok &= kwOk;
             }

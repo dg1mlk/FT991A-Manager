@@ -6,6 +6,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 
 ### Neu
 - **Hilfe im Programm** (Knopf „Hilfe“ oben rechts oder Taste F1): ausführliche Anleitung zu allen Reitern mit Kapitelliste und Suche; F1 öffnet direkt das Kapitel zum offenen Reiter. Unter „Versionen und Änderungen“ stehen alle Änderungen seit der ersten Version. Die Anleitung ist vorerst deutsch, Übersetzungen folgen.
+- **KW-Hörplan in allen Sprachen:** Auswahl „Sprache“ mit Deutsch, Englisch, Französisch, Spanisch, Italienisch und 16 weiteren Sprachen oder alle; vorgewählt ist die Sprache der Oberfläche. Die Suche findet jetzt auch Land und Zielgebiet. Der beiliegende Plan enthält rund 7.000 Sendungen; ein älterer, nur deutscher Stand wird automatisch neu geladen.
 
 ## [0.0.04] – 2026-12-13
 
