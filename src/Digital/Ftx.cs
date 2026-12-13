@@ -198,6 +198,41 @@ internal static partial class Ftx
         return tones;
     }
 
+    internal static readonly byte[,] Costas4 = { { 0, 1, 3, 2 }, { 1, 0, 2, 3 }, { 2, 3, 1, 0 }, { 3, 2, 0, 1 } };
+    internal static readonly byte[] Gray4 = [0, 1, 3, 2];
+    private static readonly byte[] Ft4Xor = [0x4A, 0x5E, 0x89, 0xB4, 0xB0, 0x8A, 0x79, 0x55, 0xBE, 0x28];
+
+    /// <summary>FT4 verwürfelt die 77 Bit vor CRC und LDPC (keine langen Nullfolgen); zweimal angewandt hebt es sich auf.</summary>
+    internal static void Ft4Scramble(byte[] payload)
+    {
+        for (var i = 0; i < 10; i++) payload[i] ^= Ft4Xor[i];
+    }
+
+    /// <summary>10 Byte Nutzdaten → 105 FT4-Töne (0–3): Rampe · Costas · 29 Daten · Costas · 29 · Costas · 29 · Costas · Rampe.</summary>
+    internal static byte[] Ft4Tones(byte[] payload)
+    {
+        var scrambled = (byte[])payload.Clone();
+        Ft4Scramble(scrambled);
+        var codeword = Encode174(AddCrc(scrambled));
+        var tones = new byte[105];
+        var bit = 0;
+        for (var i = 0; i < 105; i++)
+        {
+            if (i == 0 || i == 104) tones[i] = 0;
+            else if (i is >= 1 and < 5) tones[i] = Costas4[0, i - 1];
+            else if (i is >= 34 and < 38) tones[i] = Costas4[1, i - 34];
+            else if (i is >= 67 and < 71) tones[i] = Costas4[2, i - 67];
+            else if (i is >= 100 and < 104) tones[i] = Costas4[3, i - 100];
+            else
+            {
+                var bits2 = 0;
+                for (var b = 0; b < 2; b++, bit++) bits2 = (bits2 << 1) | ((codeword[bit / 8] >> (7 - bit % 8)) & 1);
+                tones[i] = Gray4[bits2];
+            }
+        }
+        return tones;
+    }
+
     /// <summary>Für den Selbsttest: das zu den Nutzdaten gehörende Codewort als Bits.</summary>
     internal static byte[] CodewordBits(byte[] payload)
     {

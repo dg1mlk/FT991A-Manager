@@ -1,4 +1,4 @@
-// FT8-Encoder (GFSK-Audio) und -Decoder (15-s-Takt, Costas-Sync, LDPC).
+// FT8/FT4: Encoder (GFSK-Audio) und Decoder (Takt nach PC-Uhr, Costas-Sync, LDPC).
 // Verfahren nach ft8_lib von Kārlis Goba (MIT-Lizenz, siehe THIRD-PARTY-NOTICES.txt).
 #nullable enable
 using System;
@@ -10,34 +10,45 @@ using System.Threading.Tasks;
 
 namespace Ft991aBackup.Digital;
 
-/// <summary>Eine empfangene FT8-Meldung.</summary>
-internal sealed record Ft8Spot(DateTimeOffset Time, int Snr, double Dt, double AudioHz, string Message)
+/// <summary>Kennwerte von FT8 bzw. FT4. Rate: interne Abtastrate, bei der ein Symbol genau SymbolSamples lang ist.</summary>
+internal sealed record FtxProtocol(string Name, char Marker, double SymbolPeriod, double SlotSeconds, int Tones, double Bt,
+    double Rate, int SymbolSamples, int TotalSymbols)
 {
-    internal string Line => string.Create(CultureInfo.InvariantCulture, $"{Time:HHmmss} {Snr,4} {Dt,5:0.0;-0.0;0.0} {AudioHz,5:0} ~  {Message}\n");
+    internal static readonly FtxProtocol Ft8 = new("FT8", '~', 0.16, 15, 8, 2.0, 12800, 2048, 79);
+    internal static readonly FtxProtocol Ft4 = new("FT4", '+', 0.048, 7.5, 4, 1.0, 32000.0 / 3, 512, 105);
+
+    internal double ToneSpacing => 1 / SymbolPeriod;
+    internal bool IsFt4 => Tones == 4;
+    internal byte[] TonesFor(byte[] payload) => IsFt4 ? Ftx.Ft4Tones(payload) : Ftx.Ft8Tones(payload);
+}
+
+/// <summary>Eine empfangene FT8- oder FT4-Meldung.</summary>
+internal sealed record FtxSpot(string Mode, DateTimeOffset Time, int Snr, double Dt, double AudioHz, string Message)
+{
+    internal string Line => string.Create(CultureInfo.InvariantCulture,
+        $"{Time:HHmmss} {Snr,4} {Dt,5:0.0;-0.0;0.0} {AudioHz,5:0} {(Mode == "FT4" ? '+' : '~')}  {Message}\n");
 }
 
 /// <summary>
-/// Erzeugt das FT8-Sendesignal: 79 Töne im Abstand 6,25 Hz, 0,16 s je Ton, weiche Frequenzübergänge (GFSK, BT = 2)
-/// und weiches Ein-/Ausblenden. Das Programm sendet damit nichts – nur Selbsttest; Senden erst nach Freigabe (TxGuard).
+/// Erzeugt das Sendesignal: FT8 79 Töne (6,25 Hz, 0,16 s, GFSK BT 2), FT4 105 Töne (20,83 Hz, 48 ms, GFSK BT 1),
+/// mit weichem Ein-/Ausblenden. Das Programm sendet damit nichts – nur Selbsttest; Senden erst nach Freigabe (TxGuard).
 /// </summary>
-internal static class Ft8Encoder
+internal static class FtxEncoder
 {
-    internal const double SymbolPeriod = 0.16, ToneSpacing = 6.25, Bt = 2.0;
+    /// <summary>Text → Töne; null, wenn sich der Text nicht kodieren lässt.</summary>
+    internal static byte[]? Tones(FtxProtocol protocol, string message, FtxCallHash? table = null) =>
+        Ftx.Pack(message, table) is { } payload ? protocol.TonesFor(payload) : null;
 
-    /// <summary>Text → 79 Töne; null, wenn sich der Text nicht als FT8-Meldung kodieren lässt.</summary>
-    internal static byte[]? Tones(string message, FtxCallHash? table = null) =>
-        Ftx.Pack(message, table) is { } payload ? Ftx.Ft8Tones(payload) : null;
-
-    /// <summary>Audio (-1 … 1) der Länge 79 × 0,16 s = 12,64 s; Ton 0 liegt bei baseHz.</summary>
-    internal static float[] Audio(byte[] tones, int sampleRate, double baseHz, double amplitude = 1.0)
+    /// <summary>Audio (-1 … 1); Ton 0 liegt bei baseHz.</summary>
+    internal static float[] Audio(FtxProtocol protocol, byte[] tones, int sampleRate, double baseHz, double amplitude = 1.0)
     {
-        var sps = (int)Math.Round(sampleRate * SymbolPeriod);
+        var sps = (int)Math.Round(sampleRate * protocol.SymbolPeriod);
         var count = tones.Length;
         var wave = count * sps;
         var dphi = new double[wave + 2 * sps];
         var peak = 2 * Math.PI / sps;
         Array.Fill(dphi, 2 * Math.PI * baseHz / sampleRate);
-        var pulse = Pulse(sps, Bt);
+        var pulse = Pulse(sps, protocol.Bt);
         for (var i = 0; i < count; i++)
             for (var j = 0; j < 3 * sps; j++) dphi[i * sps + j] += peak * tones[i] * pulse[j];
         // gedachte Töne vor dem ersten und nach dem letzten Symbol
@@ -53,7 +64,8 @@ internal static class Ft8Encoder
             signal[k] = (float)(amplitude * Math.Sin(phi));
             phi = (phi + dphi[k + sps]) % (2 * Math.PI);
         }
-        var ramp = sps / 8;
+        // FT8: 1/8 Symbol, FT4: ganzes Rampensymbol
+        var ramp = protocol.IsFt4 ? sps : sps / 8;
         for (var i = 0; i < ramp; i++)
         {
             var env = (float)((1 - Math.Cos(Math.PI * i / ramp)) / 2);
@@ -87,32 +99,25 @@ internal static class Ft8Encoder
 }
 
 /// <summary>
-/// FT8-Empfang: Audio wird auf 12,8 kHz umgesetzt und im 15-s-Raster der PC-Uhr (UTC) gesammelt.
+/// FT8/FT4-Empfang: Audio wird auf die interne Rate umgesetzt und im Takt der PC-Uhr (UTC) gesammelt.
 /// Nach jedem Takt: Wasserfall (2-fach überabgetastet in Zeit und Frequenz), Costas-Suche, LDPC, CRC.
 /// </summary>
-internal sealed class Ft8Decoder
+internal sealed class FtxDecoder
 {
-    internal const int Rate = 12800;
-    private const int SymbolSamples = 2048, Nfft = 4096, TimeOsr = 2, FreqOsr = 2;
-    private const int SlotSeconds = 15, SlotSamples = Rate * SlotSeconds;
-    private const int Blocks = 93; // 15 s / 0,16 s
-    private const int MinBin = 32, MaxBin = 481; // 200 … 3000 Hz in Tonschritten (6,25 Hz)
-    private const int NumBins = MaxBin - MinBin;
-    private const int BlockStride = TimeOsr * FreqOsr * NumBins;
+    private const int TimeOsr = 2, FreqOsr = 2;
     private const int MaxCandidates = 140, LdpcIterations = 25;
     private const float MinScore = 10;
 
-    private static readonly double[] Window = Enumerable.Range(0, Nfft)
-        .Select(i => 2.0 / Nfft * Math.Pow(Math.Sin(Math.PI * i / Nfft), 2)).ToArray();
-    private static readonly (double Cos, double Sin)[] Twiddles = Enumerable.Range(0, Nfft / 2)
-        .Select(i => (Math.Cos(-2 * Math.PI * i / Nfft), Math.Sin(-2 * Math.PI * i / Nfft))).ToArray();
-
+    private readonly FtxProtocol _p;
+    private readonly int _nfft, _slotSamples, _blocks, _minBin, _numBins, _blockStride;
+    private readonly double[] _window;
+    private readonly (double Cos, double Sin)[] _twiddles;
     private readonly int _inputRate;
     private readonly FtxCallHash _calls = new();
     private readonly Biquad _lp1, _lp2;
-    private readonly float[] _slot = new float[SlotSamples];
+    private readonly float[] _slot;
     private long _slotNumber = long.MinValue;
-    private int _minPosition = SlotSamples, _maxPosition;
+    private int _minPosition, _maxPosition;
     private double _prevInput, _nextOut, _inputIndex;
     private double _anchorUnix = double.NaN;
     private long _outCount;
@@ -123,14 +128,27 @@ internal sealed class Ft8Decoder
 
     public event Action<string>? TextDecoded;
     public event Action<string>? StatusChanged;
-    public event Action<Ft8Spot>? SpotDecoded;
+    public event Action<FtxSpot>? SpotDecoded;
 
-    public Ft8Decoder(int inputRate)
+    public FtxDecoder(int inputRate, FtxProtocol protocol)
     {
+        _p = protocol;
         _inputRate = inputRate;
-        // Butterworth 4. Ordnung bei 3,6 kHz vor dem Umsetzen auf 12,8 kHz
-        _lp1 = new Biquad(inputRate, 3600, .541196100146197);
-        _lp2 = new Biquad(inputRate, 3600, 1.306562964876377);
+        _nfft = 2 * protocol.SymbolSamples;
+        _slotSamples = (int)Math.Round(protocol.Rate * protocol.SlotSeconds);
+        _blocks = (int)(protocol.SlotSeconds / protocol.SymbolPeriod);
+        _minBin = (int)(200 * protocol.SymbolPeriod);
+        var maxBin = (int)(3000 * protocol.SymbolPeriod) + 1;
+        _numBins = maxBin - _minBin;
+        _blockStride = TimeOsr * FreqOsr * _numBins;
+        _slot = new float[_slotSamples];
+        _minPosition = _slotSamples;
+        _window = Enumerable.Range(0, _nfft).Select(i => 2.0 / _nfft * Math.Pow(Math.Sin(Math.PI * i / _nfft), 2)).ToArray();
+        _twiddles = Enumerable.Range(0, _nfft / 2)
+            .Select(i => (Math.Cos(-2 * Math.PI * i / _nfft), Math.Sin(-2 * Math.PI * i / _nfft))).ToArray();
+        // Butterworth 4. Ordnung bei 3,4 kHz vor dem Umsetzen auf die interne Rate
+        _lp1 = new Biquad(inputRate, 3400, .541196100146197);
+        _lp2 = new Biquad(inputRate, 3400, 1.306562964876377);
     }
 
     /// <summary>Live-Eingang: Zeit aus der PC-Uhr.</summary>
@@ -149,7 +167,7 @@ internal sealed class Ft8Decoder
     {
         if (samples.Length == 0) return;
         // gleichmäßige Zeitachse: nur neu ausrichten, wenn die Uhr mehr als 0,25 s abweicht (Aussetzer, Uhrsprung)
-        var expected = _anchorUnix + _outCount / (double)Rate;
+        var expected = _anchorUnix + _outCount / _p.Rate;
         if (double.IsNaN(_anchorUnix) || Math.Abs(expected - unixStartSeconds) > 0.25)
         {
             _anchorUnix = unixStartSeconds;
@@ -157,7 +175,7 @@ internal sealed class Ft8Decoder
             _inputIndex = 0;
             _nextOut = 0;
         }
-        var step = _inputRate / (double)Rate;
+        var step = _inputRate / _p.Rate;
         foreach (var raw in samples)
         {
             var value = _lp2.Process(_lp1.Process(raw));
@@ -165,7 +183,7 @@ internal sealed class Ft8Decoder
             {
                 var frac = 1 - (_inputIndex - _nextOut);
                 var interpolated = _prevInput + (value - _prevInput) * frac;
-                Store((float)interpolated, _anchorUnix + _outCount / (double)Rate);
+                Store((float)interpolated, _anchorUnix + _outCount / _p.Rate);
                 _outCount++;
                 _nextOut += step;
             }
@@ -182,21 +200,23 @@ internal sealed class Ft8Decoder
         _slotNumber = long.MinValue;
     }
 
-    private bool Complete() => _minPosition < Rate * 1.0 && _maxPosition > Rate * 13.4;
+    /// <summary>Takt brauchbar: Anfang bis 1 s und Ende bis kurz vor Sendeschluss (0,5 s + Signaldauer) vorhanden.</summary>
+    private bool Complete() =>
+        _minPosition < _p.Rate * 1.0 && _maxPosition > _p.Rate * (0.5 + _p.TotalSymbols * _p.SymbolPeriod - 0.3);
 
     private void Store(float value, double unixSeconds)
     {
-        var slot = (long)Math.Floor(unixSeconds / SlotSeconds);
+        var slot = (long)Math.Floor(unixSeconds / _p.SlotSeconds);
         if (slot != _slotNumber)
         {
             if (_slotNumber != long.MinValue && Complete()) StartDecode();
             Array.Clear(_slot);
-            _minPosition = SlotSamples;
+            _minPosition = _slotSamples;
             _maxPosition = 0;
             _slotNumber = slot;
         }
-        var position = (int)Math.Round((unixSeconds - slot * (double)SlotSeconds) * Rate);
-        if (position < 0 || position >= SlotSamples) return;
+        var position = (int)Math.Round((unixSeconds - slot * _p.SlotSeconds) * _p.Rate);
+        if (position < 0 || position >= _slotSamples) return;
         _slot[position] = value;
         _minPosition = Math.Min(_minPosition, position);
         _maxPosition = Math.Max(_maxPosition, position);
@@ -206,7 +226,7 @@ internal sealed class Ft8Decoder
     {
         if (Interlocked.CompareExchange(ref _decodeBusy, 1, 0) != 0) return;
         var copy = (float[])_slot.Clone();
-        var time = DateTimeOffset.FromUnixTimeSeconds(_slotNumber * SlotSeconds);
+        var time = DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Round(_slotNumber * _p.SlotSeconds * 1000));
         if (DecodeSynchronously)
         {
             try { DecodeSlot(copy, time); }
@@ -222,12 +242,12 @@ internal sealed class Ft8Decoder
 
     // ------------------------------------------------------------------ Auswertung eines Takts
 
-    internal List<Ft8Spot> DecodeSlot(float[] audio, DateTimeOffset time)
+    internal List<FtxSpot> DecodeSlot(float[] audio, DateTimeOffset time)
     {
         var mag = Waterfall(audio);
         var noise = NoiseLevel(mag);
         var candidates = FindCandidates(mag);
-        var found = new List<Ft8Spot>();
+        var found = new List<FtxSpot>();
         var seen = new HashSet<string>();
         var llr = new float[Ftx.N];
         var plain = new byte[Ftx.N];
@@ -237,16 +257,16 @@ internal sealed class Ft8Decoder
             Normalize(llr);
             if (Ftx.DecodeLdpc(llr, LdpcIterations, plain) > 0) continue;
             if (Ftx.CheckCrc(plain) is not { } payload) continue;
+            if (_p.IsFt4) Ftx.Ft4Scramble(payload);
             var key = Convert.ToHexString(payload);
             if (!seen.Add(key)) continue;
             if (Ftx.Unpack(payload, _calls) is not { } text || text.Length == 0) continue;
-            var freq = (MinBin + c.FreqOffset + c.FreqSub / (double)FreqOsr) * Ft8Encoder.ToneSpacing;
-            var start = (c.TimeOffset + c.TimeSub / (double)TimeOsr) * Ft8Encoder.SymbolPeriod;
-            var dt = start - 0.5 - Ft8Encoder.SymbolPeriod; // Fenstermitte liegt ein Symbol nach Blockbeginn
-            var snr = Snr(mag, c, Ftx.Ft8Tones(payload), noise);
-            var dtRounded = Math.Round(dt, 1);
-            if (dtRounded == 0) dtRounded = 0; // kein "-0.0"
-            found.Add(new Ft8Spot(time, snr, dtRounded, Math.Round(freq), text));
+            var freq = (_minBin + c.FreqOffset + c.FreqSub / (double)FreqOsr) * _p.ToneSpacing;
+            var start = (c.TimeOffset + c.TimeSub / (double)TimeOsr) * _p.SymbolPeriod;
+            var dt = Math.Round(start - 0.5 - _p.SymbolPeriod, 1); // Fenstermitte liegt ein Symbol nach Blockbeginn
+            if (dt == 0) dt = 0; // kein "-0.0"
+            var snr = Snr(mag, c, _p.TonesFor(payload), noise);
+            found.Add(new FtxSpot(_p.Name, time, snr, dt, Math.Round(freq), text));
         }
         found.Sort((a, b) => a.AudioHz.CompareTo(b.AudioHz));
         foreach (var spot in found)
@@ -258,7 +278,7 @@ internal sealed class Ft8Decoder
         return found;
     }
 
-    private void Status(DateTimeOffset time, List<Ft8Spot> found)
+    private void Status(DateTimeOffset time, List<FtxSpot> found)
     {
         if (found.Count >= 2 || found.Count == 1 && Math.Abs(found[0].Dt) > 0.9)
         {
@@ -266,39 +286,39 @@ internal sealed class Ft8Decoder
             var median = dts[dts.Count / 2];
             if (Math.Abs(median) > 0.9)
             {
-                StatusChanged?.Invoke(L.F("FT8 {0:HH:mm:ss} UTC · {1} Meldung(en) · PC-Uhr geht vermutlich {2:0.0} s falsch – Windows-Zeit synchronisieren.", time, found.Count, median));
+                StatusChanged?.Invoke(L.F("{0} {1:HH:mm:ss} UTC · {2} Meldung(en) · PC-Uhr geht vermutlich {3:0.0} s falsch – Windows-Zeit synchronisieren.", _p.Name, time, found.Count, median));
                 return;
             }
         }
-        StatusChanged?.Invoke(L.F("FT8 {0:HH:mm:ss} UTC · {1} Meldung(en)", time, found.Count));
+        StatusChanged?.Invoke(L.F("{0} {1:HH:mm:ss} UTC · {2} Meldung(en)", _p.Name, time, found.Count));
     }
 
     private readonly record struct Candidate(float Score, int TimeOffset, int TimeSub, int FreqOffset, int FreqSub);
 
-    private static int BaseIndex(Candidate c) => ((c.TimeOffset * TimeOsr + c.TimeSub) * FreqOsr + c.FreqSub) * NumBins + c.FreqOffset;
+    private int BaseIndex(Candidate c) => ((c.TimeOffset * TimeOsr + c.TimeSub) * FreqOsr + c.FreqSub) * _numBins + c.FreqOffset;
 
     /// <summary>Betrag in dB je (Block, Zeit-Unterschritt, Frequenz-Unterschritt, Ton-Bin).</summary>
-    private static float[] Waterfall(float[] audio)
+    private float[] Waterfall(float[] audio)
     {
-        var mag = new float[Blocks * BlockStride];
-        var re = new double[Nfft];
-        var im = new double[Nfft];
+        var mag = new float[_blocks * _blockStride];
+        var re = new double[_nfft];
+        var im = new double[_nfft];
         var offset = 0;
-        for (var block = 0; block < Blocks; block++)
-            for (var sub = 0; sub < TimeOsr; sub++)
+        var sub = _p.SymbolSamples / TimeOsr;
+        for (var block = 0; block < _blocks; block++)
+            for (var ts = 0; ts < TimeOsr; ts++)
             {
                 // Fenster (2 Symbole lang) endet am Ende des aktuellen Unterschritts
-                var end = block * SymbolSamples + (sub + 1) * (SymbolSamples / TimeOsr);
-                var start = end - Nfft;
-                for (var i = 0; i < Nfft; i++)
+                var start = block * _p.SymbolSamples + (ts + 1) * sub - _nfft;
+                for (var i = 0; i < _nfft; i++)
                 {
                     var p = start + i;
-                    re[i] = p >= 0 && p < audio.Length ? audio[p] * Window[i] : 0;
+                    re[i] = p >= 0 && p < audio.Length ? audio[p] * _window[i] : 0;
                     im[i] = 0;
                 }
                 Fft(re, im);
                 for (var fsub = 0; fsub < FreqOsr; fsub++)
-                    for (var bin = MinBin; bin < MaxBin; bin++)
+                    for (var bin = _minBin; bin < _minBin + _numBins; bin++)
                     {
                         var src = bin * FreqOsr + fsub;
                         mag[offset++] = (float)(10 * Math.Log10(1e-12 + re[src] * re[src] + im[src] * im[src]));
@@ -307,13 +327,13 @@ internal sealed class Ft8Decoder
         return mag;
     }
 
-    private static List<Candidate> FindCandidates(float[] mag)
+    private List<Candidate> FindCandidates(float[] mag)
     {
         var list = new List<Candidate>();
         for (var tsub = 0; tsub < TimeOsr; tsub++)
             for (var fsub = 0; fsub < FreqOsr; fsub++)
                 for (var toff = -10; toff < 20; toff++)
-                    for (var foff = 0; foff + 7 < NumBins; foff++)
+                    for (var foff = 0; foff + _p.Tones - 1 < _numBins; foff++)
                     {
                         var c = new Candidate(0, toff, tsub, foff, fsub);
                         var score = SyncScore(mag, c);
@@ -325,40 +345,56 @@ internal sealed class Ft8Decoder
     }
 
     /// <summary>Costas-Sync: erwarteter Ton gegen Nachbartöne und Nachbarsymbole (Einheit wie ft8_lib: 0,5 dB).</summary>
-    private static float SyncScore(float[] mag, Candidate c)
+    private float SyncScore(float[] mag, Candidate c)
     {
         float score = 0;
         var count = 0;
         var baseIndex = BaseIndex(c);
-        for (var m = 0; m < 3; m++)
-            for (var k = 0; k < 7; k++)
+        int groups = _p.IsFt4 ? 4 : 3, length = _p.IsFt4 ? 4 : 7;
+        for (var m = 0; m < groups; m++)
+            for (var k = 0; k < length; k++)
             {
-                var block = 36 * m + k;
+                var block = _p.IsFt4 ? 1 + 33 * m + k : 36 * m + k;
                 var abs = c.TimeOffset + block;
                 if (abs < 0) continue;
-                if (abs >= Blocks) break;
-                var p = baseIndex + block * BlockStride;
-                int sm = Ftx.Costas[k];
+                if (abs >= _blocks) break;
+                var p = baseIndex + block * _blockStride;
+                int sm = _p.IsFt4 ? Ftx.Costas4[m, k] : Ftx.Costas[k];
                 var v = mag[p + sm];
                 if (sm > 0) { score += v - mag[p + sm - 1]; count++; }
-                if (sm < 7) { score += v - mag[p + sm + 1]; count++; }
-                if (k > 0 && abs > 0) { score += v - mag[p + sm - BlockStride]; count++; }
-                if (k + 1 < 7 && abs + 1 < Blocks) { score += v - mag[p + sm + BlockStride]; count++; }
+                if (sm < _p.Tones - 1) { score += v - mag[p + sm + 1]; count++; }
+                if (k > 0 && abs > 0) { score += v - mag[p + sm - _blockStride]; count++; }
+                if (k + 1 < length && abs + 1 < _blocks) { score += v - mag[p + sm + _blockStride]; count++; }
             }
         return count > 0 ? 2 * score / count : 0;
     }
 
-    private static void Likelihood(float[] mag, Candidate c, float[] llr)
+    private void Likelihood(float[] mag, Candidate c, float[] llr)
     {
         var baseIndex = BaseIndex(c);
         Span<float> s = stackalloc float[8];
+        if (_p.IsFt4)
+        {
+            for (var k = 0; k < 87; k++)
+            {
+                var sym = k + (k < 29 ? 5 : k < 58 ? 9 : 13);
+                var bit = 2 * k;
+                var block = c.TimeOffset + sym;
+                if (block < 0 || block >= _blocks) { llr[bit] = llr[bit + 1] = 0; continue; }
+                var p = baseIndex + sym * _blockStride;
+                for (var j = 0; j < 4; j++) s[j] = mag[p + Ftx.Gray4[j]];
+                llr[bit] = Math.Max(s[2], s[3]) - Math.Max(s[0], s[1]);
+                llr[bit + 1] = Math.Max(s[1], s[3]) - Math.Max(s[0], s[2]);
+            }
+            return;
+        }
         for (var k = 0; k < 58; k++)
         {
             var sym = k + (k < 29 ? 7 : 14);
             var bit = 3 * k;
             var block = c.TimeOffset + sym;
-            if (block < 0 || block >= Blocks) { llr[bit] = llr[bit + 1] = llr[bit + 2] = 0; continue; }
-            var p = baseIndex + sym * BlockStride;
+            if (block < 0 || block >= _blocks) { llr[bit] = llr[bit + 1] = llr[bit + 2] = 0; continue; }
+            var p = baseIndex + sym * _blockStride;
             for (var j = 0; j < 8; j++) s[j] = mag[p + Ftx.Gray[j]];
             llr[bit] = Max4(s[4], s[5], s[6], s[7]) - Max4(s[0], s[1], s[2], s[3]);
             llr[bit + 1] = Max4(s[2], s[3], s[6], s[7]) - Max4(s[0], s[1], s[4], s[5]);
@@ -381,7 +417,7 @@ internal sealed class Ft8Decoder
     /// <summary>Rauschleistung je Bin (Median über den ganzen Takt, linear).</summary>
     private static double NoiseLevel(float[] mag)
     {
-        var sample = new List<float>(mag.Length / 8);
+        var sample = new List<float>(mag.Length / 6);
         for (var i = 0; i < mag.Length; i += 7) sample.Add(mag[i]);
         sample.Sort();
         // Median einer Exponentialverteilung liegt um ln 2 unter dem Mittelwert
@@ -389,7 +425,7 @@ internal sealed class Ft8Decoder
     }
 
     /// <summary>Signal-Rausch-Abstand in 2,5 kHz Bandbreite wie in WSJT-X üblich (Näherung).</summary>
-    private static int Snr(float[] mag, Candidate c, byte[] tones, double noise)
+    private int Snr(float[] mag, Candidate c, byte[] tones, double noise)
     {
         var baseIndex = BaseIndex(c);
         double signal = 0;
@@ -397,18 +433,19 @@ internal sealed class Ft8Decoder
         for (var sym = 0; sym < tones.Length; sym++)
         {
             var block = c.TimeOffset + sym;
-            if (block < 0 || block >= Blocks) continue;
-            signal += Math.Pow(10, mag[baseIndex + sym * BlockStride + tones[sym]] / 10.0);
+            if (block < 0 || block >= _blocks) continue;
+            if (_p.IsFt4 && (sym == 0 || sym == tones.Length - 1)) continue; // Rampensymbole
+            signal += Math.Pow(10, mag[baseIndex + sym * _blockStride + tones[sym]] / 10.0);
             count++;
         }
         if (count == 0 || noise <= 0) return -30;
         var s = Math.Max(signal / count - noise, noise * 1e-3);
-        // Hann-Fenster über 4096 Samples bei 12,8 kHz: Rauschbandbreite je Bin 1,5 × 3,125 Hz
-        var snr = 10 * Math.Log10(s / noise) + 10 * Math.Log10(1.5 * Rate / Nfft / 2500.0) + 1; // +1 dB: Abgleich mit Testsignalen bekannter Stärke
+        // Hann-Fenster über zwei Symbole: Rauschbandbreite je Bin 1,5 × Rate / Nfft; +1 dB Abgleich mit Testsignalen
+        var snr = 10 * Math.Log10(s / noise) + 10 * Math.Log10(1.5 * _p.Rate / _nfft / 2500.0) + 1;
         return (int)Math.Round(Math.Clamp(snr, -30, 30));
     }
 
-    private static void Fft(double[] re, double[] im)
+    private void Fft(double[] re, double[] im)
     {
         var n = re.Length;
         for (int i = 1, j = 0; i < n; i++)
@@ -424,7 +461,7 @@ internal sealed class Ft8Decoder
             for (var i = 0; i < n; i += len)
                 for (var k = 0; k < len / 2; k++)
                 {
-                    var (wc, ws) = Twiddles[k * stride];
+                    var (wc, ws) = _twiddles[k * stride];
                     var a = i + k;
                     var b = a + len / 2;
                     var tr = re[b] * wc - im[b] * ws;

@@ -68,17 +68,28 @@ internal static class DigitalSelfTest
         }
         bool tooLong = Ftx.Pack("DIES IST ZU LANG FUER FT8") is null;
 
+        var ft8 = FtxReceive(log, FtxProtocol.Ft8,
+            [("CQ K1ABC FN42", 1000, 0.5, -10), ("W9XYZ K1ABC -11", 1612.5, 0.8, -14), ("K1ABC W9XYZ R-09", 2200, 0.5, -18)]);
+        var ft4 = FtxReceive(log, FtxProtocol.Ft4,
+            [("CQ K1ABC FN42", 1000, 0.5, -8), ("W9XYZ K1ABC +03", 1500, 0.7, -12), ("K1ABC W9XYZ RR73", 2100, 0.5, -15)]);
+        bool ok = packErrors.Count == 0 && tooLong && ft8 && ft4;
+        log.WriteLine($"Digital FT8/FT4 Packen: {cases.Length - packErrors.Count}/{cases.Length}"
+            + (packErrors.Count > 0 ? ": " + string.Join("; ", packErrors) : "") + $"; zu lang abgelehnt {tooLong}");
+        return ok;
+    }
+
+    /// <summary>Encoder → Audio (48 kHz) mit Rauschen → Decoder; die ersten beiden Signale müssen mit Frequenz, DT und SNR kommen.</summary>
+    private static bool FtxReceive(TextWriter log, FtxProtocol protocol, (string Text, double Hz, double Start, double Snr)[] signals)
+    {
         const int rate = 48000;
-        const double slotStart = 1_800_000_000; // durch 15 teilbar: Taktbeginn
-        var audio = new float[rate * 15];
-        (string Text, double Hz, double Start, double Snr)[] signals =
-            [("CQ K1ABC FN42", 1000, 0.5, -10), ("W9XYZ K1ABC -11", 1612.5, 0.8, -14), ("K1ABC W9XYZ R-09", 2200, 0.5, -18)];
+        const double slotStart = 1_800_000_000; // durch 15 und 7,5 teilbar: Taktbeginn
+        var audio = new float[(int)(rate * protocol.SlotSeconds)];
         const double sigma = 0.1;
         foreach (var s in signals)
         {
             // Sinus der Amplitude A: Leistung A²/2; Rauschen in 2,5 kHz: σ² · 2500 / (rate/2)
             var amplitude = Math.Sqrt(2 * sigma * sigma * 2500 / (rate / 2.0) * Math.Pow(10, s.Snr / 10));
-            var wave = Ft8Encoder.Audio(Ft8Encoder.Tones(s.Text)!, rate, s.Hz, amplitude);
+            var wave = FtxEncoder.Audio(protocol, FtxEncoder.Tones(protocol, s.Text)!, rate, s.Hz, amplitude);
             var offset = (int)(s.Start * rate);
             for (var i = 0; i < wave.Length && offset + i < audio.Length; i++) audio[offset + i] += wave[i];
         }
@@ -90,10 +101,10 @@ internal static class DigitalSelfTest
             audio[i] += (float)(sigma * g);
             noiseOnly[i] = (float)(sigma * g);
         }
-        List<Ft8Spot> Run(float[] data)
+        List<FtxSpot> Run(float[] data)
         {
-            var spots = new List<Ft8Spot>();
-            var decoder = new Ft8Decoder(rate) { DecodeSynchronously = true };
+            var spots = new List<FtxSpot>();
+            var decoder = new FtxDecoder(rate, protocol) { DecodeSynchronously = true };
             decoder.SpotDecoded += spots.Add;
             for (var p = 0; p < data.Length; p += 4800)
                 decoder.ProcessAt(data[p..Math.Min(data.Length, p + 4800)], slotStart + p / (double)rate);
@@ -104,19 +115,18 @@ internal static class DigitalSelfTest
         var found = Run(audio);
         var ms = watch.ElapsedMilliseconds;
         var silent = Run(noiseOnly);
-        bool Has(string text, double hz, double dt, out Ft8Spot? spot)
+        bool Has(string text, double hz, double dt, out FtxSpot? spot)
         {
             spot = found.FirstOrDefault(f => f.Message == text);
             return spot is not null && Math.Abs(spot.AudioHz - hz) <= 4 && Math.Abs(spot.Dt - dt) <= 0.2;
         }
-        var strong = Has(signals[0].Text, 1000, 0.0, out var a);
-        var middle = Has(signals[1].Text, 1612.5, 0.3, out var b);
-        var weak = Has(signals[2].Text, 2200, 0.0, out var c2);
+        var strong = Has(signals[0].Text, signals[0].Hz, signals[0].Start - 0.5, out var a);
+        var middle = Has(signals[1].Text, signals[1].Hz, signals[1].Start - 0.5, out var b);
+        var weak = Has(signals[2].Text, signals[2].Hz, signals[2].Start - 0.5, out var c2);
         var snrOk = a is not null && Math.Abs(a.Snr - signals[0].Snr) <= 4;
-        bool ok = packErrors.Count == 0 && tooLong && strong && middle && snrOk && silent.Count == 0;
-        log.WriteLine($"Digital FT8: {(ok ? "OK" : "FEHLER")} (Packen {cases.Length - packErrors.Count}/{cases.Length}"
-            + (packErrors.Count > 0 ? ": " + string.Join("; ", packErrors) : "")
-            + $"; Empfang -10 dB {strong} (SNR {a?.Snr}, DT {a?.Dt}), -14 dB {middle} (SNR {b?.Snr}, DT {b?.Dt}), -18 dB {weak} (SNR {c2?.Snr})"
+        bool ok = strong && middle && snrOk && silent.Count == 0;
+        log.WriteLine($"Digital {protocol.Name}: {(ok ? "OK" : "FEHLER")} ("
+            + $"Empfang {signals[0].Snr} dB {strong} (SNR {a?.Snr}, DT {a?.Dt}), {signals[1].Snr} dB {middle} (SNR {b?.Snr}, DT {b?.Dt}), {signals[2].Snr} dB {weak} (SNR {c2?.Snr})"
             + $"; {found.Count} Meldung(en) in {ms} ms; nur Rauschen {silent.Count})");
         foreach (var f in found) log.Write("  " + f.Line);
         return ok;
@@ -258,14 +268,14 @@ internal static class DigitalSelfTest
         bool adaptiveCw = onlyCw && cw is { Mode: DecodeMode.CW } && Math.Abs(cw.PrimaryFrequency - 737) <= 30 &&
             text.ToString().Contains("TEST", StringComparison.Ordinal);
 
-        var tuningOnly = new DecoderSelection("FT4").Settings(rate);
+        var tuningOnly = new DecoderSelection("NONE").Settings(rate);
         engine.Configure(tuningOnly);
         text.Clear();
         bool spectrum = false;
         engine.SpectrumReady += (bins, _) => spectrum = bins.Length > 0;
         engine.Process(signal[..1024]);
-        bool ft8 = tuningOnly.Mode == DecodeMode.SpectrumOnly && spectrum && text.Length == 0 && new DecoderSelection("FT8").Settings(rate).Mode == DecodeMode.FT8;
-        log.WriteLine($"Digital Betriebsart: DWD-RTTY: {rtty}; CW-Nachführung: {adaptiveCw}; FT4 nur Spektrum, FT8 Decoder: {ft8}");
+        bool ft8 = tuningOnly.Mode == DecodeMode.SpectrumOnly && spectrum && text.Length == 0 && new DecoderSelection("FT8").Settings(rate).Mode == DecodeMode.FT8 && new DecoderSelection("FT4").Settings(rate).Mode == DecodeMode.FT4;
+        log.WriteLine($"Digital Betriebsart: DWD-RTTY: {rtty}; CW-Nachführung: {adaptiveCw}; ohne Decoder nur Spektrum, FT8/FT4 Decoder: {ft8}");
         return rtty && adaptiveCw && ft8;
     }
 

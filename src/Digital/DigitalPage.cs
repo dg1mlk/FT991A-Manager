@@ -227,7 +227,7 @@ internal sealed class DigitalPage : Panel
 
         engine.AutoStatusChanged += Status;
         engine.WsprStatusChanged += Status;
-        engine.Ft8StatusChanged += Status;
+        engine.FtxStatusChanged += Status;
         engine.WsprSpotDecoded += spot => Report(() => AddWsprSpot(spot));
         engine.FaxStatusChanged += Status;
         engine.SstvStatusChanged += Status;

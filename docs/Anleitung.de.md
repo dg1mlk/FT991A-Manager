@@ -132,7 +132,6 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 - Oben die Knöpfe **Automatik, CW, RTTY, Wetterfax, SSTV, WSPR, FT8, FT4, PSK31**. Darunter eine Liste mit üblichen Frequenzen für die gewählte Betriebsart, wahlweise für ein Band.
 - **„Frequenzliste ausblenden“** klappt die Liste ein, damit Text, Bild und WSPR-Liste mehr Platz haben. Beim Start des Empfangs klappt sie von selbst ein, **„Frequenzliste zeigen“** holt sie zurück.
 - **„Einstellen“** setzt Frequenz und Betriebsart am Gerät. Mit „Decoder beim Einstellen mitschalten“ wechselt auch der Decoder.
-- FT4 wird noch nicht dekodiert (nur Abstimmen, z. B. für WSJT-X).
 
 **Vorbereitung:**
 1. **Audioeingang** wählen. Der FT-991A heißt in Windows meist „USB Audio CODEC“. „Aktualisieren“ liest die Liste neu.
@@ -144,7 +143,8 @@ Der Reiter dekodiert digitale Betriebsarten aus dem Empfangston des FT-991A. Das
 - **Automatik:** Das Programm erkennt CW, RTTY, Wetterfax, SSTV und WSPR selbst. „Erkennung neu starten“ beginnt von vorn, z. B. nach einem Frequenzwechsel.
 - **PSK31:** Signal im Spektrum anklicken. Der Decoder führt die Frequenz um bis zu ±80 Hz nach.
 - **FT8:** Der Decoder wertet alle 15 Sekunden den ganzen Bereich 200–3000 Hz aus, kein Anklicken nötig. Je Meldung eine Zeile: Uhrzeit (UTC), Signal-Rausch-Abstand in dB, Zeitversatz DT in Sekunden, Tonfrequenz und der Text. Die PC-Uhr muss auf etwa eine Sekunde genau gehen; zeigen viele Meldungen einen großen DT, weist die Statuszeile darauf hin (Windows-Zeit synchronisieren).
-- Unterreiter **Text** für CW, RTTY, PSK31, FT8 und WSPR, **Bild** für Wetterfax und SSTV.
+- **FT4:** wie FT8, aber im 7,5-Sekunden-Takt (Contest-Betriebsart); in der Zeile steht „+“ statt „~“. Die PC-Uhr muss hier auf etwa eine halbe Sekunde genau gehen.
+- Unterreiter **Text** für CW, RTTY, PSK31, FT8, FT4 und WSPR, **Bild** für Wetterfax und SSTV.
 - Unterreiter **WSPR**: jede empfangene Bake als Zeile mit Uhrzeit (UTC), Rufzeichen, Locator, Leistung (dBm und Watt), Tonfrequenz und Sync-Güte. Ist unter „Mein Locator“ (Reiter KW-Hörplan oder Baken) der eigene Locator eingetragen, stehen auch Entfernung und Richtung dabei. Die neueste Meldung steht oben. **„Bild speichern …“** legt das Bild als PNG ab.
 
 **Tipps:**
