@@ -588,3 +588,4 @@ Breiter (nächste Stufe des Geräts)¦Wider (next step of the radio)¦Plus large
 Grundeinstellung der Betriebsart¦Default for this mode¦Réglage par défaut du mode¦Ajuste predeterminado del modo¦Impostazione predefinita del modo
 Durchlassbereich verschieben, ±1200 Hz in 20-Hz-Schritten¦Shift the passband, ±1200 Hz in 20 Hz steps¦Décaler la bande passante, ±1200 Hz par pas de 20 Hz¦Desplazar la banda de paso, ±1200 Hz en pasos de 20 Hz¦Sposta la banda passante, ±1200 Hz a passi di 20 Hz
 Alle Länder¦All countries¦Tous les pays¦Todos los países¦Tutti i paesi
+Programmseite auf dg1mlk.de öffnen¦Open the program page on dg1mlk.de¦Ouvrir la page du programme sur dg1mlk.de¦Abrir la página del programa en dg1mlk.de¦Apri la pagina del programma su dg1mlk.de

@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ### Neu
 - Regler wirken beim Ziehen sofort am Gerät (nicht erst beim Loslassen); ins Protokoll kommt nur der Endwert.
 - Live-Betrieb: Block „Filter“ mit Bandbreite in den Stufen des Geräts (je nach Betriebsart und NAR), Schmalfilter und IF-Shift (±1200 Hz). WIDTH und IF SHIFT auch in der Funktionsliste.
+- Kopfbereich: „by dg1mlk.de“ unter dem Programmnamen, ein Klick öffnet die Programmseite.
 - Kopfanzeige: Betriebsarten-Menü mit gut lesbarer Schrift, aktuelle Betriebsart hervorgehoben.
 - Neuer Reiter „Baken“: die 18 Baken des NCDXF/IARU-Bakenprojekts (14,100 bis 28,200 MHz). Er zeigt live, welche Bake gerade auf welcher Frequenz sendet und wann jede Bake auf dem gewählten Band dran ist; mit eigenem Locator auch Entfernung und Richtung. Ein Klick stellt die Frequenz in CW ein.
 - KW-Hörplan: Filter „Land“ nach dem Senderstandort, mit Anzahl der Sendungen je Land.

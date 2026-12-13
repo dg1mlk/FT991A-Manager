@@ -16,6 +16,8 @@ namespace Ft991aBackup
         private readonly Panel header = new Panel { Dock = DockStyle.Top, Height = 84, Padding = new Padding(20, 10, 20, 0) };
         private readonly Label lblTitle = new Label { Text = "FT-991A", AutoSize = true, Font = new Font("Segoe UI Semibold", 17f), Location = new Point(18, 22) };
         private readonly Label lblSubtitle = new Label { Text = "Manager", UseMnemonic = false, AutoSize = true, Font = new Font("Segoe UI", 11f) };
+        /// <summary>Herkunft unter „Manager“, Klick öffnet die Programmseite auf dg1mlk.de.</summary>
+        private readonly Label lblBy = new Label { Text = "by dg1mlk.de ↗", UseMnemonic = false, AutoSize = true, Font = new Font("Segoe UI", 8.5f), Cursor = Cursors.Hand };
         private readonly ModernButton btnTheme = new ModernButton("☾  Dunkel", ButtonKind.Ghost);
         private readonly RadioDisplay display = new RadioDisplay { Anchor = AnchorStyles.Top | AnchorStyles.Right };
         private readonly SMeterControl meter = new SMeterControl();
@@ -232,11 +234,17 @@ namespace Ft991aBackup
 
         private void BuildHeader()
         {
-            lblSubtitle.Location = new Point(lblTitle.Left + 104, 31);
+            lblSubtitle.Location = new Point(lblTitle.Left + 104, 22);
             mutedLabels.Add(lblSubtitle);
+            lblBy.Location = new Point(lblSubtitle.Left + 1, 43);
+            lblBy.Click += (s, e) => Shell.Open(AppInfo.WebUrl);
+            lblBy.MouseEnter += (s, e) => lblBy.Font = new Font(lblBy.Font, FontStyle.Underline);
+            lblBy.MouseLeave += (s, e) => lblBy.Font = new Font(lblBy.Font, FontStyle.Regular);
+            new ToolTip().SetToolTip(lblBy, L.T("Programmseite auf dg1mlk.de öffnen"));
             btnTheme.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             header.Controls.Add(lblTitle);
             header.Controls.Add(lblSubtitle);
+            header.Controls.Add(lblBy);
             header.Controls.Add(lblConn);
             header.Controls.Add(display);
             header.Controls.Add(meter);
@@ -605,6 +613,7 @@ namespace Ft991aBackup
             lblStatus.ForeColor = t.Muted;
             lblChanges.ForeColor = t.Warn;
             foreach (var l in mutedLabels) l.ForeColor = t.Muted;
+            lblBy.ForeColor = t.Accent;
             txtLog.BackColor = t.LogBg;
             txtLog.ForeColor = t.IsDark ? Color.FromArgb(200, 205, 212) : Color.FromArgb(55, 60, 68);
             foreach (var tb in new[] { txtMemSearch, txtMenuSearch }) { tb.BackColor = t.Surface2; tb.ForeColor = t.Text; }
@@ -676,7 +685,7 @@ namespace Ft991aBackup
             lblConn.Location = new Point(header.Width - lblConn.Width - 22, (header.Height - lblConn.Height) / 2);
             display.Location = new Point(lblConn.Left - display.Width - 20, (header.Height - display.Height) / 2);
             // S-Meter zwischen Titel und Display, nur wenn genug Platz ist
-            meter.Location = new Point(lblSubtitle.Right + 28, (header.Height - meter.Height) / 2);
+            meter.Location = new Point(Math.Max(lblSubtitle.Right, lblBy.Right) + 20, (header.Height - meter.Height) / 2);
             int room = display.Left - 16;
             bool showMeter = meter.Right <= room;
             meter.Visible = showMeter;
@@ -686,10 +695,10 @@ namespace Ft991aBackup
             meterBars.Visible = showBars;
             if (showBars) x = meterBars.Right + 12;
             waterfall.Location = new Point(x, meter.Top);
-            // Wasserfall nutzt den restlichen Platz (180–480 px)
+            // Wasserfall nutzt den restlichen Platz (150–480 px)
             int wfw = Math.Min(480, room - x);
-            if (wfw >= 180) waterfall.Width = wfw;
-            waterfall.Visible = showMeter && wfw >= 180;
+            if (wfw >= 150) waterfall.Width = wfw;
+            waterfall.Visible = showMeter && wfw >= 150;
         }
 
         /// <summary>Zustand des Geräts in der Display-Anzeige zeigen; im FT-991A-Design die Display-Farbe übernehmen.</summary>
