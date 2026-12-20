@@ -40,7 +40,7 @@ namespace Ft991aBackup
             int now = utc.Hour * 60 + utc.Minute;
             bool inTime;
             DateTime day = utc.Date;
-            if (StartMin == EndMin || (StartMin == 0 && EndMin >= 1440)) inTime = true;
+            if (AroundTheClock) inTime = true;
             else if (StartMin < EndMin) inTime = now >= StartMin && now < EndMin;
             else
             {
@@ -49,6 +49,31 @@ namespace Ft991aBackup
                 if (now < EndMin) day = day.AddDays(-1);
             }
             return inTime && ActiveInSeason(utc) && DayMatches(day) && DateMatches(utc.Date);
+        }
+
+        /// <summary>Sendung läuft rund um die Uhr (0000–2400)?</summary>
+        public bool AroundTheClock { get { return StartMin == EndMin || (StartMin == 0 && EndMin >= 1440); } }
+
+        /// <summary>Minuten bis zum Ende der laufenden Sendung (aufgerundet); null, wenn sie nicht läuft oder rund um die Uhr sendet.</summary>
+        public int? MinutesLeft(DateTime utc)
+        {
+            if (AroundTheClock || !OnAir(utc)) return null;
+            int now = utc.Hour * 60 + utc.Minute;
+            DateTime end = utc.Date.AddMinutes(EndMin);
+            if (StartMin > EndMin && now >= StartMin) end = end.AddDays(1); // über Mitternacht
+            return (int)Math.Ceiling((end - utc).TotalMinutes);
+        }
+
+        /// <summary>Minuten bis zum nächsten Beginn (aufgerundet, höchstens 8 Tage voraus); null, wenn keiner absehbar ist.</summary>
+        public int? MinutesUntilStart(DateTime utc)
+        {
+            if (AroundTheClock) return null;
+            for (int d = 0; d <= 8; d++)
+            {
+                DateTime start = utc.Date.AddDays(d).AddMinutes(StartMin);
+                if (start > utc && OnAir(start)) return (int)Math.Ceiling((start - utc).TotalMinutes);
+            }
+            return null;
         }
 
         /// <summary>Persistenz 4 = nur im Winter, 5 = nur im Sommer aktiv.</summary>

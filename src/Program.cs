@@ -236,6 +236,15 @@ namespace Ft991aBackup
                 // Datum 2510–0511 schließt April aus -> nur Tageslogik getrennt prüfen
                 var goldDays = new Broadcast { StartMin = gold.StartMin, EndMin = gold.EndMin, Days = gold.Days, Persistence = 1 };
                 kwOk &= goldDays.OnAir(sat) && goldDays.OnAir(sun) && !goldDays.OnAir(mon) && !gold.OnAir(sat);
+                // Restzeit: laufend bis Sendeschluss (auch über Mitternacht), sonst bis zum nächsten Beginn; rund um die Uhr ohne Angabe
+                var daily = new Broadcast { StartMin = 420, EndMin = 1320, Persistence = 1 };
+                var allDay = new Broadcast { StartMin = 0, EndMin = 1440, Persistence = 1 };
+                var at10 = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+                kwOk &= daily.MinutesLeft(at10) == 720 && daily.MinutesUntilStart(at10) == 1260 && daily.MinutesLeft(at10.AddHours(-3).AddMinutes(-40)) == null
+                    && daily.MinutesUntilStart(at10.AddHours(-3).AddMinutes(-40)) == 40 && goldDays.MinutesLeft(sat) == 90 && goldDays.MinutesLeft(sun) == 30
+                    && goldDays.MinutesLeft(mon) == null && goldDays.MinutesUntilStart(mon) == 4 * 1440 + 1410 && allDay.MinutesLeft(at10) == null && allDay.MinutesUntilStart(at10) == null
+                    && KwSchedulePage.RemainText(daily, at10) == L.F("noch {0}", "12:00 h") && KwSchedulePage.RemainText(daily, at10.AddHours(-3).AddMinutes(-40)) == L.F("in {0}", "40 min")
+                    && KwSchedulePage.RemainText(goldDays, mon) == L.F("in {0} Tagen", 5) && KwSchedulePage.RemainText(allDay, at10) == "";
                 var builtIn = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
                 kwOk &= builtIn.Count(b => b.HasLanguage("D")) > 40 && builtIn.Count(b => b.HasLanguage("E")) > 500 && builtIn.All(b => b.Khz >= 2300)
                     && ShortwaveSchedule.LanguageChoices.All(l => builtIn.Any(b => b.HasLanguage(l[0])));

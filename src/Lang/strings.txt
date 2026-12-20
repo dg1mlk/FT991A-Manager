@@ -402,6 +402,11 @@ Stand¦as of¦état au¦estado¦aggiornato al
 Unerwartetes Dateiformat¦Unexpected file format¦Format de fichier inattendu¦Formato de archivo inesperado¦Formato file inatteso
 Keine deutschsprachigen Sendungen gefunden¦No German-language broadcasts found¦Aucune émission en allemand trouvée¦No se encontraron emisiones en alemán¦Nessuna trasmissione in tedesco trovata
 rund um die Uhr¦around the clock¦24 h sur 24¦las 24 horas¦24 ore su 24
+Restzeit¦Time left¦Temps restant¦Tiempo restante¦Tempo residuo
+noch {0}¦{0} left¦encore {0}¦quedan {0}¦ancora {0}
+in {0}¦in {0}¦dans {0}¦en {0}¦tra {0}
+in 1 Tag¦in 1 day¦dans 1 jour¦en 1 día¦tra 1 giorno
+in {0} Tagen¦in {0} days¦dans {0} jours¦en {0} días¦tra {0} giorni
 Empfänger¦Receiver¦Récepteur¦Receptor¦Ricevitore
 # ---------- Digital: Betriebsart und Frequenzvorschläge
 Automatik¦Automatic¦Automatique¦Automático¦Automatico
