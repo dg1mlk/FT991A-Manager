@@ -145,6 +145,16 @@ namespace Ft991aBackup
                 var st = lr.ReadIf();
                 ok &= st.Valid && st.Channel == "002" && st.FrequencyHz == 439100000;
                 Console.WriteLine("Live-Funktionen geprüft: " + LiveFuncs.All.Count(x => x.Kind != LiveKind.Fixed) + ", Kanalwahl " + st.Channel + " " + st.FrequencyHz);
+                // Ein/Aus: PS0 schaltet aus (keine Antworten mehr), Weckzeichen + PS1 schaltet wieder ein; TxGuard lässt PS durch
+                var psSim = new SimulatedRadio();
+                var psRadio = new Ft991a(psSim, z => { });
+                bool powOk = psRadio.ReadIf().Valid && TxGuard.Filter("PS0;") == "PS0;";
+                psRadio.PowerOff();
+                powOk &= psSim.PoweredOff && !psRadio.ReadIf().Valid;
+                psRadio.PowerOn();
+                powOk &= !psSim.PoweredOff && psRadio.ReadIf().Valid;
+                Console.WriteLine("Gerät ein/aus: " + (powOk ? "OK" : "FEHLER"));
+                ok &= powOk;
             }
 
             // S-Meter: Umrechnung der Rohwerte und alle vier Ansichten zeichnen
@@ -414,6 +424,16 @@ namespace Ft991aBackup
             L.Set(lang);
             Console.WriteLine("Sprachen: " + L.All.Count + " Texte, " + (langOk ? "OK" : "FEHLER"));
             ok &= langOk;
+
+            // Menü-Erklärungen: zu jedem Menüpunkt ein deutscher und ein englischer Text, Tooltip umbrochen
+            int helpCount = MenuData.Items.Count(it => MenuHelp.Raw(it[0], 0).Length > 0 && MenuHelp.Raw(it[0], 1).Length > 0);
+            L.Set("de"); string vox = MenuHelp.Get("143");
+            L.Set("en"); string voxEn = MenuHelp.Get("143");
+            L.Set(lang);
+            bool helpOk = helpCount == MenuData.Items.Length && vox.Contains("Werkseinstellung 50") && voxEn.Contains("Default 50")
+                && vox.Split('\n').All(z => z.Length <= 70) && MenuHelp.Get("999") == "";
+            Console.WriteLine("Menü-Erklärungen: " + helpCount + " von " + MenuData.Items.Length + ", " + (helpOk ? "OK" : "FEHLER"));
+            ok &= helpOk;
 
             // DX-Cluster (Parser, Bandplan, Gerätesteuerung, Anmeldung) und digitale Decoder (synthetische Signale)
             ok &= DxSelfTest.Run(Console.Out);

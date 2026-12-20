@@ -678,3 +678,13 @@ Slowenien¦Slovenia¦Slovénie¦Eslovenia¦Slovenia
 Schweiz¦Switzerland¦Suisse¦Suiza¦Svizzera
 Daten: DL8WX-Bakenliste (Stand 08.12.2026), DL0TUD, ÖVSV¦Data: DL8WX beacon list (8 Dec 2026), DL0TUD, ÖVSV¦Données : liste des balises DL8WX (08/12/2026), DL0TUD, ÖVSV¦Datos: lista de balizas DL8WX (08/12/2026), DL0TUD, ÖVSV¦Dati: elenco radiofari DL8WX (08/12/2026), DL0TUD, ÖVSV
 fest¦fixed¦fixe¦fijo¦fisso
+Gerät aus¦radio off¦appareil éteint¦equipo apagado¦apparato spento
+Gerät ausschalten¦Switch radio off¦Éteindre l'appareil¦Apagar el equipo¦Spegnere l'apparato
+Gerät einschalten¦Switch radio on¦Allumer l'appareil¦Encender el equipo¦Accendere l'apparato
+Das Gerät antwortet nicht – vermutlich ausgeschaltet. Mit ⏻ oben rechts lässt es sich einschalten.¦The radio does not respond – probably switched off. Use ⏻ at the top right to switch it on.¦L'appareil ne répond pas – probablement éteint. ⏻ en haut à droite permet de l'allumer.¦El equipo no responde – probablemente apagado. Con ⏻ arriba a la derecha se puede encender.¦L'apparato non risponde – probabilmente spento. Con ⏻ in alto a destra si può accendere.
+Gerät antwortet wieder – Live-Betrieb läuft.¦Radio responds again – live mode running.¦L'appareil répond à nouveau – mode direct actif.¦El equipo vuelve a responder – modo en vivo activo.¦L'apparato risponde di nuovo – modalità live attiva.
+FT-991A ausschalten¦Switch FT-991A off¦Éteindre le FT-991A¦Apagar el FT-991A¦Spegnere l'FT-991A
+FT-991A einschalten¦Switch FT-991A on¦Allumer le FT-991A¦Encender el FT-991A¦Accendere l'FT-991A
+FT-991A wird eingeschaltet – das dauert einige Sekunden …¦Switching FT-991A on – this takes a few seconds …¦Allumage du FT-991A – cela prend quelques secondes …¦Encendiendo el FT-991A – tarda unos segundos …¦Accensione dell'FT-991A – richiede alcuni secondi …
+FT-991A jetzt ausschalten?¦Switch FT-991A off now?¦Éteindre le FT-991A maintenant ?¦¿Apagar el FT-991A ahora?¦Spegnere ora l'FT-991A?
+Ausschalten¦Switch off¦Éteindre¦Apagar¦Spegnere

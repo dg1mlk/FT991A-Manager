@@ -180,6 +180,33 @@ namespace Ft991aBackup
         public event Action<RadioStatus> StatusChanged;
         public event Action<string, string> ValueChanged;
         public event Action<bool, string> StateChanged;
+        /// <summary>Gerät ein (true) oder aus bzw. stumm (false). Aus dem CAT-Thread.</summary>
+        public event Action<bool> PowerChanged;
+
+        /// <summary>Letzter bekannter Zustand: true = Gerät antwortet, false = aus oder stumm, null = noch unbekannt.</summary>
+        public bool? RadioOn { get; private set; }
+        private volatile bool powerOnRequested, powerOffRequested;
+
+        /// <summary>Gerät einschalten (Weckzeichen, nach 1,2 s PS1;). Geht nur, solange der Live-Betrieb den Port hält.</summary>
+        public void RequestPowerOn() { if (!Running) return; powerOnRequested = true; wake.Set(); }
+
+        /// <summary>Gerät ausschalten (PS0;).</summary>
+        public void RequestPowerOff() { if (!Running) return; powerOffRequested = true; wake.Set(); }
+
+        private void SetPower(bool on)
+        {
+            if (RadioOn == on) return;
+            RadioOn = on;
+            var h = PowerChanged; if (h != null) h(on);
+        }
+
+        /// <summary>Kurz prüfen, ob das Gerät antwortet, und dann wie beim Start verbinden (Auto-Information aus).</summary>
+        private static bool TryConnect(Ft991a radio)
+        {
+            if (radio.QueryFast("ID;", "ID") == null) return false;
+            try { radio.Connect(); return true; }
+            catch (System.IO.IOException) { return false; }
+        }
 
         public bool Running { get { return thread != null && thread.IsAlive; } }
 
@@ -307,17 +334,56 @@ namespace Ft991aBackup
             try
             {
                 radio = new Ft991a(open(), s => { });
-                radio.Connect();
-                Raise(true, "Live");
-                log(L.T("Live-Betrieb gestartet – Werte werden laufend vom Gerät gelesen."));
+                RadioOn = null;
+                bool connected = TryConnect(radio), offSent = false;
+                int misses = 0;
+                if (connected) { SetPower(true); Raise(true, "Live"); log(L.T("Live-Betrieb gestartet – Werte werden laufend vom Gerät gelesen.")); }
+                else
+                {
+                    SetPower(false); Raise(false, "Gerät aus");
+                    log(L.T("Das Gerät antwortet nicht – vermutlich ausgeschaltet. Mit ⏻ oben rechts lässt es sich einschalten."));
+                }
                 var pcFunc = LiveFuncs.ByKey("PWR");
                 int lastPower = -1;
                 while (!stop)
                 {
+                    if (powerOffRequested)
+                    {
+                        powerOffRequested = false;
+                        radio.PowerOff();
+                        offSent = true; connected = false;
+                        log("→ " + L.T("Gerät ausschalten") + "   (PS0;)");
+                        SetPower(false); Raise(false, "Gerät aus");
+                    }
+                    if (powerOnRequested)
+                    {
+                        powerOnRequested = false;
+                        log("→ " + L.T("Gerät einschalten") + "   (PS1;)");
+                        radio.PowerOn();
+                        offSent = false;
+                    }
+                    if (!connected)
+                    {
+                        // ausgeschaltet oder stumm: Befehle verwerfen, ab und zu nachsehen, ob es wieder antwortet
+                        ClearQueue();
+                        connected = TryConnect(radio);
+                        if (!connected) { wake.WaitOne(1500); continue; }
+                        misses = 0; offSent = false;
+                        SetPower(true); Raise(true, "Live");
+                        log(L.T("Gerät antwortet wieder – Live-Betrieb läuft."));
+                    }
                     Drain(radio);
 
                     var st = radio.ReadIf();
-                    if (!st.Valid) { Raise(false, "keine Antwort"); Thread.Sleep(500); continue; }
+                    if (!st.Valid)
+                    {
+                        // nach drei Fehlversuchen gilt das Gerät als aus (auch am Gerät selbst ausgeschaltet)
+                        if (++misses >= 3) { connected = false; SetPower(false); }
+                        Raise(false, offSent || misses >= 3 ? "Gerät aus" : "keine Antwort");
+                        Thread.Sleep(500); continue;
+                    }
+                    misses = 0;
+                    if (!liveOk) Raise(true, "Live"); // nach kurzer Funkstille wieder grün
                     Drain(radio); // Regler beim Ziehen nicht auf die Statusabfrage warten lassen
                     string sm = radio.QueryFast("SM0;", "SM0");
                     int smv;
@@ -365,8 +431,11 @@ namespace Ft991aBackup
             }
         }
 
+        private volatile bool liveOk;
+
         private void Raise(bool ok, string text)
         {
+            liveOk = ok;
             var h = StateChanged; if (h != null) h(ok, text);
         }
     }
