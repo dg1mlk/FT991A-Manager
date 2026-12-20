@@ -15,6 +15,7 @@ namespace Ft991aBackup
         public const int ModeCount = 4;
         private const int EqBands = 12, EqSegments = 10;
         private readonly float[] eqLevel = new float[EqBands], eqPeak = new float[EqBands];
+        private int eqTick;
         private static readonly string[] Names = { "Oszilloskop", "NF-Kurve", "NF-Pegel", "Equalizer" };
         private const int Ring = 32768, LabelH = 14;
         /// <summary>Zeitbasis des Oszilloskops: Abtastwerte je Pixel (Mausrad).</summary>
@@ -91,7 +92,8 @@ namespace Ft991aBackup
 
             if (!filterAdded) { Application.AddMessageFilter(new WheelFilter()); filterAdded = true; }
             tip.SetToolTip(this, L.T("Doppelklick: Oszilloskop, NF-Kurve, NF-Pegel oder Equalizer") + "\n" + L.T("Mausrad: Zeitbasis des Oszilloskops"));
-            refresh.Tick += (s, e) => { if (mode == 3) StepEqualizer(); Invalidate(); };
+            // Equalizer ruhiger: nur jeden zweiten Takt (alle 100 ms) neu, die anderen Ansichten weiter alle 50 ms
+            refresh.Tick += (s, e) => { if (mode != 3) Invalidate(); else if (++eqTick % 2 == 0) { StepEqualizer(); Invalidate(); } };
             refresh.Start();
         }
 
@@ -268,7 +270,7 @@ namespace Ft991aBackup
             g.ResetClip();
         }
 
-        /// <summary>Equalizer-Ansicht: Spektrum in 12 Bänder (0–3 kHz) zusammenfassen; Balken steigen sofort, fallen langsam, Spitzen sinken nach.</summary>
+        /// <summary>Equalizer-Ansicht: Spektrum in 12 Bänder (0–3 kHz) zusammenfassen; Balken steigen gedämpft, fallen langsam, Spitzen sinken nach.</summary>
         private void StepEqualizer()
         {
             float[] spec;
@@ -283,7 +285,7 @@ namespace Ft991aBackup
                     for (int i = from; i < to && i < spec.Length; i++) max = Math.Max(max, spec[i]);
                     v = (float)Math.Max(0, Math.Min(1, (max + 90) / 50.0));
                 }
-                eqLevel[b] = v > eqLevel[b] ? v : eqLevel[b] * 0.86f;
+                eqLevel[b] = v > eqLevel[b] ? eqLevel[b] + (v - eqLevel[b]) * 0.6f : eqLevel[b] * 0.88f;
                 eqPeak[b] = eqLevel[b] > eqPeak[b] ? eqLevel[b] : Math.Max(0, eqPeak[b] - 0.012f);
             }
         }
