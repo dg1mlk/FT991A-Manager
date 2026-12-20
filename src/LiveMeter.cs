@@ -93,6 +93,7 @@ namespace Ft991aBackup
         private readonly Font f11 = new Font("Segoe UI", 11f, GraphicsUnit.Pixel);
         private readonly Font f13 = new Font("Segoe UI Semibold", 13f, GraphicsUnit.Pixel);
         private readonly Font f9 = new Font("Segoe UI", 9f, GraphicsUnit.Pixel);
+        private readonly Font f10 = new Font("Segoe UI", 10f, GraphicsUnit.Pixel);
         private readonly ToolTip tip = new ToolTip();
 
         public event Action MeterStyleChanged;
@@ -173,7 +174,7 @@ namespace Ft991aBackup
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { anim.Dispose(); f11.Dispose(); f13.Dispose(); f9.Dispose(); tip.Dispose(); }
+            if (disposing) { anim.Dispose(); f11.Dispose(); f13.Dispose(); f9.Dispose(); f10.Dispose(); tip.Dispose(); }
             base.Dispose(disposing);
         }
 
@@ -292,8 +293,14 @@ namespace Ft991aBackup
             ArcScale(g, 118, SScale, ink, red, 0.6, false);
             using (var b = new SolidBrush(ink)) g.DrawString("S", f11, b, 3, 63);
             Needle(g, shownS, Color.FromArgb(255, 159, 67));
-            string txt = TxText() ?? RxText() ?? "–";
-            Center(g, txt, f13, Color.FromArgb(232, 234, 237), 100, 70);
+            string tx = TxText();
+            if (tx != null || RxText() == null) Center(g, tx ?? "–", f13, Color.FromArgb(232, 234, 237), 100, 70);
+            else
+            {
+                // S-Wert, darunter dBm kleiner und gedämpft
+                Center(g, MeterCal.SText(sRaw), f13, Color.FromArgb(232, 234, 237), 100, 64);
+                if (freqHz > 0) Center(g, MeterCal.DbmText(MeterCal.Dbm(sRaw, freqHz, amp, att)), f10, Color.FromArgb(128, 137, 150), 100, 75);
+            }
             GainMarkAt(g, Color.FromArgb(111, 168, 238), 1);
         }
 
