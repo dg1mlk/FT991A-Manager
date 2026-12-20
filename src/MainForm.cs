@@ -1400,8 +1400,8 @@ namespace Ft991aBackup
                 BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
                 return t;
             }, Log);
-            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); tuning.ShowStatus(st); filter.ShowStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
-            live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => { livePage.ShowValue(k, v); LiveFuncStrip.Publish(k, v); })); };
+            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); tuning.ShowStatus(st); filter.ShowStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw, st.FrequencyHz); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
+            live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => { livePage.ShowValue(k, v); LiveFuncStrip.Publish(k, v); meter.SetGain(k, v); })); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
                 livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : L.T("Live-Betrieb: ") + L.T(text)));
@@ -1564,7 +1564,7 @@ namespace Ft991aBackup
             livePage.ShowStatus(new RadioStatus { Valid = true, Channel = "010", State = '1' });
             SetConn(true, "FT-991A live  ·  COM4  ·  4800 Bd");
             ShowRadioStatus(new RadioStatus { Valid = true, Channel = "010", FrequencyHz = 145600000, Mode = '4', State = '1', SMeter = 120, PowerW = 50 });
-            meter.SetValues(true, 150, 0, -1);
+            meter.SetValues(true, 150, 0, -1, -1, 145600000);
             meterBars.SetValues(true, 0, -1, -1);
             waterfall.Demo();
             scope.Demo();

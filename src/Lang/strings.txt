@@ -354,6 +354,7 @@ Gerät bestätigt¦Radio confirmed¦Radio confirmée¦Radio confirmada¦Radio co
 Gerät meldet andere Werte¦Radio reports different values¦La radio indique d'autres valeurs¦La radio indica otros valores¦La radio riporta valori diversi
 # ---------- S-Meter im Kopfbereich
 Doppelklick: Anzeige wechseln¦Double-click: change display¦Double-clic : changer l'affichage¦Doble clic: cambiar indicador¦Doppio clic: cambia indicatore
+dBm: Näherungswert aus dem S-Meter (nicht kalibriert), Vorverstärker und Abschwächer eingerechnet¦dBm: approximate value from the S-meter (not calibrated), preamp and attenuator included¦dBm : valeur approximative du S-mètre (non étalonné), préampli et atténuateur pris en compte¦dBm: valor aproximado del S-meter (sin calibrar), preamplificador y atenuador incluidos¦dBm: valore approssimativo dello S-meter (non calibrato), preamplificatore e attenuatore inclusi
 Klassisch¦Classic¦Classique¦Clásico¦Classico
 Dunkel¦Dark¦Sombre¦Oscuro¦Scuro
 Doppelskala S/PO¦Dual scale S/PO¦Double échelle S/PO¦Doble escala S/PO¦Doppia scala S/PO
