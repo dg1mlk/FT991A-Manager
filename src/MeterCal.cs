@@ -41,6 +41,33 @@ namespace Ft991aBackup
             return "S9+" + (int)(Math.Round(db / 10) * 10);
         }
 
+        /// <summary>
+        /// Ungefährer Empfangspegel in dBm. Bezug nach IARU: S9 = −73 dBm bis 30 MHz, −93 dBm darüber.
+        /// Vorverstärker wird abgezogen, Abschwächer hinzugerechnet (Werte des aktiven Geräts, RigProfile);
+        /// unbekannte Stellung (−1) = keine Korrektur.
+        /// </summary>
+        public static double Dbm(int raw, long freqHz, int amp, int att)
+        {
+            var rig = RigProfiles.Current;
+            double s9 = freqHz > 30000000 ? -93 : -73;
+            return s9 + SDb(raw) - (amp > 0 ? rig.AmpGainDb(amp) : 0) + (att == 1 ? rig.AttDb(freqHz) : 0);
+        }
+
+        /// <summary>„≈ −95 dBm“ (mit echtem Minuszeichen).</summary>
+        public static string DbmText(double dbm)
+        {
+            int v = (int)Math.Round(dbm);
+            return "≈ " + (v < 0 ? "−" + (-v) : v.ToString()) + " dBm";
+        }
+
+        /// <summary>Kürzel der eingerechneten Korrektur: „AMP1“, „AMP2“, „ATT“, „AMP1 · ATT“ (TS-590S: „PRE“); leer ohne Korrektur.</summary>
+        public static string GainMark(int amp, int att)
+        {
+            string a = amp > 0 ? RigProfiles.Current.AmpMark(amp) : "";
+            if (att == 1) a = a.Length > 0 ? a + " · ATT" : "ATT";
+            return a;
+        }
+
         /// <summary>Umkehrung: Rohwert 0–255 zu einem Wert der Tabelle (für Geräte mit anderer Skala, z. B. Icom).</summary>
         private static int Inverse(double v, Func<int, double> x, Func<int, double> y, int n)
         {

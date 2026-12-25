@@ -41,6 +41,7 @@ jobs:
         with:
           name: FT991A-Manager
           path: dist/*
+          retention-days: 3
 
       - name: Versionshinweise aus CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/v')

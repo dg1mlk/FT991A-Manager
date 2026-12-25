@@ -203,7 +203,7 @@ namespace Ft991aBackup
                 case ButtonKind.Primary: bg = hover ? t.AccentHover : t.Accent; fg = Color.White; break;
                 case ButtonKind.Warn: bg = hover ? t.WarnHover : t.Warn; fg = Color.White; break;
                 case ButtonKind.Tab: bg = hover && !Checked ? t.Surface2 : Color.Transparent; fg = Checked ? t.Text : t.Muted; break;
-                case ButtonKind.Ghost: bg = hover ? t.Surface2 : Color.Transparent; fg = t.Text; break;
+                case ButtonKind.Ghost: bg = hover ? t.Surface2 : Color.Transparent; fg = Tag is Color tagColor ? tagColor : t.Text; break; // Tag = eigene Schriftfarbe (z. B. ⏻)
                 default: bg = hover ? t.Hover : t.Surface2; fg = t.Text; break;
             }
             if (!Enabled) { fg = t.Muted; if (Kind != ButtonKind.Tab && Kind != ButtonKind.Ghost) bg = Blend(bg, Parent != null ? Parent.BackColor : t.Bg, 0.55f); }

@@ -58,9 +58,20 @@ namespace Ft991aBackup
 
         public bool IsSimulation { get { return true; } }
 
+        /// <summary>Ausgeschaltet (PS0): keine Antworten bis Weckzeichen und PS1.</summary>
+        public bool PoweredOff;
+        private bool woken;
+
         public bool Write(string command)
         {
             if (!TxGuard.AllowKenwood(command)) return false;
+            if (PoweredOff)
+            {
+                // ausgeschaltet: das erste Zeichen weckt, erst danach schaltet PS1 ein
+                if (!woken) { woken = true; return true; }
+                if (command == "PS1;") { PoweredOff = false; woken = false; }
+                return true;
+            }
             foreach (var p in command.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 Received.Add(p);
@@ -97,7 +108,7 @@ namespace Ft991aBackup
                 case "ID": return arg.Length == 0 ? "ID" + KenwoodProfile.Ts590sId + ";" : "?;";
                 case "FV": return "FV1.04;";
                 case "AI": if (arg.Length == 0) return "AI" + (Ai ? "2" : "0") + ";"; if (arg == "0" || arg == "2") return Set(c, () => Ai = arg == "2"); return "?;";
-                case "PS": return "PS1;";
+                case "PS": if (arg.Length == 0) return "PS1;"; if (arg == "0") return Set(c, () => { PoweredOff = true; woken = false; }); return arg == "1" ? null : "?;";
                 case "FA":
                     if (arg.Length == 0) return "FA" + FrequencyHz.ToString("D11") + ";";
                     if (arg.Length == 11 && Num(arg) >= 0) return Set(c, () => { FrequencyHz = Num(arg); if (Function == 2) Function = 0; });

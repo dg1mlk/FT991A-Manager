@@ -84,9 +84,21 @@ namespace Ft991aBackup
 
         public bool IsSimulation { get { return true; } }
 
+        /// <summary>Ausgeschaltet (18 00): keine Antworten, bis 18 01 mit Weckzeichen kommt.</summary>
+        public bool PoweredOff;
+
+        public bool WriteWake(byte[] frame)
+        {
+            if (!TxGuard.AllowCiv(frame)) return false;
+            var f = CivFrame.Parse(frame);
+            if (f != null && f.To == Address && f.Payload.Length == 2 && f.Payload[0] == 0x18 && f.Payload[1] == 0x01) PoweredOff = false;
+            return true;
+        }
+
         public bool Write(byte[] frame)
         {
             if (!TxGuard.AllowCiv(frame)) return false; // zentrale Sendesperre wie an der echten Schnittstelle
+            if (PoweredOff) return true; // 18 01 ohne Weckzeichen reicht nicht
             Received.Add(frame);
             if (Echo) foreach (var b in frame) output.Enqueue(b);
             var f = CivFrame.Parse(frame);
@@ -156,6 +168,7 @@ namespace Ft991aBackup
                     if (p[1] == 0x02) return Join(p, Bcd.ToBcd(rnd.Next(0, 242), 2));
                     if (p[1] == 0x11 || p[1] == 0x12 || p[1] == 0x13) return Join(p, 0x00, 0x00); // Simulation sendet nie
                     return Ng;
+                case 0x18: if (len != 2 || p[1] > 0x01) return Ng; if (p[1] == 0x00) PoweredOff = true; return Done(p);
                 case 0x19: return len == 2 && p[1] == 0x00 ? Join(p, Address) : Ng;
                 case 0x1A:
                     if (len >= 2 && p[1] == 0x00)

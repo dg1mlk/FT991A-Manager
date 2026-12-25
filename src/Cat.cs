@@ -7,6 +7,13 @@ using System.Threading;
 namespace Ft991aBackup
 {
     /// <summary>Übertragungsweg für CAT-Befehle (echte serielle Schnittstelle oder Simulation).</summary>
+    /// <summary>Übertragungsweg mit eigenem Ablauf zum Ein- und Ausschalten (Icom CI-V 18, Kenwood PS); sonst gilt der des FT-991A.</summary>
+    public interface ICatPower
+    {
+        void PowerOn();
+        void PowerOff();
+    }
+
     public interface ICatTransport : IDisposable
     {
         void Send(string command);
@@ -79,6 +86,9 @@ namespace Ft991aBackup
         /// <summary>Ablage der Anzeige im CW-Betrieb (CW-U +700 Hz, CW-L −700 Hz), sonst 0.</summary>
         private static long CwShift(char mode) { return mode == '3' ? 700 : mode == '7' ? -700 : 0; }
         private readonly Queue<string> answers = new Queue<string>();
+        /// <summary>Simuliertes Gerät ausgeschaltet (nach PS0;).</summary>
+        public bool PoweredOff;
+        private bool woken;
         private string ai = "1";
         private string simChannel = "001";
         private readonly Dictionary<string, string> liveValues = new Dictionary<string, string>();
@@ -118,6 +128,16 @@ namespace Ft991aBackup
             command = TxGuard.Filter(command); // zentrale Sendesperre wie an der echten Schnittstelle
             if (command.Length == 0) return;
             string c = command.TrimEnd(';');
+            // Ein/Aus wie das echte Gerät: ausgeschaltet keine Antworten; das erste Zeichen weckt, das folgende PS1 schaltet ein
+            if (PoweredOff)
+            {
+                if (!woken) { woken = true; return; }
+                if (c == "PS1") { PoweredOff = false; woken = false; WrittenCommands.Add(command); }
+                return;
+            }
+            if (c == "PS") { answers.Enqueue("PS1;"); return; }
+            if (c == "PS0") { PoweredOff = true; woken = false; WrittenCommands.Add(command); return; }
+            if (c == "PS1") return;
             if (c == "ID") { answers.Enqueue("ID0670;"); return; }
             if (c == "AI") { answers.Enqueue("AI" + ai + ";"); return; }
             if (c == "AI0" || c == "AI1") { ai = c.Substring(2); return; }

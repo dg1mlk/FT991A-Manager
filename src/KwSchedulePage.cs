@@ -24,6 +24,7 @@ namespace Ft991aBackup
         private readonly ModernCombo countryFilter = new ModernCombo { Width = 170, MaxDropDownItems = 24 };
         private readonly List<string> countryCodes = new List<string>();
         private readonly Dictionary<Broadcast, string> txCountry = new Dictionary<Broadcast, string>();
+        private readonly Dictionary<Broadcast, string> siteNames = new Dictionary<Broadcast, string>();
         private bool fillingCountries;
         private readonly TextBox search = new TextBox { Width = 130, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f) };
         private readonly CheckBox onlyNow = new CheckBox { Text = L.T("nur jetzt auf Sendung"), AutoSize = true, Margin = new Padding(8, 8, 0, 0), FlatStyle = FlatStyle.Flat };
@@ -46,8 +47,9 @@ namespace Ft991aBackup
         private string tunedKey = "";
         private long shownFrequency = -1;
 
-        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Tage, Land, Ziel, Empfang (geschätzt), WebSDR
-        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0, 0, 0 };
+        // Spalten: Status, UTC, Ortszeit, Frequenz, Band, Sender, Standort, Restzeit, Tage, Land, Ziel, Empfang (geschätzt), WebSDR
+        private static readonly int[] ColX = { 10, 30, 132, 258, 336, 396, 0, 0, 0, 0, 0, 0, 0 };
+        private const int ColWebSdr = 12;
 
         public KwSchedulePage(RigControl rigControl)
         {
@@ -162,6 +164,7 @@ namespace Ft991aBackup
         {
             all = ShortwaveSchedule.Load(out source);
             txCountry.Clear();
+            siteNames.Clear();
             FillCountries();
             ApplyFilter();
         }
@@ -234,7 +237,8 @@ namespace Ft991aBackup
                                    && (band == null || b.Band == band)
                                    && (q.Length == 0 || b.Station.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || b.Khz.ToString(CultureInfo.InvariantCulture).StartsWith(q)
                                        || string.Equals(b.Itu, q, StringComparison.OrdinalIgnoreCase) || b.Target.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
-                                       || (q.Length >= 3 && ShortwaveInfo.CountryName(b.Itu).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0))
+                                       || (q.Length >= 3 && ShortwaveInfo.CountryName(b.Itu).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0)
+                                       || (q.Length >= 3 && SiteName(b).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0))
                                    && (!onlyNow.Checked || b.OnAir(now))).ToList();
             var selected = list.SelectedItem as Broadcast;
             list.BeginUpdate();
@@ -319,18 +323,22 @@ namespace Ft991aBackup
 
         private bool OnWebSdr(int mouseX)
         {
-            return mouseX >= Columns(list.ClientSize.Width)[10];
+            return mouseX >= Columns(list.ClientSize.Width)[ColWebSdr];
         }
 
         private static int[] Columns(int width)
         {
             var x = (int[])ColX.Clone();
-            // Sender bekommt den Rest; Tage, Land, Ziel rechts
-            x[10] = Math.Max(x[5] + 350, width - 90);
-            x[9] = x[10] - 66;
-            x[8] = x[9] - 150;
-            x[7] = x[8] - 130;
-            x[6] = x[7] - 80;
+            // Sender bekommt den Rest; Restzeit, Tage, Land, Ziel rechts
+            x[12] = Math.Max(x[5] + 450, width - 90);
+            x[11] = x[12] - 66;
+            x[10] = x[11] - 150;
+            x[9] = x[10] - 130;
+            x[8] = x[9] - 80;
+            x[7] = x[8] - 100;
+            // Standort nur, solange dem Sender mindestens 220 px bleiben (schmales Fenster: schmaler bzw. ausgeblendet)
+            int free = x[7] - x[5] - 220;
+            x[6] = x[7] - (free >= 130 ? 130 : free >= 70 ? free : 0);
             return x;
         }
 
@@ -338,11 +346,12 @@ namespace Ft991aBackup
         {
             var t = Theme.Current;
             e.Graphics.Clear(t.Header);
-            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Tage"), L.T("Land"), L.T("Ziel"), L.T("Empfang"), "WebSDR" };
+            string[] titles = { "", "UTC", L.T("Ortszeit"), "kHz", "Band", L.T("Sender"), L.T("Standort"), L.T("Restzeit"), L.T("Tage"), L.T("Land"), L.T("Ziel"), L.T("Empfang"), "WebSDR" };
             var x = Columns(list.ClientSize.Width);
             using (var f = new Font("Segoe UI Semibold", 8.5f))
                 for (int i = 0; i < titles.Length; i++)
-                    TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
+                    if (i + 1 >= x.Length || x[i + 1] > x[i])
+                        TextRenderer.DrawText(e.Graphics, titles[i], f, new Rectangle(x[i], 0, (i + 1 < x.Length ? x[i + 1] : header.Width) - x[i], 26), t.Muted,
                         TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
         }
 
@@ -364,7 +373,10 @@ namespace Ft991aBackup
             var r = e.Bounds;
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine;
             Action<int, string, Color, Font> cell = (i, text, color, font) =>
-                TextRenderer.DrawText(e.Graphics, text, font ?? list.Font, new Rectangle(r.X + x[i], r.Y, (i + 1 < x.Length ? x[i + 1] : r.Width) - x[i] - 8, r.Height), color, flags);
+            {
+                int w = (i + 1 < x.Length ? x[i + 1] : r.Width) - x[i] - 8;
+                if (w > 0) TextRenderer.DrawText(e.Graphics, text, font ?? list.Font, new Rectangle(r.X + x[i], r.Y, w, r.Height), color, flags);
+            };
 
             if (onAir)
             {
@@ -379,11 +391,43 @@ namespace Ft991aBackup
             cell(4, b.Band, t.Muted, null);
             using (var bold = new Font("Segoe UI Semibold", 10f))
                 cell(5, b.Station + (b.Languages != SelectedLanguage ? "  (" + b.Languages.Replace(",", ", ") + ")" : ""), onAir ? t.Accent : t.Text, bold);
-            cell(6, DaysText(b.Days), t.Muted, null);
-            cell(7, ShortwaveInfo.CountryName(b.Itu), t.Muted, null);
-            cell(8, ShortwaveInfo.TargetName(b.Target), t.Muted, null);
-            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[9], r.Y, 40, r.Height), QualityOf(b, now), t.Muted);
-            cell(10, "Twente ↗", t.Accent, null);
+            cell(6, SiteName(b), t.Muted, null);
+            int? left = b.MinutesLeft(now), until = left == null ? b.MinutesUntilStart(now) : null;
+            cell(7, RemainText(b, now), left != null ? t.Success : until != null && until <= 60 ? t.Text : t.Muted, null);
+            cell(8, DaysText(b.Days), t.Muted, null);
+            cell(9, ShortwaveInfo.CountryName(b.Itu), t.Muted, null);
+            cell(10, ShortwaveInfo.TargetName(b.Target), t.Muted, null);
+            Propagation.Draw(e.Graphics, new Rectangle(r.X + x[11], r.Y, 40, r.Height), QualityOf(b, now), t.Muted);
+            cell(ColWebSdr, "Twente ↗", t.Accent, null);
+        }
+
+        /// <summary>Name des Senderstandorts (z. B. „Nauen“), leer wenn unbekannt. Zwischengespeichert, weil auch die Suche ihn braucht.</summary>
+        private string SiteName(Broadcast b)
+        {
+            string name;
+            if (siteNames.TryGetValue(b, out name)) return name;
+            var site = ShortwaveInfo.SiteOf(b);
+            name = site != null ? site.Name : "";
+            siteNames[b] = name;
+            return name;
+        }
+
+        /// <summary>Restzeit: „noch 2:15 h“ bei laufender Sendung, „in 40 min“ / „in 3 Tagen“ bis zum nächsten Beginn, leer rund um die Uhr.</summary>
+        public static string RemainText(Broadcast b, DateTime utc)
+        {
+            int? left = b.MinutesLeft(utc);
+            if (left != null) return L.F("noch {0}", Duration(left.Value));
+            int? until = b.MinutesUntilStart(utc);
+            if (until == null) return "";
+            if (until < 1440) return L.F("in {0}", Duration(until.Value));
+            int days = (until.Value + 720) / 1440;
+            return days <= 1 ? L.T("in 1 Tag") : L.F("in {0} Tagen", days);
+        }
+
+        /// <summary>Dauer: „45 min“ bzw. „2:15 h“.</summary>
+        private static string Duration(int min)
+        {
+            return min < 60 ? min + " min" : (min / 60) + ":" + (min % 60).ToString("00") + " h";
         }
 
         private static string LocalText(Broadcast b, DateTime utc)
@@ -463,6 +507,7 @@ namespace Ft991aBackup
             AutoUpdate = false;
             all = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
             txCountry.Clear();
+            siteNames.Clear();
             FillCountries();
             source = "EiBi B26";
             ApplyFilter();

@@ -152,18 +152,34 @@ namespace Ft991aBackup
                 var st = lr.ReadIf();
                 ok &= st.Valid && st.Channel == "002" && st.FrequencyHz == 439100000;
                 Console.WriteLine("Live-Funktionen geprüft: " + LiveFuncs.All.Count(x => x.Kind != LiveKind.Fixed) + ", Kanalwahl " + st.Channel + " " + st.FrequencyHz);
+                // Ein/Aus: PS0 schaltet aus (keine Antworten mehr), Weckzeichen + PS1 schaltet wieder ein; TxGuard lässt PS durch
+                var psSim = new SimulatedRadio();
+                var psRadio = new Ft991a(psSim, z => { });
+                bool powOk = psRadio.ReadIf().Valid && TxGuard.Filter("PS0;") == "PS0;";
+                psRadio.PowerOff();
+                powOk &= psSim.PoweredOff && !psRadio.ReadIf().Valid;
+                psRadio.PowerOn();
+                powOk &= !psSim.PoweredOff && psRadio.ReadIf().Valid;
+                Console.WriteLine("Gerät ein/aus: " + (powOk ? "OK" : "FEHLER"));
+                ok &= powOk;
             }
 
             // S-Meter: Umrechnung der Rohwerte und alle vier Ansichten zeichnen
             bool meterOk = MeterCal.SText(130) == "S9" && MeterCal.SText(255) == "S9+60" && MeterCal.SText(95) == "S7"
                 && Math.Abs(MeterCal.SPos(130) - 0.6) < 1e-9 && Math.Abs(MeterCal.SPos(255) - 1) < 1e-9
-                && Math.Abs(MeterCal.PoWatts(100) - 26) < 1e-9 && Math.Abs(MeterCal.SwrValue(65) - 1.5) < 1e-9;
+                && Math.Abs(MeterCal.PoWatts(100) - 26) < 1e-9 && Math.Abs(MeterCal.SwrValue(65) - 1.5) < 1e-9
+                // dBm: Bezug −73 dBm bis 30 MHz, −93 dBm darüber; AMP abziehen, ATT hinzurechnen, unbekannt (−1) = keine Korrektur
+                && MeterCal.Dbm(95, 7100000, 0, 0) == -85 && MeterCal.Dbm(95, 7100000, 1, 0) == -95 && MeterCal.Dbm(95, 7100000, 2, 0) == -105
+                && MeterCal.Dbm(172, 14200000, 0, 1) == -41 && MeterCal.Dbm(65, 145000000, 0, 0) == -117 && MeterCal.Dbm(130, 50100000, -1, -1) == -93
+                && MeterCal.DbmText(-95.2) == "≈ −95 dBm" && MeterCal.DbmText(3) == "≈ 3 dBm"
+                && MeterCal.GainMark(1, 1) == "AMP1 · ATT" && MeterCal.GainMark(0, 0) == "" && MeterCal.GainMark(-1, 1) == "ATT";
             using (var m = new SMeterControl())
             using (var bmp = new System.Drawing.Bitmap(m.Width, m.Height))
                 for (int s = 0; s < SMeterControl.StyleNames.Length; s++)
                 {
+                    m.SetGain("AMP", "1"); m.SetGain("ATT", "1");
                     m.MeterStyle = s;
-                    m.SetValues(true, 150, s == 2 ? 120 : 0, s == 2 ? 30 : -1);
+                    m.SetValues(true, 150, s == 2 ? 120 : 0, s == 2 ? 30 : -1, -1, 7100000);
                     m.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, m.Width, m.Height));
                 }
             // NF-Wasserfall: 1000-Hz-Ton muss im richtigen FFT-Bin liegen; Balken und Wasserfall zeichnen
@@ -243,6 +259,15 @@ namespace Ft991aBackup
                 // Datum 2510–0511 schließt April aus -> nur Tageslogik getrennt prüfen
                 var goldDays = new Broadcast { StartMin = gold.StartMin, EndMin = gold.EndMin, Days = gold.Days, Persistence = 1 };
                 kwOk &= goldDays.OnAir(sat) && goldDays.OnAir(sun) && !goldDays.OnAir(mon) && !gold.OnAir(sat);
+                // Restzeit: laufend bis Sendeschluss (auch über Mitternacht), sonst bis zum nächsten Beginn; rund um die Uhr ohne Angabe
+                var daily = new Broadcast { StartMin = 420, EndMin = 1320, Persistence = 1 };
+                var allDay = new Broadcast { StartMin = 0, EndMin = 1440, Persistence = 1 };
+                var at10 = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+                kwOk &= daily.MinutesLeft(at10) == 720 && daily.MinutesUntilStart(at10) == 1260 && daily.MinutesLeft(at10.AddHours(-3).AddMinutes(-40)) == null
+                    && daily.MinutesUntilStart(at10.AddHours(-3).AddMinutes(-40)) == 40 && goldDays.MinutesLeft(sat) == 90 && goldDays.MinutesLeft(sun) == 30
+                    && goldDays.MinutesLeft(mon) == null && goldDays.MinutesUntilStart(mon) == 4 * 1440 + 1410 && allDay.MinutesLeft(at10) == null && allDay.MinutesUntilStart(at10) == null
+                    && KwSchedulePage.RemainText(daily, at10) == L.F("noch {0}", "12:00 h") && KwSchedulePage.RemainText(daily, at10.AddHours(-3).AddMinutes(-40)) == L.F("in {0}", "40 min")
+                    && KwSchedulePage.RemainText(goldDays, mon) == L.F("in {0} Tagen", 5) && KwSchedulePage.RemainText(allDay, at10) == "";
                 var builtIn = ShortwaveSchedule.Parse(ShortwaveSchedule.BuiltIn());
                 kwOk &= builtIn.Count(b => b.HasLanguage("D")) > 40 && builtIn.Count(b => b.HasLanguage("E")) > 500 && builtIn.All(b => b.Khz >= 2300)
                     && ShortwaveSchedule.LanguageChoices.All(l => builtIn.Any(b => b.HasLanguage(l[0])));
@@ -406,6 +431,16 @@ namespace Ft991aBackup
             L.Set(lang);
             Console.WriteLine("Sprachen: " + L.All.Count + " Texte, " + (langOk ? "OK" : "FEHLER"));
             ok &= langOk;
+
+            // Menü-Erklärungen: zu jedem Menüpunkt ein deutscher und ein englischer Text, Tooltip umbrochen
+            int helpCount = MenuData.Items.Count(it => MenuHelp.Raw(it[0], 0).Length > 0 && MenuHelp.Raw(it[0], 1).Length > 0);
+            L.Set("de"); string vox = MenuHelp.Get("143");
+            L.Set("en"); string voxEn = MenuHelp.Get("143");
+            L.Set(lang);
+            bool helpOk = helpCount == MenuData.Items.Length && vox.Contains("Werkseinstellung 50") && voxEn.Contains("Default 50")
+                && vox.Split('\n').All(z => z.Length <= 70) && MenuHelp.Get("999") == "";
+            Console.WriteLine("Menü-Erklärungen: " + helpCount + " von " + MenuData.Items.Length + ", " + (helpOk ? "OK" : "FEHLER"));
+            ok &= helpOk;
 
             // DX-Cluster (Parser, Bandplan, Gerätesteuerung, Anmeldung) und digitale Decoder (synthetische Signale)
             ok &= DxSelfTest.Run(Console.Out);

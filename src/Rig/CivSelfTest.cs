@@ -31,6 +31,7 @@ namespace Ft991aBackup
                 Guard();
                 Profiles();
                 Bridge();
+                LivePower();
                 Backup();
             }
             catch (Exception ex) { ok = false; o.WriteLine("  CI-V FEHLER: " + ex); }
@@ -41,6 +42,41 @@ namespace Ft991aBackup
             }
             o.WriteLine("CI-V (IC-7300/IC-705/IC-7110): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation " + (ok ? "OK" : "FEHLER"));
             return ok;
+        }
+
+        /// <summary>COM-Port, der mit dem Ausschalten verschwindet und erst nach zwei Versuchen wieder da ist.</summary>
+        private sealed class VanishingPort : ICivPort
+        {
+            private readonly SimulatedCivRadio sim;
+            public VanishingPort(SimulatedCivRadio s) { sim = s; }
+            private void Gone() { if (sim.PoweredOff) throw new IOException("Port verschwunden"); }
+            public bool Write(byte[] f) { Gone(); return sim.Write(f); }
+            public bool WriteWake(byte[] f) { Gone(); return sim.WriteWake(f); }
+            public int Read(byte[] b, int t) { return sim.Read(b, t); }
+            public void DiscardInput() { sim.DiscardInput(); }
+            public void Dispose() { }
+            public bool IsSimulation { get { return true; } }
+        }
+
+        /// <summary>Live-Betrieb: Ausschalten, Port weg, Gerät kommt wieder → selbst neu verbinden statt enden.</summary>
+        private static void LivePower()
+        {
+            RigProfiles.Current = RigProfiles.Ic7300;
+            var sim = new SimulatedCivRadio(0x94);
+            int opens = 0;
+            var lc = new LiveController(() =>
+            {
+                opens++;
+                if (sim.PoweredOff) { if (opens >= 3) sim.PoweredOff = false; throw new IOException("Port fehlt"); }
+                return new CivCatBridge(new VanishingPort(sim), RigProfiles.Ic7300);
+            }, s => { });
+            Func<Func<bool>, bool> wait = c => { for (int i = 0; i < 200 && !c(); i++) System.Threading.Thread.Sleep(50); return c(); };
+            lc.Start();
+            Check(wait(() => lc.RadioOn == true), "Live: Gerät an");
+            lc.RequestPowerOff();
+            Check(wait(() => lc.RadioOn == false) && lc.Running, "Live: ausgeschaltet, läuft weiter");
+            Check(wait(() => lc.RadioOn == true) && opens >= 4, "Live: Port wieder da, neu verbunden");
+            lc.Stop();
         }
 
         private static void Frames()
@@ -324,6 +360,30 @@ namespace Ft991aBackup
                 Check(r.QueryFast("EX006;", "EX") == "?;" && r.QueryFast("MT001;", "MT") == "?;" && sim.Received.Count == n, "Menü/Speicher (EX/MT) ohne Busverkehr abgelehnt");
                 Check(!sim.Transmitting && !sim.Written.Any(w => w.StartsWith("1C 00 01") || w.StartsWith("09") || w.StartsWith("0B")), "nie gesendet, nie gespeichert");
             }
+
+            // Ein/Aus: 18 00 → keine Antwort mehr; 18 01 nur mit Weckzeichen
+            var simP = new SimulatedCivRadio(0x94);
+            using (var rp = new Ft991a(new CivCatBridge(simP, RigProfiles.Ic7300), s => { }, RigProfiles.Ic7300))
+            {
+                Check(rp.ReadIf().Valid, "Ein/Aus: vorher an");
+                rp.PowerOff();
+                Check(simP.PoweredOff && !rp.ReadIf().Valid, "Ausschalten 18 00");
+                simP.Write(CivFrame.Build(0x94, CivFrame.Controller, 0x18, 0x01));
+                Check(simP.PoweredOff, "18 01 ohne Weckzeichen reicht nicht");
+                rp.PowerOn();
+                Check(!simP.PoweredOff && rp.ReadIf().Valid, "Einschalten 18 01");
+            }
+            var wk = CivWake.Prepend(CivFrame.Build(0x94, CivFrame.Controller, 0x18, 0x01), 4800);
+            Check(wk.Length == 14 && wk.Take(9).All(x => x == 0xFE) && wk[9] == 0x94 && CivWake.Count(115200) == 150 && CivWake.Count(19200) == 25, "Weckzeichen je Baudrate");
+            Check(TxGuard.CivBlockReason(B(0x18, 0x02)) != null && TxGuard.CivBlockReason(B(0x18, 0x01, 0x00)) != null, "18: nur 00 und 01");
+
+            // dBm: Vorverstärker und Abschwächer des gewählten Geräts
+            RigProfiles.Current = RigProfiles.Ic7300;
+            Check(MeterCal.Dbm(130, 7100000, 0, 0) == -73 && MeterCal.Dbm(130, 7100000, 1, 0) == -85 && MeterCal.Dbm(130, 7100000, 2, 0) == -93
+                && MeterCal.Dbm(130, 7100000, -1, 1) == -53 && MeterCal.GainMark(2, 1) == "AMP2 · ATT", "dBm IC-7300");
+            RigProfiles.Current = RigProfiles.Ic7110;
+            Check(MeterCal.Dbm(130, 7100000, 0, 1) == -53 && MeterCal.Dbm(130, 145500000, 0, 1) == -83, "dBm IC-7110: 20 dB auf KW, 10 dB auf VHF/UHF");
+            RigProfiles.Current = RigProfiles.Ic7300;
 
             // ohne Echo, falsche Adresse
             var sim2 = new SimulatedCivRadio(0xA4) { Echo = false };

@@ -205,11 +205,34 @@ namespace Ft991aBackup
         public static bool HasDataMode(byte mode) { return mode == Lsb || mode == Usb || mode == Am || mode == Fm; }
     }
 
+    /// <summary>
+    /// Weckzeichen vor dem Einschaltbefehl 18 01: viele FE, Zahl nach Baudrate (IC-7300 Full Manual, Befehlstabelle, Fußnote 3).
+    /// Der IC-705 braucht sie laut Reference Guide nicht; zusätzliche FE vor einem Rahmen stören nicht.
+    /// </summary>
+    public static class CivWake
+    {
+        public static int Count(int baud)
+        {
+            return baud >= 115200 ? 150 : baud >= 57600 ? 75 : baud >= 38400 ? 50 : baud >= 19200 ? 25 : baud >= 9600 ? 13 : 7;
+        }
+
+        public static byte[] Prepend(byte[] frame, int baud)
+        {
+            int n = Count(baud);
+            var r = new byte[n + frame.Length];
+            for (int i = 0; i < n; i++) r[i] = 0xFE;
+            frame.CopyTo(r, n);
+            return r;
+        }
+    }
+
     /// <summary>Byteweiser Übertragungsweg für CI-V (USB-COM-Port oder Simulation).</summary>
     public interface ICivPort : IDisposable
     {
         /// <summary>Einen vollständigen Rahmen senden. false, wenn TxGuard ihn verworfen hat (dann geht nichts zum Gerät).</summary>
         bool Write(byte[] frame);
+        /// <summary>Einschaltbefehl (18 01) mit vorangestellten FE senden, die das ausgeschaltete Gerät wecken. false = verworfen.</summary>
+        bool WriteWake(byte[] frame);
         /// <summary>Empfangene Bytes lesen; 0 bei Zeitüberschreitung.</summary>
         int Read(byte[] buffer, int timeoutMs);
         void DiscardInput();
@@ -242,6 +265,14 @@ namespace Ft991aBackup
         {
             if (!TxGuard.AllowCiv(frame)) return false; // zentrale Sendesperre
             port.Write(frame, 0, frame.Length);
+            return true;
+        }
+
+        public bool WriteWake(byte[] frame)
+        {
+            if (!TxGuard.AllowCiv(frame)) return false;
+            var all = CivWake.Prepend(frame, port.BaudRate);
+            port.Write(all, 0, all.Length);
             return true;
         }
 

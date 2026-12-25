@@ -54,6 +54,23 @@ namespace Ft991aBackup
         /// <summary>Fehlermeldung, wenn das Gerät nicht antwortet.</summary>
         public abstract string NoAnswerText { get; }
 
+        // ---- Pegelanzeige in dBm: Näherungswerte, Standard = FT-991A
+        /// <summary>Vorverstärkung in dB je Stellung (PA0 der Zwischensprache: 1 = AMP1, 2 = AMP2).</summary>
+        public virtual int AmpGainDb(int amp) { return amp == 1 ? 10 : amp == 2 ? 20 : 0; }
+        /// <summary>Dämpfung des eingeschalteten Abschwächers in dB.</summary>
+        public virtual int AttDb(long hz) { return 12; }
+        /// <summary>Kürzel des Vorverstärkers in der Anzeige.</summary>
+        public virtual string AmpMark(int amp) { return amp == 1 ? "AMP1" : amp == 2 ? "AMP2" : ""; }
+
+        // ---- Gerät ein/aus
+        /// <summary>Befehl zum Ein- bzw. Ausschalten, wie er im Protokoll steht.</summary>
+        public virtual string PowerCommandText(bool on) { return on ? "PS1;" : "PS0;"; }
+        /// <summary>
+        /// Der USB-COM-Port kann beim Aus- oder Einschalten verschwinden und wiederkommen: Der Live-Betrieb öffnet ihn dann neu,
+        /// statt zu enden.
+        /// </summary>
+        public virtual bool PortMayVanish { get { return false; } }
+
         /// <summary>Menü- und Speichersicherung vorhanden (Reiter Speicher/Menüs, Lesen/Schreiben).</summary>
         public abstract bool SupportsBackup { get; }
         /// <summary>
@@ -235,6 +252,16 @@ namespace Ft991aBackup
         /// Wert für „Abschwächer ein“ (11 xx): 20 dB; IC-7110 auf VHF/UHF nur 10 dB (CI-V Reference Guide: 10 = VHF/UHF, 20 = KW/50/70 MHz).
         /// </summary>
         public byte AttenuatorOn(long hz) { return IsIc7110 && hz >= 100000000 ? (byte)0x10 : (byte)0x20; }
+        /// <summary>
+        /// P.AMP1 ≈ 12 dB, P.AMP2 ≈ 20 dB: Angaben aus den Handbüchern von IC-7610/IC-7850; für IC-7300, IC-705 und IC-7110
+        /// nennt Icom keine Werte. // ungeprüft am Gerät
+        /// </summary>
+        public override int AmpGainDb(int amp) { return amp == 1 ? 12 : amp == 2 ? 20 : 0; }
+        /// <summary>Dämpfung = Wert des CI-V-Befehls 11 (BCD): 20 dB, IC-7110 auf VHF/UHF 10 dB.</summary>
+        public override int AttDb(long hz) { return Bcd.FromBcd(new[] { AttenuatorOn(hz) }, 0, 1); }
+        public override string PowerCommandText(bool on) { return on ? "CI-V 18 01" : "CI-V 18 00"; }
+        public override bool PortMayVanish { get { return true; } }
+
         public override string Id { get { return id; } }
         public override RigProtocol Protocol { get { return RigProtocol.IcomCiv; } }
 
@@ -446,6 +473,13 @@ namespace Ft991aBackup
         public const string Ts590sId = "021";
         /// <summary>Höchste Sendeleistung 100 W (AM 25 W).</summary>
         public double MaxPowerWatts { get { return 100; } }
+
+        /// <summary>Vorverstärker ein: rund 12 dB. // ungeprüft am Gerät (Kenwood nennt keinen Wert in der Befehlsreferenz)</summary>
+        public override int AmpGainDb(int amp) { return amp == 1 ? 12 : 0; }
+        /// <summary>Abschwächer 12 dB (Werkszustand laut In-Depth Manual; per Steckbrücke auf 20 dB änderbar).</summary>
+        public override int AttDb(long hz) { return 12; }
+        public override string AmpMark(int amp) { return amp == 1 ? "PRE" : ""; }
+        public override bool PortMayVanish { get { return true; } }
 
         public override string Id { get { return "TS-590S"; } }
         public override RigProtocol Protocol { get { return RigProtocol.KenwoodCat; } }

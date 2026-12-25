@@ -14,7 +14,7 @@ foreach ($line in [IO.File]::ReadAllLines((Join-Path $root 'src\Lang\strings.txt
     $table[$cols[0]] = $true
 }
 # Texte, die über Variablen übersetzt werden (L.T(variable))
-$indirect = 'Senden','Empfang und Filter','FM, Relais und Anzeige','Lesen','Schreiben','Verbindungsprüfung','keine Antwort','Port belegt','getrennt','Alle','KW','Alle Modi','Frequenz','Kommentar'
+$indirect = 'Senden','Empfang und Filter','FM, Relais und Anzeige','Lesen','Schreiben','Verbindungsprüfung','keine Antwort','Gerät aus','Port belegt','getrennt','Alle','KW','Alle Modi','Frequenz','Kommentar'
 $missing = New-Object System.Collections.Generic.List[string]
 Get-ChildItem (Join-Path $root 'src') -Recurse -Filter *.cs | ForEach-Object {
     $c = [IO.File]::ReadAllText($_.FullName, [Text.Encoding]::UTF8)

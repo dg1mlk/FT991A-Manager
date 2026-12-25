@@ -70,7 +70,7 @@ namespace Ft991aBackup
             Check(!allow("KY CQ CQ DE;") && allow("KY;") && !allow("PB1;") && allow("PB0;") && !allow("AC111;") && !allow("VX1;") && allow("VX0;"), "CW-Text, Sprachspeicher, Tuner, VOX gesperrt");
             Check(allow("RX;") && allow("FA00014074000;") && allow("MD2;") && allow("DA1;") && allow("IF;") && allow("SM0;") && allow("RM;") && allow("ID;"), "Abfragen und Abstimmen frei");
             Check(allow("EX0610000;") && !allow("EX06100001;") && !allow("MW0005" + SimulatedKenwoodRadio.MakeMemory(7074000, '2', false, "") + ";"), "Menü/Speicher schreiben gesperrt, lesen frei");
-            Check(!allow("SR2;") && !allow("QI;") && !allow("SV;") && !allow("PS0;") && !allow("XX1;") && !allow("FA123;"), "Reset, Quick-Memory, Ausschalten, Unbekanntes gesperrt");
+            Check(!allow("SR2;") && !allow("QI;") && !allow("SV;") && allow("PS0;") && allow("PS1;") && !allow("PS9;") && !allow("XX1;") && !allow("FA123;"), "Reset, Quick-Memory, Unbekanntes gesperrt; Ein/Aus erlaubt");
             Check(!allow("FA00014074000;TX;"), "Sendebefehl in einer Befehlsfolge erkannt");
             using (TxGuard.BeginCivRestore(new System.Collections.Generic.HashSet<int> { 61, 62 }))
             {
@@ -199,6 +199,21 @@ namespace Ft991aBackup
                 }
                 finally { TxGuard.SetCallsign(""); }
             }
+
+            // Ein/Aus: PS0 → keine Antwort mehr; Weckzeichen „;“ und PS1
+            var simP = new SimulatedKenwoodRadio();
+            using (var rp = new Ft991a(new KenwoodCatBridge(simP, RigProfiles.Ts590s), s => { }, RigProfiles.Ts590s))
+            {
+                Check(rp.ReadIf().Valid, "Ein/Aus: vorher an");
+                rp.PowerOff();
+                Check(simP.PoweredOff && simP.Written.Contains("PS0"), "Ausschalten PS0");
+                rp.PowerOn();
+                Check(!simP.PoweredOff && rp.ReadIf().Valid, "Einschalten ; + PS1");
+            }
+
+            // dBm: Vorverstärker 12 dB, Abschwächer 12 dB
+            Check(MeterCal.Dbm(130, 7100000, 0, 0) == -73 && MeterCal.Dbm(130, 7100000, 1, 0) == -85 && MeterCal.Dbm(130, 50100000, 0, 1) == -81
+                && MeterCal.GainMark(1, 1) == "PRE · ATT", "dBm TS-590S");
 
             // keine Antwort: Fehlermeldung des Profils
             bool noAnswer = false;

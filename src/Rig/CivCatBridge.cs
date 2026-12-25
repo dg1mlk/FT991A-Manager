@@ -11,7 +11,7 @@ namespace Ft991aBackup
     /// Jeder Befehl wird synchron ausgeführt: senden, Echo überspringen, auf Antwort oder OK (FB) / NG (FA) warten.
     /// NG, Zeitüberschreitung, gesperrte und nicht unterstützte Befehle ergeben die Antwort „?;“ (wie beim FT-991A).
     /// </summary>
-    public sealed class CivCatBridge : ICatTransport
+    public sealed class CivCatBridge : ICatTransport, ICatPower
     {
         /// <summary>Wartezeit je CI-V-Abfrage. Bei 19200 Bd und mehr antwortet das Gerät in wenigen Millisekunden.</summary>
         public int TimeoutMs = 300;
@@ -63,6 +63,21 @@ namespace Ft991aBackup
         }
 
         public void Dispose() { port.Dispose(); }
+
+        // ------------------------------------------------------------ Gerät ein/aus
+
+        /// <summary>Einschalten: Weckzeichen FE und 18 01. Keine Antwort abwarten, das Gerät startet erst. // ungeprüft am Gerät</summary>
+        public void PowerOn()
+        {
+            DiscardInput();
+            memoryMode = false; lastHz = -1;
+            var frame = CivFrame.Build(profile.Address, CivFrame.Controller, 0x18, 0x01);
+            LastSent = frame;
+            port.WriteWake(frame);
+        }
+
+        /// <summary>Ausschalten: 18 00. // ungeprüft am Gerät</summary>
+        public void PowerOff() { memoryMode = false; Set(0x18, 0x00); }
 
         // ------------------------------------------------------------ CI-V-Austausch
 

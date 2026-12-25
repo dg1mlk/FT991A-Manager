@@ -148,6 +148,7 @@ namespace Ft991aBackup
                 case 0x14: return sub >= 0x01 && sub <= 0x12 && (len == 2 || len == 4) ? null : "unbekannt"; // Pegel lesen/setzen
                 case 0x15: return len == 2 ? null : "unbekannt";                  // Messwerte nur lesen
                 case 0x16: return len == 2 || len == 3 ? null : "unbekannt";      // Funktionen ein/aus
+                case 0x18: return len == 2 && (sub == 0x00 || sub == 0x01) ? null : "unbekannt"; // Gerät aus/ein
                 case 0x19: return sub == 0x00 && len == 2 ? null : "unbekannt";   // Geräte-ID lesen
                 case 0x1A:
                     if (sub == 0x03) return len <= 3 ? null : "unbekannt";       // ZF-Filterbreite
@@ -192,7 +193,7 @@ namespace Ft991aBackup
         private static readonly Regex KenwoodAllowed = new Regex(
             @"^(ID|FV|AI0?|IF|FA(\d{11})?|FB|FR[012]?|FT|MD[1-79]?|DA[01]?|SM0?|RM[123]?|AG0(\d{3})?|RG(\d{3})?|SQ0(\d{3})?|PC(\d{3})?" +
             @"|GC[0-3]?|GT(\d{2})?|NB[0-2]?|NL(\d{3})?|NR[0-2]?|RL(\d{2})?|BC[0-2]?|NT([0-2][01])?|BP(\d{3})?|RA(0[01])?|PA[01]?|FL[12]?" +
-            @"|FW(\d{4})?|SH(\d{2})?|SL(\d{2})?|IS( \d{4})?|MC([0-9 ]\d{2})?|MR[01][0-9 ]\d{2}|PS|RX|PB0?|VX0?|KY|AC|EX\d{3}0000)$",
+            @"|FW(\d{4})?|SH(\d{2})?|SL(\d{2})?|IS( \d{4})?|MC([0-9 ]\d{2})?|MR[01][0-9 ]\d{2}|PS[01]?|RX|PB0?|VX0?|KY|AC|EX\d{3}0000)$",
             RegexOptions.CultureInvariant);
 
         /// <summary>null = erlaubt; "tx" = Sendebefehl; "mem" = Schreibbefehl; "unbekannt" = nicht freigegeben. Befehl ohne ';'.</summary>

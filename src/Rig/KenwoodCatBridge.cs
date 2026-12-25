@@ -12,7 +12,7 @@ namespace Ft991aBackup
     /// damit ein Fehler („?;“) dem richtigen Befehl zugeordnet wird, folgt jedem Set-Befehl ein „ID;“ als Abschluss.
     /// Nicht unterstützte, gesperrte und fehlerhafte Befehle ergeben „?;“ (wie beim FT-991A).
     /// </summary>
-    public sealed class KenwoodCatBridge : ICatTransport
+    public sealed class KenwoodCatBridge : ICatTransport, ICatPower
     {
         /// <summary>Wartezeit je Abfrage. Bei 115200 Bd (USB) antwortet das Gerät in wenigen Millisekunden. // ungeprüft am Gerät</summary>
         public int TimeoutMs = 400;
@@ -61,6 +61,31 @@ namespace Ft991aBackup
         }
 
         public void Dispose() { port.Dispose(); }
+
+        // ------------------------------------------------------------ Gerät ein/aus
+
+        /// <summary>
+        /// Einschalten laut Befehlsreferenz (PS): Leerbefehl „;“ zum Wecken, mehr als 200 ms warten, innerhalb von 2 s „PS1;“.
+        /// // ungeprüft am Gerät
+        /// </summary>
+        public void PowerOn()
+        {
+            DiscardInput(); ResetState();
+            port.Write(";");
+            if (!port.IsSimulation) System.Threading.Thread.Sleep(400);
+            LastSent = "PS1;";
+            port.Write("PS1;");
+        }
+
+        /// <summary>Ausschalten mit PS0 (nicht PS9: Stromsparmodus). Ohne ID-Abschluss, das Gerät antwortet danach nicht mehr. // ungeprüft am Gerät</summary>
+        public void PowerOff()
+        {
+            DiscardInput(); ResetState();
+            LastSent = "PS0;";
+            port.Write("PS0;");
+        }
+
+        private void ResetState() { mode = '\0'; memoryMode = false; transmitting = false; }
 
         // ------------------------------------------------------------ Austausch mit dem Gerät
 

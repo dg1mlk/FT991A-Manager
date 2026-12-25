@@ -354,6 +354,7 @@ Gerät bestätigt¦Radio confirmed¦Radio confirmée¦Radio confirmada¦Radio co
 Gerät meldet andere Werte¦Radio reports different values¦La radio indique d'autres valeurs¦La radio indica otros valores¦La radio riporta valori diversi
 # ---------- S-Meter im Kopfbereich
 Doppelklick: Anzeige wechseln¦Double-click: change display¦Double-clic : changer l'affichage¦Doble clic: cambiar indicador¦Doppio clic: cambia indicatore
+dBm: Näherungswert aus dem S-Meter (nicht kalibriert), Vorverstärker und Abschwächer eingerechnet¦dBm: approximate value from the S-meter (not calibrated), preamp and attenuator included¦dBm : valeur approximative du S-mètre (non étalonné), préampli et atténuateur pris en compte¦dBm: valor aproximado del S-meter (sin calibrar), preamplificador y atenuador incluidos¦dBm: valore approssimativo dello S-meter (non calibrato), preamplificatore e attenuatore inclusi
 Klassisch¦Classic¦Classique¦Clásico¦Classico
 Dunkel¦Dark¦Sombre¦Oscuro¦Scuro
 Doppelskala S/PO¦Dual scale S/PO¦Double échelle S/PO¦Doble escala S/PO¦Doppia scala S/PO
@@ -402,6 +403,11 @@ Stand¦as of¦état au¦estado¦aggiornato al
 Unerwartetes Dateiformat¦Unexpected file format¦Format de fichier inattendu¦Formato de archivo inesperado¦Formato file inatteso
 Keine deutschsprachigen Sendungen gefunden¦No German-language broadcasts found¦Aucune émission en allemand trouvée¦No se encontraron emisiones en alemán¦Nessuna trasmissione in tedesco trovata
 rund um die Uhr¦around the clock¦24 h sur 24¦las 24 horas¦24 ore su 24
+Restzeit¦Time left¦Temps restant¦Tiempo restante¦Tempo residuo
+noch {0}¦{0} left¦encore {0}¦quedan {0}¦ancora {0}
+in {0}¦in {0}¦dans {0}¦en {0}¦tra {0}
+in 1 Tag¦in 1 day¦dans 1 jour¦en 1 día¦tra 1 giorno
+in {0} Tagen¦in {0} days¦dans {0} jours¦en {0} días¦tra {0} giorni
 Empfänger¦Receiver¦Récepteur¦Receptor¦Ricevitore
 # ---------- Digital: Betriebsart und Frequenzvorschläge
 Automatik¦Automatic¦Automatique¦Automático¦Automatico
@@ -716,3 +722,13 @@ Frequenz des manuellen Notch¦Manual notch frequency¦Fréquence du notch manuel
 ZF-Filter A/B¦IF filter A/B¦Filtre FI A/B¦Filtro FI A/B¦Filtro FI A/B
 Untere Grenzfrequenz (SSB/AM/FM)¦Low cut (SSB/AM/FM)¦Coupure basse (SSB/AM/FM)¦Corte inferior (SSB/AM/FM)¦Taglio basso (SSB/AM/FM)
 Keine Sicherung möglich – {0} ist nicht verbunden.¦Backup not possible – {0} is not connected.¦Sauvegarde impossible – {0} n’est pas connecté.¦Copia de seguridad imposible: {0} no está conectado.¦Backup non possibile – {0} non è connesso.
+Gerät aus¦radio off¦appareil éteint¦equipo apagado¦apparato spento
+Gerät ausschalten¦Switch radio off¦Éteindre l'appareil¦Apagar el equipo¦Spegnere l'apparato
+Gerät einschalten¦Switch radio on¦Allumer l'appareil¦Encender el equipo¦Accendere l'apparato
+Das Gerät antwortet nicht – vermutlich ausgeschaltet. Mit ⏻ oben rechts lässt es sich einschalten.¦The radio does not respond – probably switched off. Use ⏻ at the top right to switch it on.¦L'appareil ne répond pas – probablement éteint. ⏻ en haut à droite permet de l'allumer.¦El equipo no responde – probablemente apagado. Con ⏻ arriba a la derecha se puede encender.¦L'apparato non risponde – probabilmente spento. Con ⏻ in alto a destra si può accendere.
+Gerät antwortet wieder – Live-Betrieb läuft.¦Radio responds again – live mode running.¦L'appareil répond à nouveau – mode direct actif.¦El equipo vuelve a responder – modo en vivo activo.¦L'apparato risponde di nuovo – modalità live attiva.
+FT-991A ausschalten¦Switch FT-991A off¦Éteindre le FT-991A¦Apagar el FT-991A¦Spegnere l'FT-991A
+FT-991A einschalten¦Switch FT-991A on¦Allumer le FT-991A¦Encender el FT-991A¦Accendere l'FT-991A
+FT-991A wird eingeschaltet – das dauert einige Sekunden …¦Switching FT-991A on – this takes a few seconds …¦Allumage du FT-991A – cela prend quelques secondes …¦Encendiendo el FT-991A – tarda unos segundos …¦Accensione dell'FT-991A – richiede alcuni secondi …
+FT-991A jetzt ausschalten?¦Switch FT-991A off now?¦Éteindre le FT-991A maintenant ?¦¿Apagar el FT-991A ahora?¦Spegnere ora l'FT-991A?
+Ausschalten¦Switch off¦Éteindre¦Apagar¦Spegnere
