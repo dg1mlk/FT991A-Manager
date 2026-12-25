@@ -410,7 +410,7 @@ namespace Ft991aBackup
             // DX-Cluster (Parser, Bandplan, Gerätesteuerung, Anmeldung) und digitale Decoder (synthetische Signale)
             ok &= DxSelfTest.Run(Console.Out);
             ok &= Digital.DigitalSelfTest.Run(Console.Out);
-            // Icom CI-V (IC-7300/IC-705): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation; FT-991A bleibt Standard
+            // Icom CI-V (IC-7300/IC-705/IC-7110): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation; FT-991A bleibt Standard
             ok &= CivSelfTest.Run(Console.Out);
 
             Console.WriteLine(ok ? "SELFTEST OK" : "SELFTEST FEHLGESCHLAGEN");

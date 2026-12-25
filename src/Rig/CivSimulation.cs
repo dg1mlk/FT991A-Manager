@@ -6,7 +6,7 @@ using System.Text;
 namespace Ft991aBackup
 {
     /// <summary>
-    /// Einfaches simuliertes Icom-Gerät (IC-7300/IC-705) auf CI-V-Ebene – zum Ausprobieren ohne Funkgerät und für Selbsttests.
+    /// Einfaches simuliertes Icom-Gerät (IC-7300/IC-705/IC-7110) auf CI-V-Ebene – zum Ausprobieren ohne Funkgerät und für Selbsttests.
     /// Arbeitet Byte für Byte wie am USB-Port: Rahmen rein, Echo (wenn eingeschaltet) und Antwortrahmen raus.
     /// </summary>
     public sealed class SimulatedCivRadio : ICivPort
@@ -31,8 +31,10 @@ namespace Ft991aBackup
         public readonly Dictionary<string, byte[]> Memories = new Dictionary<string, byte[]>();
         /// <summary>Set-Menü (1A 05): Nummer → Wert.</summary>
         public readonly SortedDictionary<int, byte[]> Menus = new SortedDictionary<int, byte[]>();
-        /// <summary>Länge der Kanaladresse: 2 (IC-7300) oder 4 Byte (IC-705: Gruppe + Kanal).</summary>
+        /// <summary>Länge der Kanaladresse: 2 (IC-7300) oder 4 Byte (IC-705/IC-7110: Gruppe + Kanal).</summary>
         public readonly int MemoryAddressBytes;
+        /// <summary>Eigenheiten des IC-7110: ein Datenblock je Speichersatz, Abschwächer 20 dB bis 70 MHz, 10 dB auf VHF/UHF.</summary>
+        public readonly bool Ic7110;
 
         /// <summary>Simulierter Speichersatz: Split/Select, Frequenz, Mode, Filter, Daten, Ton …, Name (wie IC-7300/IC-705 aufgebaut).</summary>
         public byte[] MakeMemory(long hz, byte mode, string name)
@@ -42,16 +44,18 @@ namespace Ft991aBackup
             Bcd.FrequencyToBcd(hz).CopyTo(one, 0);
             one[5] = mode; one[6] = 0x01;
             var d = new List<byte> { 0x00 };
-            d.AddRange(one); d.AddRange(one);
+            d.AddRange(one);
+            if (!Ic7110) d.AddRange(one); // IC-7110: 64 Byte nach der Adresse (Byte 5–68 im Reference Guide)
             d.AddRange(Encoding.ASCII.GetBytes((name ?? "").PadRight(nameLen).Substring(0, nameLen)));
             return d.ToArray();
         }
         private readonly Queue<byte> output = new Queue<byte>();
         private readonly Random rnd = new Random();
 
-        public SimulatedCivRadio(byte address, int memoryAddressBytes = 2)
+        public SimulatedCivRadio(byte address, int memoryAddressBytes = 2, bool ic7110 = false)
         {
             Address = address;
+            Ic7110 = ic7110;
             MemoryAddressBytes = memoryAddressBytes;
             var a1 = MemoryAddressBytes == 4 ? "00000001" : "0001";
             var a2 = MemoryAddressBytes == 4 ? "00020005" : "0005";
@@ -205,6 +209,7 @@ namespace Ft991aBackup
                         if (key == null || !values.TryGetValue(key, out v)) return Ng;
                         if (len == head) return Join(p, v);
                         if (len != head + v.Length) return Ng;
+                        if (Ic7110 && cmd == 0x11 && p[1] != 0x00 && p[1] != (FrequencyHz >= 100000000 ? 0x10 : 0x20)) return Ng;
                         values[key] = p.Skip(head).ToArray();
                         return Done(p);
                     }

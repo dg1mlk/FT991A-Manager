@@ -75,7 +75,7 @@ namespace Ft991aBackup
             return kept.ToString();
         }
 
-        // ------------------------------------------------------------ CI-V (Icom IC-7300, IC-705)
+        // ------------------------------------------------------------ CI-V (Icom IC-7300, IC-705, IC-7110)
 
         /// <summary>
         /// Sendesperre für CI-V: true, wenn der Rahmen zum Gerät darf. Verworfen werden
@@ -83,7 +83,7 @@ namespace Ft991aBackup
         ///     17 (CW-Text senden), 28 (Sprachspeicher senden; nur 28 00 00 = Stopp geht durch), 16 46 01 (VOX ein);
         /// (2) Speicher-/Menü-Schreibbefehle: 09 (VFO → Speicher), 0B (Speicher löschen), Schreiben mit 1A 00/1A 01/1A 02/1A 05;
         /// (3) jeder Befehl, der nicht ausdrücklich freigegeben ist (Liste unten) – unbekannte Befehle gehen nie raus.
-        /// Ein Vorsatz 29 (bei anderen Icom-Geräten: Befehl für Haupt-/Neben-Empfänger; IC-7300/IC-705 kennen ihn laut
+        /// Ein Vorsatz 29 (bei anderen Icom-Geräten: Befehl für Haupt-/Neben-Empfänger; IC-7300/IC-705/IC-7110 kennen ihn laut
         /// Reference Guide nicht) wird vorsorglich ausgepackt und der innere Befehl ebenso geprüft.
         /// </summary>
         public static bool AllowCiv(byte[] frame)
@@ -126,7 +126,7 @@ namespace Ft991aBackup
             if (cmd == 0x09 || cmd == 0x0B) return "mem";                                    // VFO → Speicher, Speicher löschen: nie
             if (cmd == 0x1A && sub == 0x00 && len == 5) return "mem";                         // IC-7300: 1A 00 cccc FF = Kanal löschen: nie
             if (cmd == 0x1A && sub == 0x00 && len > 6)                                       // Speicherinhalt setzen (lesen: 1A 00 + 2 bzw. 4 Byte Adresse)
-                return restoreDepth > 0 && !(len == 7 && p[6] == 0xFF) ? null : "mem";       // IC-705: 1A 00 gggg cccc FF = löschen: nie
+                return restoreDepth > 0 && !(len == 7 && p[6] == 0xFF) ? null : "mem";       // IC-705/IC-7110: 1A 00 gggg cccc FF = löschen: nie
             if (cmd == 0x1A && (sub == 0x01 || sub == 0x02) && len > 4) return "mem";         // Bandstapel-/Keyer-Inhalt setzen
             if (cmd == 0x1A && sub == 0x05 && len > 4)                                        // Menüeinstellung setzen
             {

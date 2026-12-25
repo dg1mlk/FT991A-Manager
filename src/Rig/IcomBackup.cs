@@ -7,12 +7,12 @@ using System.Text;
 namespace Ft991aBackup
 {
     /// <summary>
-    /// Sicherung und Wiederherstellung für IC-7300/IC-705 über CI-V (USB):
+    /// Sicherung und Wiederherstellung für IC-7300/IC-705/IC-7110 über CI-V (USB):
     /// Speicherkanäle mit 1A 00 (Inhalt lesen/setzen), Set-Menü mit 1A 05 nnnn (Einstellung lesen/setzen).
     /// Gespeichert werden die Rohdaten des Geräts (hex); Frequenz, Betriebsart und Name werden nur zur Anzeige ausgelesen.
     /// Geschrieben wird nur beim Wiederherstellen, nur was sich unterscheidet, und nie die Einstellungen der
-    /// CI-V-/USB-Verbindung und der Sendetastung (siehe DeniedMenus). Speicher werden nie gelöscht (0B, 1A 00 … FF).
-    /// // ungeprüft am Gerät: Datensatzlänge 1A 00 beim IC-7300, Menünummern IC-7300
+    /// CI-V-/USB-Verbindung und der Sendetastung (siehe DeniedMenus), beim IC-7110 auch nicht Datum und Uhrzeit. Speicher werden nie gelöscht (0B, 1A 00 … FF).
+    /// // ungeprüft am Gerät: Datensatzlänge 1A 00 beim IC-7300, Menünummern IC-7300, leerer Kanal beim IC-7110 (Antwort FF)
     /// </summary>
     public sealed class IcomBackup : IRigBackup
     {
@@ -32,49 +32,66 @@ namespace Ft991aBackup
         // ------------------------------------------------------------ Gerätedaten
 
         /// <summary>Höchste abgefragte Menünummer (1A 05 0001 … ); nicht vorhandene Nummern antworten mit NG.</summary>
-        public int MenuLast { get { return profile.IsIc705 ? 400 : 250; } }
+        public int MenuLast { get { return profile.IsIc7110 ? 440 : profile.IsIc705 ? 400 : 250; } }
 
         /// <summary>
         /// Menüs der Verbindung (CI-V, USB) – werden beim Wiederherstellen nie geschrieben, sonst reißt die Verbindung ab.
         /// IC-705 laut CI-V Reference Guide: 0131/0132 CI-V, 0133/0134 USB (B). IC-7300: 0071–0077 CI-V und USB. // ungeprüft am Gerät (IC-7300)
+        /// IC-7110 laut CI-V Reference Guide (Dez. 2026): 0136–0140 CI-V, 0141 USB Connect (Controller), 0142 USB Serialport (Power OFF), 0143 USB (B).
         /// </summary>
         public HashSet<int> ConnectionMenus
         {
-            get { return profile.IsIc705 ? new HashSet<int>(Enumerable.Range(131, 4)) : new HashSet<int>(Enumerable.Range(71, 7)); }
+            get
+            {
+                return new HashSet<int>(profile.IsIc7110 ? Enumerable.Range(136, 8)
+                                      : profile.IsIc705 ? Enumerable.Range(131, 4) : Enumerable.Range(71, 7));
+            }
         }
+
+        /// <summary>Datum und Uhrzeit (IC-7110: 0181/0182) – nie zurückschreiben, sonst stünde die Uhr auf dem Zeitpunkt der Sicherung.</summary>
+        public HashSet<int> ClockMenus { get { return profile.IsIc7110 ? new HashSet<int> { 181, 182 } : new HashSet<int>(); } }
 
         /// <summary>
         /// Menüs, mit denen der PC bzw. Zubehör das Gerät tasten kann: IC-705 0125–0127 USB SEND/Keying, 0128–0130 externe Tastatur;
         /// IC-7300 0035 PTT Tune, 0068–0070 externe Tastatur, 0078–0080 USB SEND/Keying. // ungeprüft am Gerät (IC-7300)
+        /// IC-7110: 0049 Tuner PTT Start, 0130–0132 USB SEND/Keying, 0133–0135 externe Tastatur, 0148 PTT Port Function.
         /// Werden nur geschrieben, wenn die Sendesperre mit einem Rufzeichen aufgehoben ist.
         /// </summary>
         public HashSet<int> KeyingMenus
         {
-            get { return profile.IsIc705 ? new HashSet<int>(Enumerable.Range(125, 6)) : new HashSet<int>(new[] { 35, 68, 69, 70, 78, 79, 80 }); }
+            get
+            {
+                return new HashSet<int>(profile.IsIc7110 ? Enumerable.Range(130, 6).Concat(new[] { 49, 148 })
+                                      : profile.IsIc705 ? Enumerable.Range(125, 6) : new[] { 35, 68, 69, 70, 78, 79, 80 });
+            }
         }
 
-        /// <summary>Beim Wiederherstellen übersprungen: Verbindung immer, Tastung ohne Rufzeichen.</summary>
+        /// <summary>Beim Wiederherstellen übersprungen: Verbindung und Uhr immer, Tastung ohne Rufzeichen.</summary>
         public HashSet<int> DeniedMenus
         {
             get
             {
                 var d = ConnectionMenus;
+                d.UnionWith(ClockMenus);
                 if (!TxGuard.TxEnabled) d.UnionWith(KeyingMenus);
                 return d;
             }
         }
 
-        /// <summary>Länge des Namens am Ende eines Speichersatzes (IC-7300: 10, IC-705: 16 Zeichen).</summary>
-        public int NameLength { get { return profile.IsIc705 ? 16 : 10; } }
+        /// <summary>Länge des Namens am Ende eines Speichersatzes (IC-7300: 10, IC-705/IC-7110: 16 Zeichen).</summary>
+        public int NameLength { get { return profile.HasMemoryGroups ? 16 : 10; } }
 
-        /// <summary>Adressen aller Speicherkanäle: IC-7300 0001–0099, 0100/0101 (P1/P2); IC-705 Gruppe 00–99 × Kanal 00–99.</summary>
+        /// <summary>Adressen aller Speicherkanäle: IC-7300 0001–0099, 0100/0101 (P1/P2); IC-705/IC-7110 Gruppe 00–99 × Kanal 00–99, IC-7110 dazu Gruppe 100 (Anrufkanäle 00–03).</summary>
         public IEnumerable<byte[]> MemoryAddresses()
         {
-            if (profile.IsIc705)
+            if (profile.HasMemoryGroups)
             {
                 for (int g = 0; g <= 99; g++)
                     for (int c = 0; c <= 99; c++)
                         yield return Bcd.ToBcd(g, 2).Concat(Bcd.ToBcd(c, 2)).ToArray();
+                if (profile.IsIc7110)
+                    for (int c = 0; c < CallLabels.Length; c++)
+                        yield return Bcd.ToBcd(100, 2).Concat(Bcd.ToBcd(c, 2)).ToArray();
             }
             else for (int c = 1; c <= 101; c++) yield return Bcd.ToBcd(c, 2);
         }
@@ -89,13 +106,18 @@ namespace Ft991aBackup
         {
             var p = (key ?? "").Split('-');
             int a, b;
-            if (p.Length == 2 && int.TryParse(p[0], out a) && int.TryParse(p[1], out b) && a <= 99 && b <= 99) return Bcd.ToBcd(a, 2).Concat(Bcd.ToBcd(b, 2)).ToArray();
+            if (p.Length == 2 && int.TryParse(p[0], out a) && int.TryParse(p[1], out b) && a >= 0 && b >= 0 && (a <= 99 && b <= 99 || a == 100 && b < CallLabels.Length)) return Bcd.ToBcd(a, 2).Concat(Bcd.ToBcd(b, 2)).ToArray();
             if (p.Length == 1 && int.TryParse(p[0], out a) && a >= 1 && a <= 101) return Bcd.ToBcd(a, 2);
             return null;
         }
 
+        /// <summary>Anrufkanäle des IC-7110 (Gruppe 100, Kanal 00–03).</summary>
+        private static readonly string[] CallLabels = { "144 C1", "144 C2", "430 C1", "430 C2" };
+
         private static string Label(string key)
         {
+            int c;
+            if (key.StartsWith("100-") && int.TryParse(key.Substring(4), out c) && c >= 0 && c < CallLabels.Length) return CallLabels[c];
             return key == "100" ? "P1" : key == "101" ? "P2" : key;
         }
 
@@ -191,6 +213,7 @@ namespace Ft991aBackup
                     int n; byte[] want = FromHex(data.Menus[key]);
                     string label = L.T("  Menü ") + key;
                     if (!int.TryParse(key, out n) || n < 1 || n > 9999 || want == null || want.Length == 0) { r.Failed++; log(label + L.T(" … ungültiger Eintrag")); continue; }
+                    if (ClockMenus.Contains(n)) { r.Skipped++; log(label + L.T(" … übersprungen (Datum/Uhrzeit)")); continue; }
                     if (denied.Contains(n) || (skip != null && skip.Contains(key))) { r.Skipped++; log(label + L.T(" … übersprungen (CI-V/USB-Verbindung oder Sendetastung)")); continue; }
                     var cmd = new byte[] { 0x1A, 0x05 }.Concat(Bcd.ToBcd(n, 2)).ToArray();
                     bool ng;
@@ -217,7 +240,7 @@ namespace Ft991aBackup
                     progress(i + 1, data.Memories.Count);
                     var adr = ParseChannelKey(m.Channel);
                     var want = FromHex(m.Raw);
-                    if (adr == null || adr.Length != (profile.IsIc705 ? 4 : 2) || want == null || want.Length < 9 || want[0] == 0xFF)
+                    if (adr == null || adr.Length != (profile.HasMemoryGroups ? 4 : 2) || want == null || want.Length < 9 || want[0] == 0xFF)
                     { r.Failed++; log(L.T("  Kanal ") + m.Label + L.T(": ungültiger Eintrag in der Datei")); continue; }
                     var cmd = new byte[] { 0x1A, 0x00 }.Concat(adr).ToArray();
                     bool ng;

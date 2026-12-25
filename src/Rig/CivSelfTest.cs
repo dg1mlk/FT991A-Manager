@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Ft991aBackup
 {
-    /// <summary>Selbsttest Icom CI-V: Rahmen, BCD, Betriebsarten, Sendesperre, Übersetzung mit simuliertem IC-7300/IC-705.</summary>
+    /// <summary>Selbsttest Icom CI-V: Rahmen, BCD, Betriebsarten, Sendesperre, Übersetzung mit simuliertem IC-7300/IC-705/IC-7110.</summary>
     public static class CivSelfTest
     {
         private static TextWriter o;
@@ -22,7 +22,7 @@ namespace Ft991aBackup
         {
             o = output; ok = true;
             var keepCurrent = RigProfiles.Current; var keepSelected = RigProfiles.Selected;
-            byte keep7300 = RigProfiles.Ic7300.Address, keep705 = RigProfiles.Ic705.Address;
+            byte keep7300 = RigProfiles.Ic7300.Address, keep705 = RigProfiles.Ic705.Address, keep7110 = RigProfiles.Ic7110.Address;
             try
             {
                 Frames();
@@ -37,9 +37,9 @@ namespace Ft991aBackup
             finally
             {
                 RigProfiles.Current = keepCurrent; RigProfiles.Selected = keepSelected;
-                RigProfiles.Ic7300.Address = keep7300; RigProfiles.Ic705.Address = keep705;
+                RigProfiles.Ic7300.Address = keep7300; RigProfiles.Ic705.Address = keep705; RigProfiles.Ic7110.Address = keep7110;
             }
-            o.WriteLine("CI-V (IC-7300/IC-705): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation " + (ok ? "OK" : "FEHLER"));
+            o.WriteLine("CI-V (IC-7300/IC-705/IC-7110): Rahmen, BCD, Betriebsarten, Sendesperre, Simulation " + (ok ? "OK" : "FEHLER"));
             return ok;
         }
 
@@ -156,11 +156,14 @@ namespace Ft991aBackup
         {
             Check(RigProfiles.Current == RigProfiles.Ft991a && RigProfiles.Ft991a.LiveFuncs == LiveFuncs.Ft991a && LiveFuncs.All == LiveFuncs.Ft991a, "Standard FT-991A, Funktionsliste unverändert");
             Check(RigProfiles.Ft991a.Bauds.SequenceEqual(new[] { "4800", "9600", "19200", "38400" }) && RigProfiles.Ft991a.Filters is Ft991aFilters, "FT-991A Baudraten und Filter");
-            Check(RigProfiles.Ic7300.Address == 0x94 && RigProfiles.Ic705.Address == 0xA4 && RigProfiles.Ic7300.Bauds.Contains("115200"), "Icom Standardadressen");
+            Check(RigProfiles.Ic7300.Address == 0x94 && RigProfiles.Ic705.Address == 0xA4 && RigProfiles.Ic7110.Address == 0xBA && RigProfiles.Ic7300.Bauds.Contains("115200"), "Icom Standardadressen");
             Check(RigProfiles.ParseAddress("94") == 0x94 && RigProfiles.ParseAddress("a4h") == 0xA4 && RigProfiles.ParseAddress("0x5E") == 0x5E
                 && RigProfiles.ParseAddress("E0") == -1 && RigProfiles.ParseAddress("FE") == -1 && RigProfiles.ParseAddress("xyz") == -1 && RigProfiles.ParseAddress("") == -1, "CI-V-Adresse eingeben");
             Check(RigProfiles.Ic7300.InRxRange(7074000) && RigProfiles.Ic7300.InRxRange(70200000) && !RigProfiles.Ic7300.InRxRange(145500000)
-                && RigProfiles.Ic705.InRxRange(145500000) && RigProfiles.Ic705.InRxRange(433500000) && !RigProfiles.Ic705.InRxRange(300000000), "Empfangsbereiche");
+                && RigProfiles.Ic705.InRxRange(145500000) && RigProfiles.Ic705.InRxRange(433500000) && !RigProfiles.Ic705.InRxRange(300000000)
+                && RigProfiles.Ic7110.InRxRange(70200000) && RigProfiles.Ic7110.InRxRange(433500000) && !RigProfiles.Ic7110.InRxRange(300000000), "Empfangsbereiche");
+            Check(RigProfiles.ById("IC-7110") == RigProfiles.Ic7110 && RigProfiles.All.Contains(RigProfiles.Ic7110)
+                && RigProfiles.Ic7110.MaxPowerWattsAt(50150000) == 100 && RigProfiles.Ic7110.MaxPowerWattsAt(70200000) == 50 && RigProfiles.Ic7300.MaxPowerWattsAt(70200000) == 100, "IC-7110 in der Geräteauswahl, Leistung je Band");
             var fi = IcomFilters.Instance;
             Check(fi.Hz('2', false, 0) == 50 && fi.Hz('2', false, 9) == 500 && fi.Hz('2', false, 10) == 600 && fi.Hz('C', false, 34) == 3000 && fi.Hz('3', false, 40) == 3600
                 && fi.Hz('2', false, 41) == -1 && fi.Hz('6', false, 31) == 2700 && fi.Hz('6', false, 32) == -1 && fi.Group('4') == null && fi.Steps('2', false).Length == 41
@@ -227,6 +230,28 @@ namespace Ft991aBackup
             sim5.Memories["00020005"] = sim5.MakeMemory(145600000, CivMode.Fm, "neu");
             var r5 = ib5.RestoreMemories(d5, (a, b) => { });
             Check(r5.Written == 1 && r5.Unchanged == 2 && IcomBackup.ToHex(sim5.Memories["00020005"]) == g2.Raw, "IC-705 Kanal zurückgeschrieben");
+
+            // IC-7110: Speichergruppen mit Anrufkanälen, eigene Menünummern, Datensatz mit einem Block
+            var sim71 = new SimulatedCivRadio(0xBA, 4, true);
+            sim71.Memories["01000002"] = sim71.MakeMemory(433500000, CivMode.Fm, "UHF Anruf");
+            for (int i = 141; i <= 200; i++) sim71.Menus[i] = new byte[] { 0x01 };
+            sim71.Menus[432] = new byte[] { 0x02 };
+            var ib71 = new IcomBackup(new CivCatBridge(sim71, RigProfiles.Ic7110), RigProfiles.Ic7110, s => { });
+            var d71 = ib71.Backup(true, true, (a, b) => { });
+            var call = d71.Memories.FirstOrDefault(m => m.Channel == "100-02");
+            Check(d71.RadioId == "IC-7110" && d71.Memories.Count == 4 && d71.Menus.ContainsKey("0432") && call != null && call.Label == "430 C1"
+                && call.Frequency == "433.500000" && call.Name == "UHF Anruf" && call.Raw.Length == 128, "IC-7110 Sicherung mit Anrufkanälen");
+            int[] never = { 49, 130, 131, 132, 136, 137, 139, 141, 143, 148, 181, 182 };
+            foreach (int n in never) if (sim71.Menus.ContainsKey(n)) sim71.Menus[n] = sim71.Menus[n].Select(x => (byte)(x + 1)).ToArray();
+            sim71.Menus[11] = new byte[] { 0x00 }; sim71.Menus[432] = new byte[] { 0x00 };
+            sim71.Memories["01000002"] = sim71.MakeMemory(145500000, CivMode.Fm, "falsch");
+            sim71.Written.Clear();
+            var rm71 = ib71.RestoreMenus(d71, null, (a, b) => { });
+            var rs71 = ib71.RestoreMemories(d71, (a, b) => { });
+            Check(rm71.Written == 2 && rm71.Failed == 0 && sim71.Menus[432][0] == 0x02
+                && !sim71.Written.Any(w => never.Any(n => w.StartsWith("1A 05 " + CivFrame.Hex(Bcd.ToBcd(n, 2))))), "IC-7110: Verbindung, Uhr und Sendetastung nicht geschrieben");
+            Check(rs71.Written == 1 && rs71.Unchanged == 3 && rs71.Failed == 0 && IcomBackup.ToHex(sim71.Memories["01000002"]) == call.Raw, "IC-7110 Anrufkanal zurückgeschrieben");
+            Check(IcomBackup.ParseChannelKey("100-04") == null && IcomBackup.ParseChannelKey("101-00") == null, "IC-7110: nur vier Anrufkanäle");
         }
 
         private static void Bridge()
@@ -312,6 +337,27 @@ namespace Ft991aBackup
             try { using (var r3 = new Ft991a(new CivCatBridge(sim3, RigProfiles.Ic705), s => { }, RigProfiles.Ic705)) r3.Connect(); }
             catch (IOException) { noAnswer = true; }
             Check(noAnswer, "falsche CI-V-Adresse: keine Antwort");
+
+            // IC-7110: Leistung und Abschwächer hängen vom Band ab
+            var sim71 = new SimulatedCivRadio(0xBA, 4, true) { Echo = false };
+            using (var r71 = new Ft991a(new CivCatBridge(sim71, RigProfiles.Ic7110), s => { }, RigProfiles.Ic7110))
+            {
+                r71.Connect();
+                Check(r71.RadioId == "BA" && RigProfiles.Ic7110.IsExpectedId(r71.RadioId), "IC-7110 verbinden (BAh)");
+                r71.SendCommand("FA014074000;"); r71.SendCommand("PC100;"); r71.SendCommand("RA01;");
+                Check(sim71.Written.Contains("14 0A 02 55") && r71.QueryFast("PC;", "PC") == "PC100;"
+                    && sim71.Written.Contains("11 20") && r71.QueryFast("RA0;", "RA0") == "RA01;", "IC-7110 KW: 100 W, 20 dB");
+                sim71.Written.Clear();
+                r71.SendCommand("FA145500000;");
+                Check(r71.QueryFast("PC;", "PC") == "PC050;", "IC-7110 2 m: volle Leistung = 50 W");
+                r71.SendCommand("PC025;"); r71.SendCommand("RA01;");
+                Check(sim71.Written.Contains("14 0A 01 28") && r71.QueryFast("PC;", "PC") == "PC025;"
+                    && sim71.Written.Contains("11 10") && r71.QueryFast("RA0;", "RA0") == "RA01;", "IC-7110 2 m: 25 W, 10 dB");
+                r71.SendCommand("PC080;");
+                Check(r71.QueryFast("PC;", "PC") == "PC050;", "IC-7110 2 m: mehr als 50 W → 50 W");
+                r71.SendCommand("RA00;");
+                Check(sim71.Written.Contains("11 00") && r71.QueryFast("RA0;", "RA0") == "RA00;", "IC-7110 Abschwächer aus");
+            }
         }
     }
 }
