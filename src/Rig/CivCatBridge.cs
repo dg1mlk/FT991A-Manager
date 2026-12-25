@@ -24,6 +24,8 @@ namespace Ft991aBackup
         /// <summary>Speicherbetrieb, nachdem das Programm einen Kanal aufgerufen hat (MCnnn → 08); IF meldet dann P7 = 1.</summary>
         private bool memoryMode;
         private string memoryChannel = "001";
+        /// <summary>Zuletzt gelesene oder gesetzte Frequenz (für bandabhängige Werte wie Leistung und Abschwächer); -1 = unbekannt.</summary>
+        private long lastHz = -1;
 
         /// <summary>Letzter gesendeter und empfangener Rahmen (für Selbsttest und Fehlersuche).</summary>
         public byte[] LastSent { get; private set; }
@@ -136,14 +138,16 @@ namespace Ft991aBackup
             {
                 long hz;
                 if (!long.TryParse(c.Substring(2), NumberStyles.None, CultureInfo.InvariantCulture, out hz)) return "?;";
-                return Set(Cat(new byte[] { 0x05 }, Bcd.FrequencyToBcd(hz))) ? null : "?;";
+                if (!Set(Cat(new byte[] { 0x05 }, Bcd.FrequencyToBcd(hz)))) return "?;";
+                lastHz = hz;
+                return null;
             }
             if (c == "MD0") { char m = ReadMode(); return m != '\0' ? "MD0" + m + ";" : null; }
             if (c.StartsWith("MD0") && c.Length == 4) return SetMode(c[3]) ? null : "?;";
             // Messwerte in die Skala des Programms umrechnen (S9 = 130 wie beim FT-991A, Po in Watt, SWR)
             if (c == "SM0") return Meter("SM0", 0x02, IcomMeter.SRaw);
             if (c == "RM4") return Meter("RM4", 0x13, IcomMeter.AlcRaw); // ALC
-            if (c == "RM5") return Meter("RM5", 0x11, v => IcomMeter.PoRaw(v, profile.MaxPowerWatts)); // Po
+            if (c == "RM5") return Meter("RM5", 0x11, v => IcomMeter.PoRaw(v, MaxPower(false))); // Po
             if (c == "RM6") return Meter("RM6", 0x12, IcomMeter.SwrRaw); // SWR
             if (c == "MA")
             {
@@ -181,7 +185,21 @@ namespace Ft991aBackup
         private long ReadFrequency()
         {
             var d = Query(0x03);
-            return d != null && d.Length >= 5 ? Bcd.BcdToFrequency(d, 0, 5) : -1;
+            long hz = d != null && d.Length >= 5 ? Bcd.BcdToFrequency(d, 0, 5) : -1;
+            if (hz >= 0) lastHz = hz;
+            return hz;
+        }
+
+        /// <summary>
+        /// Höchstleistung auf dem aktuellen Band. fresh: Frequenz vorher am Gerät abfragen (Lesen/Setzen der Leistung, wenn das
+        /// Gerät bandabhängige Werte hat), sonst genügt die zuletzt gelesene (Messwerte im laufenden Betrieb).
+        /// </summary>
+        private double MaxPower(bool fresh) { return profile.MaxPowerWattsAt(CurrentHz(fresh)); }
+
+        private long CurrentHz(bool fresh)
+        {
+            if (profile.IsIc7110 && (fresh || lastHz < 0)) ReadFrequency();
+            return lastHz;
         }
 
         /// <summary>04 lesen: (Mode, Filter 1–3) oder null.</summary>
@@ -243,13 +261,14 @@ namespace Ft991aBackup
 
         /// <summary>
         /// Speicherkanal aufrufen: 08 (Speicherbetrieb) und 08 &lt;Kanal 2 Byte BCD&gt;. Es wird nichts gespeichert.
-        /// IC-705: Kanal innerhalb der eingestellten Speichergruppe. // ungeprüft am Gerät
+        /// IC-705/IC-7110: Kanal innerhalb der eingestellten Speichergruppe. // ungeprüft am Gerät
         /// </summary>
         private bool SelectMemory(int ch)
         {
             if (!Set(0x08)) return false;
             if (!Set(Cat(new byte[] { 0x08 }, Bcd.ToBcd(ch, 2)))) return false;
             memoryMode = true; memoryChannel = ch.ToString("D3");
+            lastHz = -1; // der Kanal kann auf einem anderen Band liegen
             return true;
         }
 
@@ -318,15 +337,20 @@ namespace Ft991aBackup
             ByteFunc("BP00", new byte[] { 0x16, 0x48 }, "000", 0x00, "001", 0x01),          // manueller Notch
             ByteFunc("PA0", new byte[] { 0x16, 0x02 }, "0", 0x00, "1", 0x01, "2", 0x02),    // Vorverstärker OFF/P.AMP1/P.AMP2
             ByteFunc("GT0", new byte[] { 0x16, 0x12 }, "1", 0x01, "2", 0x02, "3", 0x03),    // AGC FAST/MID/SLOW
-            ByteFunc("RA0", new byte[] { 0x11 }, "0", 0x00, "1", 0x20),                     // Abschwächer aus / 20 dB // ungeprüft am Gerät (IC-705)
+            new CivFunc // Abschwächer 11: aus / 20 dB (IC-7110 auf VHF/UHF 10 dB) // ungeprüft am Gerät (IC-705, IC-7110)
+            {
+                Prefix = "RA0",
+                Read = b => { var d = b.Query(0x11); return d == null ? null : d.Length < 1 ? "?;" : d[0] == 0x00 ? "RA00;" : "RA01;"; },
+                Write = (b, s) => s == "0" ? b.Set(0x11, 0x00) : s == "1" && b.Set(0x11, b.profile.AttenuatorOn(b.CurrentHz(true)))
+            },
             new CivFunc // Sendeleistung 14 0A (0000–0255 = 0–100 % der Höchstleistung) → Watt
             {
                 Prefix = "PC",
-                Read = b => { var d = b.Query(0x14, 0x0A); int v = d != null && d.Length >= 2 ? Bcd.FromBcd(d, 0, 2) : -1; return v >= 0 ? "PC" + ((int)Math.Round(v * b.profile.MaxPowerWatts / 255.0)).ToString("000", CultureInfo.InvariantCulture) + ";" : null; },
+                Read = b => { var d = b.Query(0x14, 0x0A); int v = d != null && d.Length >= 2 ? Bcd.FromBcd(d, 0, 2) : -1; return v >= 0 ? "PC" + ((int)Math.Round(v * b.MaxPower(true) / 255.0)).ToString("000", CultureInfo.InvariantCulture) + ";" : null; },
                 Write = (b, s) =>
                 {
                     int w; if (!int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out w) || w > b.profile.MaxPowerWatts) return false;
-                    int raw = (int)Math.Round(w * 255.0 / b.profile.MaxPowerWatts);
+                    int raw = (int)Math.Round(w * 255.0 / b.MaxPower(true)); // mehr als das Band hergibt → Höchstleistung des Bands
                     return b.Set(Cat(new byte[] { 0x14, 0x0A }, Bcd.ToBcd(Math.Min(255, raw), 2)));
                 }
             },

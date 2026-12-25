@@ -105,8 +105,9 @@ namespace Ft991aBackup
         public static readonly RigProfile Ft991a = new Ft991aProfile();
         public static readonly IcomProfile Ic7300 = new IcomProfile("IC-7300", 0x94);
         public static readonly IcomProfile Ic705 = new IcomProfile("IC-705", 0xA4);
+        public static readonly IcomProfile Ic7110 = new IcomProfile("IC-7110", 0xBA);
         public static readonly KenwoodProfile Ts590s = new KenwoodProfile();
-        public static readonly RigProfile[] All = { Ft991a, Ic7300, Ic705, Ts590s };
+        public static readonly RigProfile[] All = { Ft991a, Ic7300, Ic705, Ic7110, Ts590s };
 
         /// <summary>Aktives Gerät (für den Selbsttest immer FT-991A).</summary>
         public static RigProfile Current = Ft991a;
@@ -114,7 +115,7 @@ namespace Ft991aBackup
         public static RigProfile Selected = Ft991a;
 
         /// <summary>
-        /// Sichtbarer Text mit Gerätenamen: beim FT-991A unverändert, sonst „FT-991A“ durch IC-7300/IC-705/TS-590S ersetzt
+        /// Sichtbarer Text mit Gerätenamen: beim FT-991A unverändert, sonst „FT-991A“ durch den Namen des Geräts ersetzt
         /// (nach der Übersetzung, damit alle Sprachen gleich behandelt werden).
         /// </summary>
         public static string Brand(string text)
@@ -200,7 +201,7 @@ namespace Ft991aBackup
     }
 
     /// <summary>
-    /// Icom IC-7300 / IC-705 über CI-V (nur USB). Befehle nach den CI-V Reference Guides der Geräte; was am Gerät
+    /// Icom IC-7300 / IC-705 / IC-7110 über CI-V (nur USB). Befehle nach den CI-V Reference Guides der Geräte; was am Gerät
     /// noch nicht geprüft ist, steht in CivCatBridge mit „// ungeprüft am Gerät“.
     /// </summary>
     public sealed class IcomProfile : RigProfile
@@ -210,7 +211,7 @@ namespace Ft991aBackup
         private List<LiveFunc> funcs;
 
         public readonly byte DefaultAddress;
-        /// <summary>CI-V-Adresse des Geräts (IC-7300: 94h, IC-705: A4h; am Gerät einstellbar).</summary>
+        /// <summary>CI-V-Adresse des Geräts (IC-7300: 94h, IC-705: A4h, IC-7110: BAh; am Gerät einstellbar).</summary>
         public byte Address;
 
         public IcomProfile(string id, byte defaultAddress)
@@ -220,18 +221,30 @@ namespace Ft991aBackup
         }
 
         public bool IsIc705 { get { return id == "IC-705"; } }
-        /// <summary>Höchste Sendeleistung (IC-7300: 100 W, IC-705: 10 W) – für die Leistung in Watt (14 0A, 15 11).</summary>
+        public bool IsIc7110 { get { return id == "IC-7110"; } }
+        /// <summary>Speicher in Gruppen (Adresse 4 Byte: Gruppe + Kanal), Namen mit 16 Zeichen: IC-705 und IC-7110.</summary>
+        public bool HasMemoryGroups { get { return IsIc705 || IsIc7110; } }
+        /// <summary>Höchste Sendeleistung (IC-7300 und IC-7110: 100 W, IC-705: 10 W) – für die Leistung in Watt (14 0A, 15 11).</summary>
         public double MaxPowerWatts { get { return IsIc705 ? 10 : 100; } }
+        /// <summary>
+        /// Höchste Sendeleistung auf der Frequenz: IC-7110 KW/50 MHz 100 W, 70/144/430 MHz 50 W; sonst wie MaxPowerWatts.
+        /// 14 0A und 15 11 sind Prozent der Höchstleistung des Bands. // ungeprüft am Gerät (IC-7110)
+        /// </summary>
+        public double MaxPowerWattsAt(long hz) { return IsIc7110 && hz >= 60000000 ? 50 : MaxPowerWatts; }
+        /// <summary>
+        /// Wert für „Abschwächer ein“ (11 xx): 20 dB; IC-7110 auf VHF/UHF nur 10 dB (CI-V Reference Guide: 10 = VHF/UHF, 20 = KW/50/70 MHz).
+        /// </summary>
+        public byte AttenuatorOn(long hz) { return IsIc7110 && hz >= 100000000 ? (byte)0x10 : (byte)0x20; }
         public override string Id { get { return id; } }
         public override RigProtocol Protocol { get { return RigProtocol.IcomCiv; } }
 
         /// <summary>
-        /// Empfangsbereich: IC-7300 0,03–74,8 MHz; IC-705 0,03–199,999999 MHz und 400–470 MHz.
+        /// Empfangsbereich: IC-7300 0,03–74,8 MHz; IC-705 und IC-7110 0,03–199,999999 MHz und 400–470 MHz.
         /// // ungeprüft am Gerät (Werte aus den technischen Daten, Länderversionen können abweichen)
         /// </summary>
         public override bool InRxRange(long hz)
         {
-            if (IsIc705) return (hz >= 30000 && hz <= 199999999) || (hz >= 400000000 && hz <= 470000000);
+            if (IsIc705 || IsIc7110) return (hz >= 30000 && hz <= 199999999) || (hz >= 400000000 && hz <= 470000000);
             return hz >= 30000 && hz <= 74800000;
         }
 
@@ -245,7 +258,7 @@ namespace Ft991aBackup
             return new CivCatBridge(new SerialCivPort(port, baud, stop), this);
         }
 
-        public override ICatTransport CreateSimulation() { return new CivCatBridge(new SimulatedCivRadio(Address, IsIc705 ? 4 : 2), this); }
+        public override ICatTransport CreateSimulation() { return new CivCatBridge(new SimulatedCivRadio(Address, HasMemoryGroups ? 4 : 2, IsIc7110), this); }
 
         /// <summary>FM-N/AM-N gibt es als eigene Betriebsart nicht (Filter FIL1–3), C4FM gar nicht.</summary>
         public override char MapMode(char code)

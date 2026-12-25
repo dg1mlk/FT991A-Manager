@@ -196,7 +196,7 @@ namespace Ft991aBackup
                 case Rtty: return '6';
                 case RttyR: return '9';
                 case Fm: return data ? 'A' : '4';
-                case Wfm: return '4';     // nur IC-705; als FM anzeigen
+                case Wfm: return '4';     // nur IC-705/IC-7110; als FM anzeigen
                 default: return '0';
             }
         }
@@ -216,7 +216,7 @@ namespace Ft991aBackup
         bool IsSimulation { get; }
     }
 
-    /// <summary>CI-V über den USB-COM-Port des IC-7300/IC-705 (kein WLAN, kein Bluetooth).</summary>
+    /// <summary>CI-V über den USB-COM-Port des IC-7300/IC-705/IC-7110 (kein WLAN, kein Bluetooth).</summary>
     public sealed class SerialCivPort : ICivPort
     {
         private readonly SerialPort port;
@@ -225,7 +225,7 @@ namespace Ft991aBackup
         {
             port = new SerialPort(portName, baud, Parity.None, 8, stopBits);
             port.Handshake = Handshake.None;
-            // WICHTIG: RTS und DTR bleiben AUS. Am IC-7300/IC-705 kann über „USB SEND“ bzw. „USB Keying (CW/RTTY)“
+            // WICHTIG: RTS und DTR bleiben AUS. Am IC-7300/IC-705/IC-7110 kann über „USB SEND“ bzw. „USB Keying (CW/RTTY)“
             // eine dieser Leitungen das Gerät auf Senden schalten oder tasten – das Programm sendet nie.
             port.RtsEnable = false;
             port.DtrEnable = false;

@@ -672,7 +672,7 @@ Slowenien¦Slovenia¦Slovénie¦Eslovenia¦Slovenia
 Schweiz¦Switzerland¦Suisse¦Suiza¦Svizzera
 Daten: DL8WX-Bakenliste (Stand 08.12.2026), DL0TUD, ÖVSV¦Data: DL8WX beacon list (8 Dec 2026), DL0TUD, ÖVSV¦Données : liste des balises DL8WX (08/12/2026), DL0TUD, ÖVSV¦Datos: lista de balizas DL8WX (08/12/2026), DL0TUD, ÖVSV¦Dati: elenco radiofari DL8WX (08/12/2026), DL0TUD, ÖVSV
 fest¦fixed¦fixe¦fijo¦fisso
-# ---------- Gerätewahl und Icom CI-V (IC-7300, IC-705)
+# ---------- Gerätewahl und Icom CI-V (IC-7300, IC-705, IC-7110)
 Gerät¦Radio¦Appareil¦Equipo¦Apparato
 Gerät {0} gewählt – gilt nach einem Neustart des Programms.¦Radio {0} selected – takes effect after restarting the program.¦Appareil {0} sélectionné – effectif après redémarrage du programme.¦Equipo {0} seleccionado – se aplica tras reiniciar el programa.¦Apparato {0} selezionato – attivo dopo il riavvio del programma.
 Gerät: {0}.¦Radio: {0}.¦Appareil : {0}.¦Equipo: {0}.¦Apparato: {0}.
@@ -693,6 +693,7 @@ NR-Stufe¦NR level¦Niveau NR¦Nivel NR¦Livello NR
 Stufe der Rauschminderung¦Noise reduction level¦Niveau de réduction du bruit¦Nivel de reducción de ruido¦Livello di riduzione del rumore
 Stufe des Störaustasters¦Noise blanker level¦Niveau du noise blanker¦Nivel del supresor de ruido¦Livello del noise blanker
 Filter 1–3 der Betriebsart¦Filter 1–3 of the mode¦Filtre 1–3 du mode¦Filtro 1–3 del modo¦Filtro 1–3 del modo
+ … übersprungen (Datum/Uhrzeit)¦ … skipped (date/time)¦ … ignoré (date/heure)¦ … omitido (fecha/hora)¦ … saltato (data/ora)
  … übersprungen (CI-V/USB-Verbindung oder Sendetastung)¦ … skipped (CI-V/USB connection or transmit keying)¦ … ignoré (connexion CI-V/USB ou manipulation d’émission)¦ … omitido (conexión CI-V/USB o manipulación de transmisión)¦ … saltato (connessione CI-V/USB o manipolazione di trasmissione)
 Das ist eine Sicherung von „{0}“. Sie wird mit „Ins Gerät schreiben“ zurückgespielt (Gerät {0} wählen); die Tabellen zeigen nur FT-991A-Daten.¦This is a backup of “{0}”. It is restored with “Write to radio” (select radio {0}); the tables only show FT-991A data.¦Ceci est une sauvegarde de « {0} ». Elle se restaure avec « Écrire dans la radio » (choisir l’appareil {0}) ; les tableaux n’affichent que des données FT-991A.¦Esta es una copia de «{0}». Se restaura con «Escribir en la radio» (elegir el equipo {0}); las tablas solo muestran datos del FT-991A.¦Questo è un backup di «{0}». Si ripristina con «Scrivi nella radio» (selezionare l’apparato {0}); le tabelle mostrano solo dati FT-991A.
 Die Datei ist eine Sicherung von „{0}“, gewählt ist {1}.¦The file is a backup of “{0}”, but {1} is selected.¦Le fichier est une sauvegarde de « {0} », l’appareil choisi est {1}.¦El archivo es una copia de «{0}», el equipo elegido es {1}.¦Il file è un backup di «{0}», l’apparato scelto è {1}.
