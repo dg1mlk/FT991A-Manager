@@ -312,6 +312,20 @@ namespace Ft991aBackup
         /// <summary>Set-Befehl senden (keine Antwort erwartet).</summary>
         public void SendCommand(string command) { Write(command); }
 
+        /// <summary>
+        /// Gerät einschalten. Laut CAT-Handbuch (Befehl PS) muss zuerst ein beliebiges Zeichen das ausgeschaltete Gerät wecken,
+        /// dann nach mehr als 1 s und vor 2 s „PS1;“ folgen.
+        /// </summary>
+        public void PowerOn()
+        {
+            Write("PS1;"); // Weckzeichen
+            if (!io.IsSimulation) Thread.Sleep(1200);
+            Write("PS1;");
+        }
+
+        /// <summary>Gerät ausschalten (PS0;).</summary>
+        public void PowerOff() { Write("PS0;"); }
+
         /// <summary>Nur IF lesen (schnell).</summary>
         public RadioStatus ReadIf()
         {

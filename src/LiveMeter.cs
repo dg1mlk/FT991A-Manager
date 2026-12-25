@@ -42,6 +42,36 @@ namespace Ft991aBackup
             if (db <= 0) return "S" + Math.Max(0, (int)Math.Round(9 + db / 6));
             return "S9+" + (int)(Math.Round(db / 10) * 10);
         }
+
+        /// <summary>Vorverstärkung in dB je Stellung von IPO/AMP (PA0: 0 = IPO, 1 = AMP1, 2 = AMP2) – Näherungswerte.</summary>
+        public static int AmpGainDb(int amp) { return amp == 1 ? 10 : amp == 2 ? 20 : 0; }
+        /// <summary>Dämpfung des Abschwächers (RA0 = 1) in dB – Näherungswert.</summary>
+        public const int AttDb = 12;
+
+        /// <summary>
+        /// Ungefährer Empfangspegel in dBm. Bezug nach IARU: S9 = −73 dBm bis 30 MHz, −93 dBm darüber.
+        /// Vorverstärker wird abgezogen, Abschwächer hinzugerechnet; unbekannte Stellung (−1) = keine Korrektur.
+        /// </summary>
+        public static double Dbm(int raw, long freqHz, int amp, int att)
+        {
+            double s9 = freqHz > 30000000 ? -93 : -73;
+            return s9 + SDb(raw) - AmpGainDb(amp) + (att == 1 ? AttDb : 0);
+        }
+
+        /// <summary>„≈ −95 dBm“ (mit echtem Minuszeichen).</summary>
+        public static string DbmText(double dbm)
+        {
+            int v = (int)Math.Round(dbm);
+            return "≈ " + (v < 0 ? "−" + (-v) : v.ToString()) + " dBm";
+        }
+
+        /// <summary>Kürzel der eingerechneten Korrektur: „AMP1“, „AMP2“, „ATT“, „AMP1 · ATT“; leer ohne Korrektur.</summary>
+        public static string GainMark(int amp, int att)
+        {
+            string a = amp == 1 ? "AMP1" : amp == 2 ? "AMP2" : "";
+            if (att == 1) a = a.Length > 0 ? a + " · ATT" : "ATT";
+            return a;
+        }
     }
 
     /// <summary>Analoges S-Meter im Kopfbereich. Vier Ansichten, Doppelklick schaltet weiter.
@@ -54,11 +84,16 @@ namespace Ft991aBackup
         private int style = 1;
         private double shownS = -0.03, shownP, targetS = -0.03, targetP;
         private int sRaw = -1, poRaw = -1, swrRaw = -1, alcRaw = -1;
+        /// <summary>Stellung IPO/AMP (0–2) und ATT (0/1) laut Gerät, −1 = noch unbekannt; Frequenz für den dBm-Bezug.</summary>
+        private int amp = -1, att = -1;
+        private long freqHz;
         private bool active;
         private readonly Timer anim = new Timer { Interval = 40 };
         private DateTime nameUntil = DateTime.MinValue;
         private readonly Font f11 = new Font("Segoe UI", 11f, GraphicsUnit.Pixel);
         private readonly Font f13 = new Font("Segoe UI Semibold", 13f, GraphicsUnit.Pixel);
+        private readonly Font f9 = new Font("Segoe UI", 9f, GraphicsUnit.Pixel);
+        private readonly Font f10 = new Font("Segoe UI", 10f, GraphicsUnit.Pixel);
         private readonly ToolTip tip = new ToolTip();
 
         public event Action MeterStyleChanged;
@@ -68,7 +103,7 @@ namespace Ft991aBackup
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Size = new Size(200, RadioDisplay.HeaderBoxHeight);
             Cursor = Cursors.Hand;
-            tip.SetToolTip(this, L.T("Doppelklick: Anzeige wechseln"));
+            tip.SetToolTip(this, L.T("Doppelklick: Anzeige wechseln") + "\n" + L.T("dBm: Näherungswert aus dem S-Meter (nicht kalibriert), Vorverstärker und Abschwächer eingerechnet"));
             anim.Tick += (s, e) => Step();
             anim.Start();
         }
@@ -82,11 +117,40 @@ namespace Ft991aBackup
         public bool Transmitting { get { return poRaw > 8; } }
 
         /// <summary>Neue Messwerte (Rohwerte 0–255, −1 = unbekannt). active = false: Zeiger fällt auf Ruhestellung.</summary>
-        public void SetValues(bool live, int s, int po, int swr, int alc = -1)
+        public void SetValues(bool live, int s, int po, int swr, int alc = -1, long frequencyHz = 0)
         {
             active = live; sRaw = s; poRaw = po; swrRaw = swr; alcRaw = alc;
+            if (frequencyHz > 0 || !live) freqHz = frequencyHz;
+            if (!live) amp = att = -1;
             targetS = live && s >= 0 && !Transmitting ? MeterCal.SPos(s) : -0.03;
             targetP = live && Transmitting ? Math.Min(1.03, MeterCal.PoWatts(po) / 100.0) : 0;
+        }
+
+        /// <summary>Stellung von Vorverstärker („AMP“) oder Abschwächer („ATT“) aus dem Live-Betrieb, für die dBm-Korrektur.</summary>
+        public void SetGain(string key, string value)
+        {
+            int v;
+            if (!int.TryParse(value, out v)) v = -1;
+            if (key == "AMP" && v != amp) { amp = v; Invalidate(); }
+            else if (key == "ATT" && v != att) { att = v; Invalidate(); }
+        }
+
+        /// <summary>Empfangsanzeige „S7 · ≈ −95 dBm“; nur S-Wert, solange die Frequenz unbekannt ist; null beim Senden oder ohne Wert.</summary>
+        private string RxText()
+        {
+            if (!active || sRaw < 0 || Transmitting) return null;
+            string s = MeterCal.SText(sRaw);
+            return freqHz > 0 ? s + " · " + MeterCal.DbmText(MeterCal.Dbm(sRaw, freqHz, amp, att)) : s;
+        }
+
+        /// <summary>Kürzel oben rechts, welche Korrektur eingerechnet ist („AMP1“, „ATT“ …).</summary>
+        private void GainMarkAt(Graphics g, Color c, float y)
+        {
+            if (RxText() == null || freqHz <= 0) return;
+            string m = MeterCal.GainMark(amp, att);
+            if (m.Length == 0) return;
+            using (var b = new SolidBrush(c)) using (var sf = new StringFormat { Alignment = StringAlignment.Far })
+                g.DrawString(m, f9, b, 196, y, sf);
         }
 
         protected override void OnDoubleClick(EventArgs e)
@@ -110,7 +174,7 @@ namespace Ft991aBackup
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { anim.Dispose(); f11.Dispose(); f13.Dispose(); tip.Dispose(); }
+            if (disposing) { anim.Dispose(); f11.Dispose(); f13.Dispose(); f9.Dispose(); f10.Dispose(); tip.Dispose(); }
             base.Dispose(disposing);
         }
 
@@ -153,7 +217,10 @@ namespace Ft991aBackup
                     case 0: PaintClassic(g); break;
                     case 2: PaintDual(g); break;
                     case 3: PaintEdge(g); break;
-                    case BarStyle: MeterBars.PaintRows(g, f11, 200, active, true, sRaw, poRaw, swrRaw, alcRaw, shownS); break;
+                    case BarStyle:
+                        string rx = RxText();
+                        MeterBars.PaintRows(g, f11, 200, active, true, sRaw, poRaw, swrRaw, alcRaw, shownS, rx != null && rx.Contains(" · ") ? rx.Substring(rx.IndexOf(" · ") + 3) : null);
+                        break;
                     default: PaintDark(g); break;
                 }
                 if (nameShown)
@@ -215,7 +282,8 @@ namespace Ft991aBackup
             Needle(g, shownS, Color.FromArgb(26, 20, 10));
             using (var b = new SolidBrush(Color.FromArgb(90, 68, 32))) g.FillRectangle(b, 0, 66, 200, 14);
             using (var b = new SolidBrush(Color.FromArgb(246, 226, 180))) { g.DrawString("S", f11, b, 6, 66); g.DrawString("dB", f11, b, 178, 66); }
-            Center(g, TxText() ?? "", f11, Color.FromArgb(246, 226, 180), 100, 73);
+            Center(g, TxText() ?? RxText() ?? "", f11, Color.FromArgb(246, 226, 180), 100, 73);
+            GainMarkAt(g, Color.FromArgb(90, 68, 32), 1);
         }
 
         private void PaintDark(Graphics g)
@@ -225,8 +293,15 @@ namespace Ft991aBackup
             ArcScale(g, 118, SScale, ink, red, 0.6, false);
             using (var b = new SolidBrush(ink)) g.DrawString("S", f11, b, 3, 63);
             Needle(g, shownS, Color.FromArgb(255, 159, 67));
-            string txt = TxText() ?? (active && sRaw >= 0 ? MeterCal.SText(sRaw) : "–");
-            Center(g, txt, f13, Color.FromArgb(232, 234, 237), 100, 70);
+            string tx = TxText();
+            if (tx != null || RxText() == null) Center(g, tx ?? "–", f13, Color.FromArgb(232, 234, 237), 100, 70);
+            else
+            {
+                // S-Wert, darunter dBm kleiner und gedämpft
+                Center(g, MeterCal.SText(sRaw), f13, Color.FromArgb(232, 234, 237), 100, 64);
+                if (freqHz > 0) Center(g, MeterCal.DbmText(MeterCal.Dbm(sRaw, freqHz, amp, att)), f10, Color.FromArgb(128, 137, 150), 100, 75);
+            }
+            GainMarkAt(g, Color.FromArgb(111, 168, 238), 1);
         }
 
         private void PaintDual(Graphics g)
@@ -238,6 +313,9 @@ namespace Ft991aBackup
             using (var b = new SolidBrush(blue)) g.DrawString("PO", f11, b, 3, 63);
             if (Transmitting && swrRaw >= 0)
                 using (var b = new SolidBrush(ink)) g.DrawString("SWR " + MeterCal.SwrValue(swrRaw).ToString("0.0"), f11, b, 4, 1);
+            else if (RxText() != null)
+                using (var b = new SolidBrush(ink)) g.DrawString(RxText(), f11, b, 4, 1);
+            GainMarkAt(g, blue, 3);
             Needle(g, Transmitting ? shownP : shownS, Color.FromArgb(255, 159, 67));
         }
 
@@ -257,8 +335,9 @@ namespace Ft991aBackup
                 if (!string.IsNullOrEmpty(k.Text)) Center(g, k.Text, f11, c, px(k.Pos), 26);
             }
             using (var b = new SolidBrush(ink)) { g.DrawString("S", f11, b, 3, 52); g.DrawString("dB", f11, b, 181, 52); }
-            string tx = TxText();
+            string tx = TxText() ?? RxText();
             if (tx != null) Center(g, tx, f11, ink, 100, 60);
+            GainMarkAt(g, ink, -1);
             float x = px(Math.Max(-0.03, Math.Min(1.02, shownS)));
             using (var p = new Pen(Color.FromArgb(255, 77, 61), 2f)) g.DrawLine(p, x, 12, x, 68);
         }
@@ -271,7 +350,8 @@ namespace Ft991aBackup
             Text = Color.FromArgb(232, 234, 237), Blue = Color.FromArgb(59, 139, 235), Red = Color.FromArgb(229, 83, 75),
             Green = Color.FromArgb(63, 185, 80), Amber = Color.FromArgb(210, 153, 34), Dim = Color.FromArgb(93, 100, 112);
 
-        public static void PaintRows(Graphics g, Font f, float w, bool active, bool withS, int sRaw, int poRaw, int swrRaw, int alcRaw, double sPos)
+        /// <param name="dbmText">„≈ −95 dBm“ unter dem S-Wert (statt der Skalenzahl „+60“), null = ohne.</param>
+        public static void PaintRows(Graphics g, Font f, float w, bool active, bool withS, int sRaw, int poRaw, int swrRaw, int alcRaw, double sPos, string dbmText = null)
         {
             g.Clear(Face);
             bool tx = active && poRaw > 8;
@@ -301,10 +381,12 @@ namespace Ft991aBackup
                     }
                     string[] lab = { "1", "3", "5", "7", "9", "+20", "+60" };
                     double[] pos = { 0, 0.15, 0.3, 0.45, 0.6, 0.7333, 1 };
-                    for (int i = 0; i < lab.Length; i++)
+                    bool dbm = dbmText != null && active && !tx;
+                    for (int i = 0; i < lab.Length - (dbm ? 1 : 0); i++)
                         using (var b = new SolidBrush(pos[i] > 0.6 ? Red : Dim)) g.DrawString(lab[i], f, b, x0 + (x1 - x0) * (float)pos[i], y + 18, sfC);
                     using (var b = new SolidBrush(active && !tx && sRaw >= 0 ? Text : Dim))
                         g.DrawString(active && !tx && sRaw >= 0 ? MeterCal.SText(sRaw) : "–", f, b, w - 4, y + 5, sfR);
+                    if (dbm) using (var b = new SolidBrush(Ink)) g.DrawString(dbmText, f, b, w - 4, y + 18, sfR);
                     y = 32;
                 }
                 else y = 8;

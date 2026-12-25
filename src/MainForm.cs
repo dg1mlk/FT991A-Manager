@@ -19,6 +19,10 @@ namespace Ft991aBackup
         /// <summary>Herkunft unter „Manager“, Klick öffnet die Programmseite auf dg1mlk.de.</summary>
         private readonly Label lblBy = new Label { Text = "by dg1mlk.de", UseMnemonic = false, AutoSize = true, Cursor = Cursors.Hand, Padding = Padding.Empty, Margin = Padding.Empty };
         private readonly ModernButton btnTheme = new ModernButton("☾  Dunkel", ButtonKind.Ghost);
+        /// <summary>Gerät ein-/ausschalten (PS-Befehl über den Live-Betrieb), nur sichtbar solange der Live-Betrieb den Port hält.</summary>
+        private readonly ModernButton btnPower = new ModernButton("⏻", ButtonKind.Ghost) { Visible = false };
+        private readonly ToolTip powerTip = new ToolTip();
+        private string liveConnText;
         private readonly RadioDisplay display = new RadioDisplay { Anchor = AnchorStyles.Top | AnchorStyles.Right };
         private readonly SMeterControl meter = new SMeterControl();
         private readonly MeterBarsControl meterBars = new MeterBarsControl();
@@ -249,6 +253,10 @@ namespace Ft991aBackup
             header.Controls.Add(lblSubtitle);
             header.Controls.Add(lblBy);
             header.Controls.Add(lblConn);
+            header.Controls.Add(btnPower);
+            btnPower.Font = new Font("Segoe UI Symbol", 12f);
+            btnPower.Size = new Size(38, 34);
+            btnPower.Click += (s, e) => TogglePower();
             header.Controls.Add(display);
             header.Controls.Add(meter);
             header.Controls.Add(meterBars);
@@ -493,7 +501,11 @@ namespace Ft991aBackup
             {
                 if (e.RowIndex < 0) return;
                 var info = gridMenu.Rows[e.RowIndex].Tag as MenuRowInfo;
-                if (info != null && info.Error != null) e.ToolTipText = info.Error;
+                if (info == null) return;
+                if (info.Error != null) { e.ToolTipText = info.Error; return; }
+                // Erklärung zum Menüpunkt (eigene Kurzfassung nach dem Handbuch)
+                string help = MenuHelp.Get(info.Key);
+                if (help.Length > 0) e.ToolTipText = info.Key + "  " + MenuNames.Get(info.Key) + "\n" + help;
             };
 
             txtMemSearch.TextChanged += (s, e) => ApplyMemFilter();
@@ -729,7 +741,9 @@ namespace Ft991aBackup
         {
             PlaceTitle();
             lblConn.Location = new Point(header.Width - lblConn.Width - 22, (header.Height - lblConn.Height) / 2);
-            display.Location = new Point(lblConn.Left - display.Width - 20, (header.Height - display.Height) / 2);
+            btnPower.Location = new Point(lblConn.Left - btnPower.Width - 8, (header.Height - btnPower.Height) / 2);
+            int displayRight = btnPower.Visible ? btnPower.Left : lblConn.Left;
+            display.Location = new Point(displayRight - display.Width - 20, (header.Height - display.Height) / 2);
             // S-Meter zwischen Titel und Display, nur wenn genug Platz ist
             meter.Location = new Point(Math.Max(lblSubtitle.Right, lblBy.Right) + 20, (header.Height - meter.Height) / 2);
             int room = display.Left - 16;
@@ -1314,7 +1328,12 @@ namespace Ft991aBackup
         private static readonly int[] Bauds = { 4800, 9600, 19200, 38400 };
 
         /// <summary>Öffnet den Port; antwortet das Gerät nicht, werden die anderen Baudraten probiert.</summary>
-        private ICatTransport OpenWithAutoBaud(string port, int baud, StopBits stop, out int used)
+        /// <summary>Gerät antwortet auf keiner Baudrate – meist ausgeschaltet.</summary>
+        private sealed class RadioSilentException : IOException { public RadioSilentException(string m) : base(m) { } }
+
+        /// <param name="keepOpenIfSilent">Live-Betrieb: Antwortet das Gerät nicht (ausgeschaltet), den Port trotzdem mit der
+        /// gewählten Baudrate öffnen, damit es sich über ⏻ einschalten lässt.</param>
+        private ICatTransport OpenWithAutoBaud(string port, int baud, StopBits stop, out int used, bool keepOpenIfSilent = false)
         {
             var order = new List<int> { baud };
             order.AddRange(Bauds.Where(b => b != baud));
@@ -1328,7 +1347,8 @@ namespace Ft991aBackup
                 t.Dispose();
                 if (b == baud) Log(L.T("Keine Antwort mit ") + b + L.T(" Baud – probiere andere Baudraten …"));
             }
-            throw new IOException(L.F("Das Funkgerät antwortet auf {0} mit keiner Baudrate. Ist es eingeschaltet und per USB verbunden?", port));
+            if (keepOpenIfSilent) { used = baud; return new SerialCatTransport(port, baud, stop); }
+            throw new RadioSilentException(L.F("Das Funkgerät antwortet auf {0} mit keiner Baudrate. Ist es eingeschaltet und per USB verbunden?", port));
         }
 
         // ================================================================ Update
@@ -1395,23 +1415,28 @@ namespace Ft991aBackup
             {
                 if (simulate) { if (sim == null) sim = new SimulatedRadio(); return sim; }
                 int used;
-                var t = OpenWithAutoBaud(port, baud, stop, out used);
+                var t = OpenWithAutoBaud(port, baud, stop, out used, true);
                 if (used != baud) BeginInvoke(new Action(() => { cbBaud.SelectedIndex = cbBaud.Items.IndexOf(used.ToString()); SaveSettings(); }));
-                BeginInvoke(new Action(() => SetConn(true, L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd"))));
+                liveConnText = L.T("FT-991A live  ·  ") + port + "  ·  " + used + L.T(" Bd");
+                BeginInvoke(new Action(() => SetConn(true, liveConnText)));
                 return t;
             }, Log);
-            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); tuning.ShowStatus(st); filter.ShowStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
-            live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => { livePage.ShowValue(k, v); LiveFuncStrip.Publish(k, v); })); };
+            live.StatusChanged += st => { if (!IsDisposed) BeginInvoke(new Action(() => { ShowRadioStatus(st); livePage.ShowStatus(st); rig.OnStatus(st); tuning.ShowStatus(st); filter.ShowStatus(st); meter.SetValues(true, st.SMeter, st.PoRaw, st.SwrRaw, st.AlcRaw, st.FrequencyHz); meterBars.SetValues(true, st.PoRaw, st.SwrRaw, st.AlcRaw); })); };
+            live.ValueChanged += (k, v) => { if (!IsDisposed) BeginInvoke(new Action(() => { livePage.ShowValue(k, v); LiveFuncStrip.Publish(k, v); meter.SetGain(k, v); })); };
             live.StateChanged += (ok, text) => { if (!IsDisposed) BeginInvoke(new Action(() =>
             {
                 livePage.SetLive(ok, ok ? null : (text == "pausiert" ? null : L.T("Live-Betrieb: ") + L.T(text)));
                 LiveFuncStrip.SetConnected(ok);
                 if (!ok && text != "pausiert") SetConn(false, L.T(text));
+                if (ok && lastConnOk == false) SetConn(true, simulate ? L.T("Simulation live") : liveConnText ?? "FT-991A live");
+                UpdatePowerButton();
                 if (!ok) { meter.SetValues(false, -1, -1, -1); meterBars.SetValues(false, -1, -1, -1); }
                 if (simulate && ok) SetConn(true, L.T("Simulation live"));
             })); };
+            live.PowerChanged += on => { if (!IsDisposed) BeginInvoke(new Action(UpdatePowerButton)); };
             livePage.Controller = live;
             live.Start();
+            UpdatePowerButton();
             if (!waterfall.UserOff) waterfall.Start();
         }
 
@@ -1427,6 +1452,7 @@ namespace Ft991aBackup
             meter.SetValues(false, -1, -1, -1);
             meterBars.SetValues(false, -1, -1, -1);
             waterfall.Stop();
+            UpdatePowerButton();
             Log(L.T("Live-Betrieb pausiert – der COM-Port ist frei (z. B. für WSJT-X)."));
         }
 
@@ -1461,6 +1487,31 @@ namespace Ft991aBackup
             }
         }
 
+        /// <summary>⏻-Knopf: sichtbar, solange der Live-Betrieb läuft; Beschriftung je nach Gerätezustand.</summary>
+        private void UpdatePowerButton()
+        {
+            bool running = live != null && live.Running;
+            bool on = running && live.RadioOn != false;
+            btnPower.Visible = running;
+            btnPower.Tag = on ? Theme.Current.Success : Theme.Current.Muted;
+            btnPower.Invalidate();
+            powerTip.SetToolTip(btnPower, on ? L.T("FT-991A ausschalten") : L.T("FT-991A einschalten"));
+            PlaceHeader();
+        }
+
+        private void TogglePower()
+        {
+            if (live == null || !live.Running) return;
+            if (live.RadioOn == false)
+            {
+                Log(L.T("FT-991A wird eingeschaltet – das dauert einige Sekunden …"));
+                live.RequestPowerOn();
+                return;
+            }
+            if (MessageBox.Show(this, L.T("FT-991A jetzt ausschalten?"), L.T("Ausschalten"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                live.RequestPowerOff();
+        }
+
         private void RunRadio(string title, Action<Ft991a> work, Action onSuccessUi = null, bool quiet = false)
         {
             if (busy) return;
@@ -1490,7 +1541,7 @@ namespace Ft991aBackup
             if (!quiet) Log("── " + L.T(title) + (simulate ? L.T(" (Simulation)") : L.T(" über ") + port + ", " + baud + L.T(" Baud")) + " ──");
             Task.Factory.StartNew(() =>
             {
-                bool ok = false;
+                bool ok = false, silent = false;
                 try
                 {
                     ICatTransport t;
@@ -1516,6 +1567,13 @@ namespace Ft991aBackup
                     if (!quiet) Log(L.F("{0} abgeschlossen.", L.T(title)));
                 }
                 catch (OperationCanceledException ex) { Log(ex.Message); }
+                catch (RadioSilentException ex)
+                {
+                    Log(L.T("FEHLER: ") + ex.Message);
+                    BeginInvoke(new Action(() => SetConn(false, L.T("Gerät aus"))));
+                    // Verbindungsprüfung: Live-Betrieb trotzdem starten, damit sich das Gerät mit ⏻ einschalten lässt
+                    silent = title == "Verbindungsprüfung" && !simulate;
+                }
                 catch (UnauthorizedAccessException)
                 {
                     Log(L.F("FEHLER: {0} ist belegt – läuft noch ein anderes CAT-Programm (WSJT-X, Log, ADMS)?", port));
@@ -1532,7 +1590,7 @@ namespace Ft991aBackup
                     BeginInvoke(new Action(() =>
                     {
                         SetBusy(false);
-                        if (ok && onSuccessUi != null) onSuccessUi();
+                        if ((ok || silent) && onSuccessUi != null) onSuccessUi();
                     }));
                 }
             });
@@ -1564,7 +1622,7 @@ namespace Ft991aBackup
             livePage.ShowStatus(new RadioStatus { Valid = true, Channel = "010", State = '1' });
             SetConn(true, "FT-991A live  ·  COM4  ·  4800 Bd");
             ShowRadioStatus(new RadioStatus { Valid = true, Channel = "010", FrequencyHz = 145600000, Mode = '4', State = '1', SMeter = 120, PowerW = 50 });
-            meter.SetValues(true, 150, 0, -1);
+            meter.SetValues(true, 150, 0, -1, -1, 145600000);
             meterBars.SetValues(true, 0, -1, -1);
             waterfall.Demo();
             scope.Demo();

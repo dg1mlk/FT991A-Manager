@@ -5,6 +5,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen:
 ## [0.0.10] – 2026-12-13
 
 ### Neu
+- Gerät ein/aus: Knopf ⏻ oben rechts neben der Verbindungsanzeige schaltet den FT-991A über CAT aus (mit Rückfrage) und wieder ein (Weckzeichen, nach 1,2 s PS1). Antwortet das Gerät beim Start nicht, bleibt der Port im Live-Betrieb offen, damit es sich einschalten lässt; die Anzeige zeigt dann „Gerät aus“.
+- Reiter Menü: Beim Darüberfahren mit der Maus erklärt ein Tooltip jeden Menüpunkt (Zweck, Bereich, Werkseinstellung) – eigene Kurzfassung nach dem Handbuch, auf Deutsch und Englisch (andere Sprachen zeigen Englisch).
+- S-Meter: zusätzlich ungefährer Empfangspegel in dBm („S7 · ≈ −95 dBm“, Bezug S9 = −73 dBm bis 30 MHz, −93 dBm darüber). Vorverstärker (AMP1 10 dB, AMP2 20 dB) und Abschwächer (12 dB) werden eingerechnet und oben rechts angezeigt. Näherungswerte, das S-Meter ist nicht kalibriert.
+- KW-Hörplan: neue Spalten „Standort“ (Sendestandort laut EiBi, z. B. Nauen) und „Restzeit“ („noch 2:15 h“ bei laufenden Sendungen, „in 40 min“ bzw. „in 3 Tagen“ bis zum nächsten Beginn). Die Suche findet jetzt auch Standorte.
 - Baken: Dauerbaken jetzt für 10 m, 2 m und 70 cm (Knöpfe „Dauerbaken 10 m · 2 m · 70 cm“). 2 m/70 cm nach DL8WX-Bakenliste (Stand 08.12.2026); Empfang dort als Schätzung für Normalbedingungen nach Entfernung.
 - Baken: Klick auf einen Spaltenkopf sortiert die Liste, zweiter Klick dreht die Richtung um (▲/▼ im Kopf).
 - Oszilloskop: Zeitbasis per Mausrad in 7 Stufen (von wenigen bis über 100 ms, je nach Breite), Zeitspanne in der Beschriftung, Einstellung wird gespeichert.
